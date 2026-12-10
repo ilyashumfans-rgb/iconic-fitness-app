@@ -213,6 +213,7 @@ export default function MoreScreen() {
     { title: "Complaint", icon: "alert-circle", action: () => router.push("/complaint"), hideGuest: true },
     { title: "Terms & Conditions", icon: "file-text", action: () => router.push("/terms") },
     { title: "Privacy Policy", icon: "shield", action: () => void openExternalURL("https://iconicfitnessindia.com/privacy") },
+    { title: "Request account deletion", icon: "trash-2", action: () => void openExternalURL("https://iconicfitnessindia.com/delete-account"), hideGuest: true },
   ];
 
   const visibleCoreLinks = coreLinks.filter(l => !(l.hideGuest && isGuest));
