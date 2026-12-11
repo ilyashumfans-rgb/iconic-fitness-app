@@ -78,8 +78,10 @@
   "dependencies": {
     "@clerk/react": "^6.7.1",
     "@clerk/themes": "^2.4.57",
+    "@vladmandic/face-api": "1.7.15",
     "canvas-confetti": "^1.9.4",
     "html5-qrcode": "^2.3.8",
+    "livekit-client": "^2.22.3",
     "qrcode.react": "^4.2.0",
     "xlsx": "^0.18.5"
   }

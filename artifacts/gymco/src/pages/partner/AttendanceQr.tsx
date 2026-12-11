@@ -125,7 +125,7 @@ export default function PartnerAttendanceQr({ adminPartnerId }: { adminPartnerId
 
       {adminPartnerId !== undefined && (
         <Link href="/admin/partners" className="attendance-controls mb-4 inline-block text-sm font-medium text-lime-700 hover:underline">
-          ← Back to partners
+          ← Back to branches
         </Link>
       )}
       {loading ? (

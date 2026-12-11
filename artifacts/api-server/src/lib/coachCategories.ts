@@ -22,6 +22,7 @@ const imageUrl = z.string().trim().max(2000).refine(value => {
   catch { return false; }
 }, "Use an uploaded image or a secure HTTPS URL.");
 export const coachCategoryInput = z.object({
+  parentId: z.string().regex(/^[a-zA-Z0-9-]{1,64}$/).nullable().optional(),
   title: z.string().trim().min(1, "Title is required.").max(80),
   summary: z.string().trim().max(500),
   benefits: z.array(z.string().trim().min(1).max(160)).max(12),
@@ -73,9 +74,29 @@ async function readCategory(ex: Exec, id: string) {
 export const listCategories = () => readCategories(db);
 export const getCategory = (id: string) => readCategory(db, id);
 
+/** A child is public only while both it and its parent are published. */
+export function publishedCategories(all: CoachCategory[]): CoachCategory[] {
+  const roots = new Set(all.filter(c => !c.parentId && c.published).map(c => c.id));
+  return all.filter(c => c.published && (!c.parentId || roots.has(c.parentId)));
+}
+
+export function expandCategoryAssignments(all: CoachCategory[], ids: string[]): string[] {
+  const byId = new Map(all.map(c => [c.id, c]));
+  if (ids.some(id => !byId.has(id))) {
+    throw new PtCheckoutError(400, "One or more categories no longer exist. Refresh and try again.");
+  }
+  return [...new Set(ids.flatMap(id => {
+    const category = byId.get(id)!;
+    return category.parentId ? [category.parentId, id] : [id];
+  }))];
+}
+
 export function createCategory(input: z.infer<typeof coachCategoryInput>) {
   return locked(async tx => {
     const all = await readCategories(tx);
+    if (input.parentId && !all.some(c => c.id === input.parentId && !c.parentId)) {
+      throw new PtCheckoutError(400, "Choose an existing top-level parent category.");
+    }
     const category: CoachCategory = { ...input, id: randomUUID(), sortOrder: all.length ? Math.max(...all.map(c => c.sortOrder)) + 1 : 0 };
     await tx.insert(appSettingsTable).values({ key: categoryKey(category.id), value: json(category) });
     return category;
@@ -85,6 +106,9 @@ export function updateCategory(id: string, input: z.infer<typeof coachCategoryIn
   return locked(async tx => {
     const current = await readCategory(tx, id);
     if (!current) throw new PtCheckoutError(404, "Category not found.");
+    if (input.parentId !== undefined && (input.parentId ?? null) !== (current.parentId ?? null)) {
+      throw new PtCheckoutError(400, "A category's parent cannot be changed. Create it under the correct parent instead.");
+    }
     const next = { ...current, ...input };
     // Plain UPDATE (never upsert) so a concurrently deleted category can't be resurrected.
     const rows = await tx.update(appSettingsTable).set({ value: json(next), updatedAt: new Date() })
@@ -95,13 +119,15 @@ export function updateCategory(id: string, input: z.infer<typeof coachCategoryIn
 }
 export function deleteCategory(id: string) {
   return locked(async tx => {
-    const deleted = await tx.delete(appSettingsTable).where(eq(appSettingsTable.key, categoryKey(id))).returning();
+    const all = await readCategories(tx);
+    const removed = new Set([id, ...all.filter(c => c.parentId === id).map(c => c.id)]);
+    const deleted = await tx.delete(appSettingsTable).where(inArray(appSettingsTable.key, [...removed].map(categoryKey))).returning();
     if (!deleted.length) throw new PtCheckoutError(404, "Category not found.");
     const rows = await tx.select().from(appSettingsTable).where(like(appSettingsTable.key, `${ASSIGN_PREFIX}%`));
     for (const row of rows) {
       const ids = parseIds(row.value);
-      if (!ids.includes(id)) continue;
-      await tx.update(appSettingsTable).set({ value: json({ categoryIds: ids.filter(x => x !== id) }), updatedAt: new Date() })
+      if (!ids.some(value => removed.has(value))) continue;
+      await tx.update(appSettingsTable).set({ value: json({ categoryIds: ids.filter(x => !removed.has(x)) }), updatedAt: new Date() })
         .where(eq(appSettingsTable.key, row.key));
     }
   });
@@ -130,9 +156,7 @@ export async function getAssignment(gymId: number, trainerId: string) {
 }
 export function setAssignment(gymId: number, trainerId: string, categoryIds: string[]) {
   return locked(async tx => {
-    const known = new Set((await readCategories(tx)).map(c => c.id));
-    const unique = [...new Set(categoryIds)];
-    if (unique.some(id => !known.has(id))) throw new PtCheckoutError(400, "One or more categories no longer exist. Refresh and try again.");
+    const unique = expandCategoryAssignments(await readCategories(tx), categoryIds);
     const value = json({ categoryIds: unique });
     await tx.insert(appSettingsTable).values({ key: assignmentKey(gymId, trainerId), value })
       .onConflictDoUpdate({ target: appSettingsTable.key, set: { value, updatedAt: new Date() } });
@@ -161,6 +185,7 @@ export function setNetworkCapability(id: string, enabled: boolean) {
   return locked(async tx => {
     const current = await readCategory(tx, id);
     if (!current) throw new PtCheckoutError(404, "Category not found.");
+    if (current.parentId) throw new PtCheckoutError(400, "Online coaching is configured on the parent category.");
     const next = { ...current, networkCoach: enabled };
     await tx.update(appSettingsTable).set({ value: json(next), updatedAt: new Date() }).where(eq(appSettingsTable.key, categoryKey(id)));
     return next;

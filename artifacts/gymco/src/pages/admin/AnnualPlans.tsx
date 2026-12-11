@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AdminLayout, AdminCard } from "@/components/admin/AdminLayout";
 import { adminApi, type PackageCategoryRow } from "@/lib/adminApi";
+import {
+  MembershipVisibilityFields,
+  type MembershipBranchOption,
+} from "./MembershipVisibilityFields";
 import { prepareForUpload } from "@/components/FileUpload";
 import {
   Check,
@@ -46,11 +50,13 @@ async function uploadInline(file: File): Promise<string> {
 function PlanForm({
   initial,
   categories,
+  branches,
   onSave,
   onCancel,
 }: {
   initial?: any;
   categories: PackageCategoryRow[];
+  branches: MembershipBranchOption[];
   onSave: (body: Record<string, unknown>) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -66,6 +72,8 @@ function PlanForm({
     popular: initial?.popular ?? false,
     imageUrl: initial?.imageUrl ?? "",
     categoryId: initial?.categoryId ?? 0,
+    showOnline: initial?.showOnline ?? true,
+    crmGymIds: initial?.crmGymIds ?? [],
   });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -225,6 +233,14 @@ function PlanForm({
           Cancel
         </button>
       </div>
+      <MembershipVisibilityFields
+        branches={branches}
+        showOnline={f.showOnline}
+        crmGymIds={f.crmGymIds}
+        onShowOnlineChange={(showOnline) => setF({ ...f, showOnline })}
+        onCrmGymIdsChange={(crmGymIds) => setF({ ...f, crmGymIds })}
+        theme="light"
+      />
     </form>
   );
 }
@@ -671,6 +687,7 @@ function CategoriesPanel({
 export default function AdminAnnualPlans() {
   const [rows, setRows] = useState<any[]>([]);
   const [categories, setCategories] = useState<PackageCategoryRow[]>([]);
+  const [branches, setBranches] = useState<MembershipBranchOption[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -679,6 +696,20 @@ export default function AdminAnnualPlans() {
     adminApi.packageCategories.list().then(setCategories).catch(() => {});
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    adminApi.gyms
+      .list()
+      .then((gyms) =>
+        setBranches(
+          gyms.map((gym: any) => ({
+            id: Number(gym.id),
+            name: String(gym.name ?? `Branch ${gym.id}`),
+            area: typeof gym.area === "string" ? gym.area : null,
+          })),
+        ),
+      )
+      .catch(() => setBranches([]));
+  }, []);
 
   // This tab manages yearly-billed plans only.
   const annualPlans = rows.filter((p) => p.billingPeriod === "annual");
@@ -739,6 +770,7 @@ export default function AdminAnnualPlans() {
             key={editing?.id ?? "new"}
             initial={editing ?? undefined}
             categories={categories}
+            branches={branches}
             onCancel={() => {
               setCreating(false);
               setEditing(null);

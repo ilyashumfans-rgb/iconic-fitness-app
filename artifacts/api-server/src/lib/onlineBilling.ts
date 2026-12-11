@@ -23,7 +23,8 @@ export async function onlineBilling(scope: BillingScope) {
         amount_inr,tax,paid_at,airpay_order_ref,airpay_txn_id,refund_status,starts_at,ends_at,created_at,false
       FROM network_coach_plan_purchases
     )
-    SELECT r.*,coalesce(u.name,'Member') AS member_name,coalesce(s.name,'Coach') AS trainer_name,
+    SELECT r.*,coalesce(u.name,'Member') AS member_name,nullif(u.avatar_url,'') AS member_avatar_url,
+      coalesce(s.name,'Coach') AS trainer_name,
       coalesce(g.name,'Branch') AS branch_name
     FROM records r LEFT JOIN gyms g ON g.id=r.gym_id
       LEFT JOIN users u ON u.id=r.user_id LEFT JOIN staff s ON s.id=r.staff_id
@@ -34,7 +35,8 @@ export async function onlineBilling(scope: BillingScope) {
     const iso = (value: unknown) => value ? new Date(value as string).toISOString() : null;
     return {
       id: Number(r.id), kind: r.kind as "session" | "plan", description: r.description as string,
-      memberName: r.member_name as string, trainerName: r.trainer_name as string, branchName: r.branch_name as string,
+      memberName: r.member_name as string, memberAvatarUrl: (r.member_avatar_url || null) as string | null,
+      trainerName: r.trainer_name as string, branchName: r.branch_name as string,
       status: r.status as string, amountInr: Number(r.amount_inr), paid, planCovered: !!r.plan_covered,
       subtotalInr: Number(r.tax?.subtotalInr ?? r.amount_inr),
       cgstInr: Number(r.tax?.cgstInr ?? 0), sgstInr: Number(r.tax?.sgstInr ?? 0),

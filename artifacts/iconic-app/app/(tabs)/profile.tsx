@@ -318,7 +318,7 @@ export default function ProfileScreen() {
     <Screen contentContainerStyle={{ paddingTop: 8 }}>
       {/* Profile header — the member's own uploaded photo comes first, then
           the gym's YoActiv record photo as a fallback. Signed-in members can
-          change their photo (camera or gallery) right here. */}
+          capture their permanent profile photo here. */}
       <View style={styles.profileHead}>
         {!isGuest ? (
           <ProfilePhotoPicker

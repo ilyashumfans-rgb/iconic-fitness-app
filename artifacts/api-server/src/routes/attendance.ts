@@ -6,7 +6,8 @@ import { ScanAttendanceBody } from "@workspace/api-zod";
 import { requireUser } from "../lib/currentUser";
 import { requireAdmin } from "../lib/adminAuth";
 import { requirePartner, requirePartnerPerm } from "../lib/partnerAuth";
-import { fetchYoactivMemberByMobile, normalizeMobile } from "../lib/yoactiv";
+import { normalizeMobile } from "../lib/yoactiv";
+import { fetchMemberSyncProfile } from "../lib/memberSyncProfile";
 import { authorizeAttendanceMembership, ownsAttendanceGym, requireAttendanceBranch } from "../lib/attendanceMembership";
 import {
   ATTENDANCE_METHOD, AttendanceError, activeAttendance, applyAttendanceScan,
@@ -36,7 +37,7 @@ async function authorizeMembership(connection: Pick<typeof db, "select">, userId
       const [user] = await connection.select({ mobile: usersTable.mobile }).from(usersTable).where(eq(usersTable.id, userId));
       return { receipt: account.privateMetadata.iconicMobileSync, mobile: normalizeMobile(user?.mobile) };
     },
-    lookup: mobile => fetchYoactivMemberByMobile(mobile, { requireComplete: true }),
+    lookup: mobile => fetchMemberSyncProfile(mobile, { requireComplete: true }),
   });
 }
 

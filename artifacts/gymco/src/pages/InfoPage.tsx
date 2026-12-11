@@ -1,9 +1,22 @@
 import { useState } from "react";
+import { redirectToLeadThankYou } from "@/lib/lead-navigation";
 import { Link } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { usePublicGymDirectory } from "@/hooks/usePublicGymDirectory";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowRight,
@@ -22,6 +35,7 @@ import {
   Newspaper,
   CheckCircle2,
   Sparkles,
+  Dumbbell,
 } from "lucide-react";
 
 type Section = { heading?: string; body: string | string[] };
@@ -33,6 +47,7 @@ type InfoContent = {
   subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
   sections: Section[];
+  primaryAction?: { label: string; href: string };
   showContactForm?: boolean;
   showFaq?: { q: string; a: string }[];
 };
@@ -163,7 +178,7 @@ const CONTENT: Record<string, InfoContent> = {
     title: "Wellness benefits your team will actually use",
     icon: Sparkles,
     subtitle:
-      "Give your employees access to 17 gyms in Bangalore — one bill, full visibility.",
+      "Give your employees access to {{gymCountPhrase}} in Bengaluru — one bill, full visibility.",
     sections: [
       {
         heading: "Why companies choose Iconic Fitness",
@@ -205,7 +220,7 @@ const CONTENT: Record<string, InfoContent> = {
       },
       {
         q: "What if a gym is full?",
-        a: "Open another nearby gym in the app — your pass works at all 17 partner gyms in Bangalore.",
+        a: "Open another nearby gym in the app — your pass works at all {{gymCountPhrase}}.",
       },
       {
         q: "Can I bring a guest?",
@@ -215,11 +230,11 @@ const CONTENT: Record<string, InfoContent> = {
   },
   contact: {
     slug: "contact",
-    eyebrow: "Contact",
-    title: "Talk to a human",
+    eyebrow: "Contact Iconic Fitness",
+    title: "Contact Iconic Fitness",
     icon: Mail,
     subtitle:
-      "We reply to every message within one business day — usually faster.",
+      "Speak with our team about memberships, training, and the location that works best for you.",
     sections: [
       {
         heading: "Reach us directly",
@@ -250,7 +265,7 @@ const CONTENT: Record<string, InfoContent> = {
       },
       {
         q: "Where are your branches located?",
-        a: "We have multiple branches across Bengaluru: Koramangala (1st, ST Bed, 5th, 7th Block), BTM Layout & Thavarekere, Maruti Nagar, HSR Layout (Sector 2 & 7), Indiranagar 80 Feet Road, JP Nagar (7th Phase & Puttanahalli), Bellandur (Green Glan Layout & next to Centro Mall), Marathahalli, Brookfield, and Whitefield – Seegehalli. All memberships provide access to every Iconic Fitness location.",
+        a: "Iconic Fitness currently has {{gymCount}} locations: {{branchList}}. Memberships provide access to participating locations.",
       },
       {
         q: "What are your operating hours?",
@@ -468,7 +483,7 @@ const CONTENT: Record<string, InfoContent> = {
       },
       {
         heading: "Data deletion requests",
-        body: "To delete your account and all associated personal data, email iconicfitnessindia@gmail.com with the subject 'Delete My Account' from the email address linked to your account. Include your registered phone number for verification. We will confirm deletion within 30 days. Note that anonymized transaction records required by law are retained separately and cannot be deleted.",
+        body: "To request deletion, visit our account deletion page or email iconicfitnessindia@gmail.com with the subject 'Delete My Account' from the email address linked to your account. Include your registered phone number for verification. We will complete deletion within 30 days. Anonymized transaction records required by law are retained separately and cannot be deleted.",
       },
       {
         heading: "Changes to this policy",
@@ -483,6 +498,45 @@ const CONTENT: Record<string, InfoContent> = {
         body: "Iconic Fitness India Pvt. Ltd. · Flat No. 43, Koramangala 1st Block, Bengaluru, Karnataka 560034 · Email: iconicfitnessindia@gmail.com · Phone: 070262 76888",
       },
     ],
+    primaryAction: { label: "Request account deletion", href: "/delete-account" },
+  },
+  "delete-account": {
+    slug: "delete-account",
+    eyebrow: "Account support",
+    title: "Delete your Iconic Fitness App account",
+    icon: Shield,
+    subtitle: "Request account deletion without signing in or reinstalling the app.",
+    sections: [
+      {
+        heading: "How to request deletion",
+        body: [
+          "Select the button below to email Iconic Fitness India Pvt. Ltd. with the subject “Delete My Account.”",
+          "Send the request from the email address linked to your Iconic Fitness App account.",
+          "Include your registered mobile number so our team can verify the account. Do not send your password or payment credentials.",
+          "We will process the request and delete eligible account data within 30 days. We may contact you if we need more information to verify your request.",
+        ],
+      },
+      {
+        heading: "What will be deleted",
+        body: "We will delete the account and associated personal data held by Iconic Fitness, including profile and contact details, subject to records we must retain by law.",
+      },
+      {
+        heading: "Data retained by law",
+        body: "Anonymized transaction records required by law may be retained separately and cannot be deleted. Our Privacy Policy explains data retention in more detail.",
+      },
+      {
+        heading: "Active gym memberships",
+        body: "Deleting your app account does not automatically cancel a separate gym membership or other payment obligation. If you also need to cancel one, mention it in your email so we can direct you to the relevant branch.",
+      },
+      {
+        heading: "Need help?",
+        body: "Contact iconicfitnessindia@gmail.com if you cannot send an email request or need help with the deletion process.",
+      },
+    ],
+    primaryAction: {
+      label: "Email account deletion request",
+      href: "mailto:iconicfitnessindia@gmail.com?subject=Delete%20My%20Account",
+    },
   },
   terms: {
     slug: "terms",
@@ -634,6 +688,270 @@ const CONTENT: Record<string, InfoContent> = {
   },
 };
 
+const contactLandingSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name."),
+  phone: z.string().trim().regex(/^[+0-9 ()-]{7,}$/, "Enter a valid phone number."),
+  email: z.string().trim().email("Enter a valid email address."),
+  branch: z.string().min(1, "Select a preferred location."),
+  message: z.string().trim().min(3, "Add a short message."),
+});
+
+type ContactLandingValues = z.infer<typeof contactLandingSchema>;
+
+function ContactLandingForm() {
+  const { toast } = useToast();
+  const { gyms, isLoading: gymsLoading, isError: gymsError } = usePublicGymDirectory();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const form = useForm<ContactLandingValues>({
+    resolver: zodResolver(contactLandingSchema),
+    defaultValues: { name: "", phone: "", email: "", branch: "", message: "" },
+  });
+
+  async function submit(values: ContactLandingValues) {
+    const selectedGym = gyms.find((gym) => String(gym.id) === values.branch);
+    if (!selectedGym) {
+      toast({
+        title: "Select a current location",
+        description: "Refresh the page and choose a location from the updated list.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          kind: "general",
+          name: values.name,
+          phone: values.phone,
+          email: values.email,
+          city: selectedGym.city,
+          gymId: selectedGym.id,
+          gymName: selectedGym.name.trim(),
+          message: values.message,
+          source: "info:Contact page",
+        }),
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Your request could not be submitted. Please try again.");
+      }
+      redirectToLeadThankYou();
+    } catch (error) {
+      toast({
+        title: "Unable to submit your request",
+        description: error instanceof Error ? error.message : "Please try again or contact us by phone.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (submitted) {
+    return (
+      <Card className="border-emerald-200 bg-white p-7 shadow-xl shadow-black/10 md:p-9" data-testid="status-contact-submitted">
+        <CheckCircle2 className="mb-4 h-11 w-11 text-emerald-600" />
+        <h2 className="text-2xl font-black tracking-tight text-slate-950">Request received</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          Thank you for contacting Iconic Fitness. Our team will follow up within one business day.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-6"
+          data-testid="button-contact-another"
+          onClick={() => {
+            form.reset();
+            setSubmitted(false);
+          }}
+        >
+          Send another request
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-white/70 bg-white p-6 shadow-2xl shadow-black/20 md:p-8" data-testid="card-contact-form">
+      <div className="mb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-700">Start a conversation</p>
+        <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 md:text-3xl">Request a call back</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          Share your details and our team will contact you within one business day.
+        </p>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(submit)} className="space-y-4" data-testid="form-contact">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-800">Name</FormLabel>
+                  <FormControl>
+                    <Input {...field} autoComplete="name" placeholder="Your full name" data-testid="input-contact-name" className="h-11 border-slate-200 bg-slate-50 focus-visible:bg-white" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-800">Phone Number</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="tel" autoComplete="tel" placeholder="+91 98765 43210" data-testid="input-contact-phone" className="h-11 border-slate-200 bg-slate-50 focus-visible:bg-white" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-800">Email</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="email" autoComplete="email" placeholder="you@example.com" data-testid="input-contact-email" className="h-11 border-slate-200 bg-slate-50 focus-visible:bg-white" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="branch"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-800">Preferred Iconic Fitness Location</FormLabel>
+                  <FormControl>
+                    <select
+                      {...field}
+                      value={field.value ?? ""}
+                      disabled={gymsLoading || gymsError || gyms.length === 0}
+                      data-testid="select-contact-branch"
+                      className="flex h-11 w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition-colors focus:border-lime-600 focus:bg-white focus:ring-2 focus:ring-lime-600/20"
+                    >
+                      <option value="" disabled>
+                        {gymsLoading ? "Loading locations…" : gymsError ? "Locations unavailable" : gyms.length === 0 ? "No locations available" : "Select a location"}
+                      </option>
+                      {gyms.map((gym) => (
+                        <option key={gym.id} value={String(gym.id)}>{gym.name.trim()}</option>
+                      ))}
+                    </select>
+                  </FormControl>
+                  {gymsError && <p role="alert" data-testid="error-contact-locations" className="text-xs text-red-600">Locations could not be loaded. Refresh the page and try again.</p>}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <FormField
+            control={form.control}
+            name="message"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-slate-800">Message</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={4} placeholder="Tell us what you would like to know." data-testid="input-contact-message" className="resize-y border-slate-200 bg-slate-50 focus-visible:bg-white" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button
+            type="submit"
+            disabled={submitting}
+            data-testid="button-contact-submit"
+            className="h-12 w-full bg-gradient-brand font-bold text-white"
+          >
+            {submitting ? "Submitting…" : "Submit enquiry"}
+            {!submitting && <ArrowRight className="ml-2 h-4 w-4" />}
+          </Button>
+          <p className="text-center text-xs text-slate-500">
+            Your details will only be used to respond to this enquiry.
+          </p>
+        </form>
+      </Form>
+    </Card>
+  );
+}
+
+function ContactLandingPage() {
+  return (
+    <main className="mx-auto max-w-6xl py-6 md:py-10" data-testid="page-contact">
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-[#10271b] p-5 text-white shadow-xl shadow-emerald-950/10 md:rounded-[36px] md:p-8 lg:p-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-lime-400/15 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="relative grid items-start gap-8 lg:grid-cols-[0.88fr_1.12fr] lg:gap-10">
+          <div className="flex flex-col justify-between gap-8 py-2 md:py-5">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-lime-300/25 bg-lime-300/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-lime-200">
+                <Dumbbell className="h-3.5 w-3.5" />
+                Iconic Fitness · Bengaluru
+              </div>
+              <h1 className="mt-6 max-w-xl text-4xl font-black leading-[1.05] tracking-[-0.04em] md:text-5xl xl:text-6xl">
+                Find the right place to reach your fitness goals.
+              </h1>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-emerald-50/75 md:text-lg">
+                Tell us what you are looking for. Our team can help with membership options, training, and your preferred location.
+              </p>
+              <div className="mt-7 space-y-3 text-sm text-emerald-50/90">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-lime-300" />
+                  Membership and personal training enquiries
+                </div>
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-lime-300" />
+                  Choose from your preferred Iconic Fitness location
+                </div>
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-lime-300" />
+                  A team member will respond within one business day
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3">
+              <a href="tel:07026276888" data-testid="link-contact-phone" className="group rounded-2xl border border-white/10 bg-white/[0.06] p-4 transition-colors hover:bg-white/10">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-50/60">
+                  <Phone className="h-4 w-4 text-lime-300" /> Call our team
+                </div>
+                <div className="mt-2 font-bold text-white group-hover:text-lime-200">070262 76888</div>
+                <div className="mt-1 text-xs text-emerald-50/60">Mon–Sat, 9 AM–9 PM IST</div>
+              </a>
+              <a href="mailto:iconicfitnessindia@gmail.com" data-testid="link-contact-email" className="group rounded-2xl border border-white/10 bg-white/[0.06] p-4 transition-colors hover:bg-white/10">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-50/60">
+                  <Mail className="h-4 w-4 text-lime-300" /> Email
+                </div>
+                <div className="mt-2 break-all font-bold text-white group-hover:text-lime-200">iconicfitnessindia@gmail.com</div>
+                <div className="mt-1 text-xs text-emerald-50/60">For general enquiries</div>
+              </a>
+            </div>
+          </div>
+          <ContactLandingForm />
+        </div>
+      </section>
+      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600 shadow-sm">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-lime-700" />
+        <p><span className="font-semibold text-slate-900">Iconic Fitness India Pvt. Ltd.</span> · Flat No. 43, Koramangala 1st Block, Bengaluru, Karnataka</p>
+      </div>
+    </main>
+  );
+}
+
 function ContactForm({ topic }: { topic: string }) {
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -674,7 +992,7 @@ function ContactForm({ topic }: { topic: string }) {
         const error = await response.json().catch(() => null);
         throw new Error(error?.error || "Could not save your message. Please try again.");
       }
-      setDone(true);
+      redirectToLeadThankYou();
     } catch (error) {
       toast({
         title: "Couldn't send",
@@ -752,7 +1070,19 @@ function ContactForm({ topic }: { topic: string }) {
 }
 
 export default function InfoPage({ slug }: { slug: string }) {
+  const { gyms, gymCount } = usePublicGymDirectory();
   const content = CONTENT[slug];
+  const gymCountPhrase = gymCount === null ? "our current gyms" : `${gymCount} gyms`;
+  const branchList = gyms.map((gym) => gym.name.trim()).filter(Boolean).join(", ")
+    || "see the gym finder for the latest verified branches";
+  const dynamicCopy = (text: string) => text
+    .replaceAll("{{gymCount}}", gymCount === null ? "multiple" : String(gymCount))
+    .replaceAll("{{gymCountPhrase}}", gymCountPhrase)
+    .replaceAll("{{branchList}}", branchList);
+
+  if (slug === "contact") {
+    return <ContactLandingPage />;
+  }
 
   if (!content) {
     return (
@@ -781,8 +1111,18 @@ export default function InfoPage({ slug }: { slug: string }) {
             {content.title}
           </h1>
           <p className="text-base md:text-lg text-muted-foreground mt-4 max-w-2xl">
-            {content.subtitle}
+            {dynamicCopy(content.subtitle)}
           </p>
+          {content.primaryAction && (
+            <a
+              href={content.primaryAction.href}
+              data-testid="link-info-primary-action"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-lime-500 px-5 py-3 text-sm font-black text-black transition-colors hover:bg-lime-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2"
+            >
+              {content.primaryAction.label}
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          )}
         </div>
 
         <div className="space-y-8 md:space-y-10">
@@ -801,13 +1141,13 @@ export default function InfoPage({ slug }: { slug: string }) {
                       className="flex gap-3 text-muted-foreground leading-relaxed"
                     >
                       <span className="mt-2.5 h-1.5 w-1.5 rounded-full bg-lime-500 shrink-0" />
-                      <span>{line}</span>
+                      <span>{dynamicCopy(line)}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="text-muted-foreground leading-relaxed text-[15px]">
-                  {s.body}
+                  {dynamicCopy(s.body)}
                 </p>
               )}
             </section>
@@ -825,7 +1165,7 @@ export default function InfoPage({ slug }: { slug: string }) {
                   {f.q}
                 </h3>
                 <p className="text-muted-foreground mt-1.5 text-sm md:text-[15px] leading-relaxed">
-                  {f.a}
+                  {dynamicCopy(f.a)}
                 </p>
               </Card>
             ))}

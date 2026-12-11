@@ -2,7 +2,7 @@ import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { eq, like } from "drizzle-orm";
-import { db, pool, appSettingsTable, staffTable, gymsTable } from "@workspace/db";
+import { db, pool, appSettingsTable, staffTable, gymsTable, usersTable } from "@workspace/db";
 import { ensureNetworkCoachSchema } from "./networkCoachSchema";
 import {
   amountMatches, istToUtc, joinWindowOpen, networkOrderRef, isNetworkOrderRef, scrubContact, getPrices, setPrices, openSlotsFor,
@@ -49,6 +49,24 @@ after(async () => {
   await db.delete(appSettingsTable).where(like(appSettingsTable.key, `coach_category_assign:${GYM}:%`));
   await db.delete(appSettingsTable).where(eq(appSettingsTable.key, `network_coach_prices:${CAT}`));
   await pool.end();
+});
+
+test("plan session count is display-only metadata, persists on edits and is cleared on deletion", async () => {
+  const input = { categoryId: CAT, name: `${tag} Display sessions`, duration: 1, durationUnit: "month" as const, priceInr: 100, published: true };
+  for (const sessionCount of [0, -1, 1.5, 1000001]) assert.equal(planInput.safeParse({ ...input, sessionCount }).success, false);
+  const p = await savePlan(null, { ...input, sessionCount: 12 });
+  try {
+    assert.equal(p.sessionCount, 12);
+    assert.equal((await adminPlans()).find(x => x.id === p.id)?.sessionCount, 12);
+    assert.equal((await publishedPlansFor(null, TRAINER, GYM, CAT)).plans.find(x => x.id === p.id)?.sessionCount, 12);
+    assert.equal((await savePlan(p.id, { ...input, published: false })).sessionCount, 12);
+    assert.equal((await savePlan(p.id, { ...input, sessionCount: 24 })).sessionCount, 24);
+    assert.equal((await savePlan(p.id, { ...input, sessionCount: null })).sessionCount, null);
+    await savePlan(p.id, { ...input, sessionCount: 1 });
+  } finally {
+    await deletePlan(p.id);
+  }
+  assert.equal((await pool.query(`SELECT key FROM app_settings WHERE key=$1`, [`network_coach_plan_sessions:${p.id}`])).rows.length, 0);
 });
 
 test("prepaid plan purchase settles once and grants zero-charge bookings only for the bound trainer", async () => {
@@ -272,30 +290,48 @@ test("member calendar keeps booked slots visible without exposing member details
 });
 
 test("online billing issues stable receipts only after payment and scopes member and partner reads", async () => {
+  const memberId = -2_000_000_000 + Math.floor(Math.random() * 1_000_000);
+  const memberAvatarUrl = "/api/storage/db-images/00000000-0000-4000-8000-000000000001";
   const originalPrices = await getPrices(CAT);
-  await setPrices({ ...originalPrices, cgstPercent: 9, sgstPercent: 9 }, CAT);
-  const slot = await futureSlot(46);
-  const booked = await reserveSlot(-8701, slot, roster, new Date(), CAT);
-  await setPrices(originalPrices, CAT);
-  const mine = () => onlineBilling({ kind: "member", id: -8701 });
-  assert.equal((await mine()).find(r => r.id === booked.id && r.kind === "session")?.invoiceNumber, null);
-  const { airpay_order_ref: orderId, amount_inr: amountInr } = await refOf(booked.id);
-  await settlePayment({ ok: true, orderId, airpayTxnId: "billing-test", amountInr, merchantId: "M" }, "M");
-  const bill = (await mine()).find(r => r.id === booked.id && r.kind === "session")!;
-  assert.equal(bill.paid, true);
-  assert.equal(bill.amountInr, amountInr);
-  assert.equal(bill.cgstPercent, 9);
-  assert.equal(bill.sgstPercent, 9);
-  assert.equal(bill.cgstInr, Math.round(bill.subtotalInr * 0.09));
-  assert.equal(bill.amountInr, bill.subtotalInr + bill.cgstInr + bill.sgstInr);
-  assert.equal(bill.paymentReference, "billing-test");
-  assert.equal(bill.invoiceNumber, `IC-ONLINE-S-${booked.id}`);
-  assert.equal((await onlineBilling({ kind: "member", id: -8702 })).some(r => r.id === booked.id && r.kind === "session"), false);
-  assert.deepEqual(await onlineBilling({ kind: "partner", id: -8702 }), []);
-  await cancelByMember(-8701, booked.id);
-  const cancelled = (await mine()).find(r => r.id === booked.id && r.kind === "session")!;
-  assert.equal(cancelled.invoiceNumber, bill.invoiceNumber);
-  assert.equal(cancelled.refundStatus, "pending_admin");
+  try {
+    await db.insert(usersTable).values({
+      id: memberId,
+      name: `${tag} Billing member`,
+      email: `${tag}@example.invalid`,
+      mobile: "",
+      gender: "other",
+      avatarUrl: memberAvatarUrl,
+      city: "",
+      memberCode: `${tag}-member`,
+    });
+    await setPrices({ ...originalPrices, cgstPercent: 9, sgstPercent: 9 }, CAT);
+    const slot = await futureSlot(46);
+    const booked = await reserveSlot(memberId, slot, roster, new Date(), CAT);
+    await setPrices(originalPrices, CAT);
+    const mine = () => onlineBilling({ kind: "member", id: memberId });
+    assert.equal((await mine()).find(r => r.id === booked.id && r.kind === "session")?.invoiceNumber, null);
+    const { airpay_order_ref: orderId, amount_inr: amountInr } = await refOf(booked.id);
+    await settlePayment({ ok: true, orderId, airpayTxnId: "billing-test", amountInr, merchantId: "M" }, "M");
+    const bill = (await mine()).find(r => r.id === booked.id && r.kind === "session")!;
+    assert.equal(bill.paid, true);
+    assert.equal(bill.memberAvatarUrl, memberAvatarUrl);
+    assert.equal(bill.amountInr, amountInr);
+    assert.equal(bill.cgstPercent, 9);
+    assert.equal(bill.sgstPercent, 9);
+    assert.equal(bill.cgstInr, Math.round(bill.subtotalInr * 0.09));
+    assert.equal(bill.amountInr, bill.subtotalInr + bill.cgstInr + bill.sgstInr);
+    assert.equal(bill.paymentReference, "billing-test");
+    assert.equal(bill.invoiceNumber, `IC-ONLINE-S-${booked.id}`);
+    assert.equal((await onlineBilling({ kind: "member", id: memberId - 1 })).some(r => r.id === booked.id && r.kind === "session"), false);
+    assert.deepEqual(await onlineBilling({ kind: "partner", id: -8702 }), []);
+    await cancelByMember(memberId, booked.id);
+    const cancelled = (await mine()).find(r => r.id === booked.id && r.kind === "session")!;
+    assert.equal(cancelled.invoiceNumber, bill.invoiceNumber);
+    assert.equal(cancelled.refundStatus, "pending_admin");
+  } finally {
+    await setPrices(originalPrices, CAT);
+    await db.delete(usersTable).where(eq(usersTable.id, memberId));
+  }
 });
 
 test("prepaid plans snapshot GST and settle only the tax-inclusive total", async () => {

@@ -59,6 +59,7 @@ export const planInput = z.object({
   categoryId: z.string().min(1),
   name: z.string().trim().min(2).max(80),
   duration: z.number().int().positive().max(3650),
+  sessionCount: z.number().int().positive().max(1_000_000).nullable().optional(),
   durationUnit: z.enum(["day", "week", "month", "year"]),
   priceInr: z.number().int().positive().max(1_000_000),
   published: z.boolean().default(false),
@@ -130,11 +131,12 @@ export function pricesIncludingTax(prices: Prices): Prices {
 export type RosterFn = typeof resolvePtTrainerRoster;
 export type NetworkTrainer = { id: string; name: string; staffId?: number; gymId: number; categoryId: string };
 /** Active, stable-ID-verified, assigned-to-a-network-category coaches at one branch. */
-export async function networkTrainersAt(gymId: number, roster: RosterFn = resolvePtTrainerRoster, catIds?: string[]): Promise<NetworkTrainer[]> {
+export async function networkTrainersAt(gymId: number, roster: RosterFn = resolvePtTrainerRoster, catIds?: string[], subcategoryId?: string): Promise<NetworkTrainer[]> {
   const ids = catIds ?? (await listCategories()).filter(c => c.networkCoach && c.published).map(c => c.id);
   if (!ids.length) return [];
   const trainers = await assignedRoster(gymId, roster) as { id: string; name: string; staffId?: number; categoryIds: string[] }[];
   return trainers.flatMap(t => {
+    if (subcategoryId && !t.categoryIds.includes(subcategoryId)) return [];
     return ids.filter(c => t.categoryIds.includes(c)).map(categoryId => ({ id: t.id, name: t.name, staffId: t.staffId, gymId, categoryId }));
   });
 }
@@ -301,23 +303,38 @@ export async function reserveSlot(userId: number, slotId: number, roster: Roster
 }
 
 // ---------- prepaid plans (templates are shared; entitlements are bound to one trainer) ----------
+// Display metadata only: deliberately separate from paid entitlements and booking limits.
+const planSessionKey = (id: number) => `network_coach_plan_sessions:${id}`;
+const planSessionSelect = `(SELECT value::integer FROM app_settings WHERE key='network_coach_plan_sessions:' || network_coach_plans.id::text) AS "sessionCount"`;
 export async function adminPlans() {
-  return (await q(`SELECT id,category_id AS "categoryId",name,duration,duration_unit AS "durationUnit",price_inr AS "priceInr",published,sort_order AS "sortOrder" FROM network_coach_plans ORDER BY sort_order,id`)).rows;
+  return (await q(`SELECT id,category_id AS "categoryId",name,duration,duration_unit AS "durationUnit",${planSessionSelect},price_inr AS "priceInr",published,sort_order AS "sortOrder" FROM network_coach_plans ORDER BY sort_order,id`)).rows;
 }
 export async function savePlan(id: number | null, input: z.infer<typeof planInput>) {
   await validatePricingCategory(input.categoryId);
+  return tx(async c => {
+  const q = (text: string, values?: unknown[]) => c.query(text, values);
+  const saveCount = async (planId: number) => {
+    if (input.sessionCount === null) await q(`DELETE FROM app_settings WHERE key=$1`, [planSessionKey(planId)]);
+    else if (input.sessionCount !== undefined) await q(`INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()`, [planSessionKey(planId), String(input.sessionCount)]);
+    const r = await q(`SELECT value::integer AS count FROM app_settings WHERE key=$1`, [planSessionKey(planId)]);
+    return r.rows[0]?.count ?? null;
+  };
   if (id === null) {
     const r = await q(`INSERT INTO network_coach_plans(name,duration,duration_unit,price_inr,published,category_id,sort_order) VALUES($1,$2,$3,$4,$5,$6,COALESCE((SELECT max(sort_order)+1 FROM network_coach_plans),0)) RETURNING id,sort_order`, [input.name,input.duration,input.durationUnit,input.priceInr,input.published,input.categoryId]);
-    return { id: r.rows[0].id, sortOrder: r.rows[0].sort_order, ...input };
+    return { id: r.rows[0].id, sortOrder: r.rows[0].sort_order, ...input, sessionCount: await saveCount(r.rows[0].id) };
   }
   const r = await q(`UPDATE network_coach_plans SET name=$2,duration=$3,duration_unit=$4,price_inr=$5,published=$6,category_id=$7,updated_at=now() WHERE id=$1 AND (category_id IS NULL OR category_id=$7) RETURNING id,sort_order`, [id,input.name,input.duration,input.durationUnit,input.priceInr,input.published,input.categoryId]);
   if (!r.rows.length) throw new PtCheckoutError(404,"Plan not found.");
-  return { id, sortOrder: r.rows[0].sort_order, ...input };
+  return { id, sortOrder: r.rows[0].sort_order, ...input, sessionCount: await saveCount(id) };
+  });
 }
 export async function deletePlan(id: number) {
-  const r = await q(`DELETE FROM network_coach_plans WHERE id=$1 RETURNING id`, [id]);
+  return tx(async c => {
+  const r = await c.query(`DELETE FROM network_coach_plans WHERE id=$1 RETURNING id`, [id]);
   if (!r.rows.length) throw new PtCheckoutError(404,"Plan not found.");
+  await c.query(`DELETE FROM app_settings WHERE key=$1`, [planSessionKey(id)]);
   return { ok: true };
+  });
 }
 export function addTerm(start: Date, duration: number, unit: string) {
   const end = new Date(start);
@@ -335,7 +352,7 @@ export function addTerm(start: Date, duration: number, unit: string) {
 }
 export async function publishedPlansFor(userId: number | null, trainerId: string, gymId: number, categoryId?: string) {
   const [active] = userId === null ? [] : (await q(`SELECT id,plan_name AS "planName",starts_at AS "startsAt",ends_at AS "endsAt" FROM network_coach_plan_purchases WHERE user_id=$1 AND trainer_id=$2 AND category_id=$3 AND status='paid' AND starts_at <= now() AND ends_at > now() ORDER BY ends_at DESC LIMIT 1`, [userId,trainerId,categoryId])).rows;
-  const plans = (await q(`SELECT id,category_id AS "categoryId",name,duration,duration_unit AS "durationUnit",price_inr AS "priceInr",published,sort_order AS "sortOrder" FROM network_coach_plans WHERE published=true AND category_id=$1 ORDER BY sort_order,id`, [categoryId])).rows;
+  const plans = (await q(`SELECT id,category_id AS "categoryId",name,duration,duration_unit AS "durationUnit",${planSessionSelect},price_inr AS "priceInr",published,sort_order AS "sortOrder" FROM network_coach_plans WHERE published=true AND category_id=$1 ORDER BY sort_order,id`, [categoryId])).rows;
   const rates = await getPrices(categoryId);
   return { plans: active ? [] : plans.map(p => ({ ...p, priceInr: networkCoachTax(p.priceInr, rates).amountInr })), entitlement: active ? { ...active, startsAt: new Date(active.startsAt).toISOString(), endsAt: new Date(active.endsAt).toISOString() } : null };
 }

@@ -41,8 +41,8 @@ export default function AdminReviews() {
   return <AdminLayout title="Reviews"><ReviewsContent /></AdminLayout>;
 }
 
-// Mount queries only after AdminLayout has verified the admin cookie.
-function ReviewsContent() {
+// Mount this content only after its parent has verified the admin cookie.
+export function ReviewsContent() {
   const client = useQueryClient();
   const reviews = useQuery({
     queryKey: ["/api/admin/reviews"],
@@ -165,7 +165,8 @@ function ReviewsContent() {
   };
   const rows = [...(reviews.data?.reviews ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
   const visibleRows = branchFilter ? rows.filter((review) => review.gymId === Number(branchFilter)) : rows;
-  const trainers = trainerOptions.data?.trainers ?? [];
+  // Never offer an old or incomplete trainer list after a failed refresh.
+  const trainers = trainerOptions.isError ? [] : trainerOptions.data?.trainers ?? [];
   const branchList = branches.data ?? [];
   const selectedTrainerId = form.watch("trainerId");
   const selectedGymId = form.watch("gymId");
@@ -220,6 +221,10 @@ function ReviewsContent() {
         {branchList.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
       </select>
       {branches.isError && <p role="alert" className="mt-2 text-sm text-red-600">Could not load branches. <Button data-testid="button-retry-review-branches" variant="link" onClick={() => void branches.refetch()}>Retry</Button></p>}
+      {trainerOptions.isError && <div role="alert" data-testid="error-review-trainers" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-red-600">
+        <span>Trainer choices could not be refreshed. No trainer list is shown; reviews are still available.</span>
+        <Button data-testid="button-retry-review-trainers" variant="link" onClick={() => void trainerOptions.refetch()}>Retry</Button>
+      </div>}
     </AdminCard>
     <AdminCard className="p-5">
       {reviews.isLoading ? <div role="status" data-testid="status-reviews-loading" className="flex items-center justify-center gap-2 py-10"><Loader2 className="h-5 w-5 animate-spin" />Loading reviews…</div>
@@ -234,7 +239,7 @@ function ReviewsContent() {
               <span className={`rounded-full px-2 py-1 text-xs ${review.isPublished ? "bg-lime-100 text-lime-800" : "bg-slate-100 text-slate-600"}`}>{review.isPublished ? "Published" : "Hidden"}</span>
             </div>
             <p className="mt-2 break-words text-sm text-muted-foreground">{review.branchName} · {trainerLabel(review)} · Order {review.sortOrder}</p>
-            <div aria-label={`${review.rating} out of 5 stars`} className="my-2 flex items-center gap-1"><RatingStars rating={review.rating} starClassName="h-4 w-4" /><span className="ml-1 text-xs text-muted-foreground">{review.rating}/5</span></div>
+            <div aria-label={`${review.rating} out of 5 stars`} className="my-2 flex items-center gap-1"><RatingStars rating={review.rating} starClassName="h-4 w-4" /><span className="ml-1 text-xs text-muted-foreground">{review.rating.toFixed(1)}/5</span></div>
             <blockquote className="whitespace-pre-wrap break-words text-sm leading-relaxed">“{review.reviewText}”</blockquote>
           </div>
           <div className="flex flex-wrap items-start gap-2">
@@ -304,7 +309,12 @@ function ReviewsContent() {
               </div>
               <div><Label htmlFor="review-text">Review quote</Label><Textarea id="review-text" data-testid="input-review-text" rows={4} maxLength={2000} {...form.register("reviewText", { required: "Review text is required", validate: (v) => !!v.trim() || "Review text is required" })} />{form.formState.errors.reviewText && <p role="alert" className="text-sm text-red-600">{form.formState.errors.reviewText.message}</p>}</div>
               <div className="grid grid-cols-2 gap-4">
-                <div><Label htmlFor="review-rating">Rating (1–5 stars)</Label><Input id="review-rating" data-testid="input-review-rating" type="number" min={1} max={5} step={1} {...form.register("rating", { valueAsNumber: true, min: 1, max: 5, validate: Number.isInteger })} />{form.formState.errors.rating && <p role="alert" className="text-sm text-red-600">Choose a whole number from 1 to 5.</p>}</div>
+                <div>
+                  <Label htmlFor="review-rating">Rating (1–5 stars)</Label>
+                  <Input id="review-rating" data-testid="input-review-rating" type="number" min={1} max={5} step={0.1} {...form.register("rating", { valueAsNumber: true, min: 1, max: 5, validate: (value) => Number.isFinite(value) && Math.abs(value * 10 - Math.round(value * 10)) < 1e-8 })} />
+                  <p className="mt-1 text-xs text-muted-foreground">One decimal place is supported, for example 4.6, 4.8, or 4.9.</p>
+                  {form.formState.errors.rating && <p role="alert" className="text-sm text-red-600">Choose a rating from 1.0 to 5.0 with at most one decimal place.</p>}
+                </div>
                 <div><Label htmlFor="review-order">Sort order</Label><Input id="review-order" data-testid="input-review-order" type="number" step={1} {...form.register("sortOrder", { valueAsNumber: true, validate: Number.isInteger })} />{form.formState.errors.sortOrder && <p role="alert" className="text-sm text-red-600">Enter a whole number.</p>}</div>
               </div>
                <label className="flex items-center gap-2 text-sm"><input data-testid="checkbox-review-published" type="checkbox" {...form.register("isPublished")} disabled={!!editor?.review?.isMemberReview && editor.review.moderationStatus !== "approved"} />Published in app</label>

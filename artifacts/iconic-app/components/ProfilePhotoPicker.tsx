@@ -54,10 +54,9 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
 };
 
 /**
- * Member profile photo: shows the current photo (or an initial) with
- * "Camera" / "Gallery" actions. The picked image is uploaded to the server
- * (prepared on-device and compressed again server-side), saved as the member's avatar, and synced everywhere
- * the member's photo is shown (member card, account page).
+ * Member profile photo: shows the current photo (or an initial) with one
+ * camera-capture action. The image is uploaded to the server, saved as the
+ * member's avatar, and reused everywhere the member's photo is shown.
  */
 /**
  * Shared profile-photo upload logic (camera / gallery / upload / retry) so any
@@ -207,7 +206,6 @@ export function ProfilePhotoPicker({
     localUrl,
     failedUri,
     uploadFromUri,
-    pickFromGallery,
     takePhoto,
   } = useProfilePhotoUpload();
 
@@ -275,50 +273,30 @@ export function ProfilePhotoPicker({
       {locked ? <AppText muted size={12}>Face photo saved. Changes are not allowed.</AppText> : (
       <>
       <AppText muted size={12}>Upload once. Your face photo cannot be changed later.</AppText>
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable
-          onPress={() => void takePhoto()}
-          disabled={!canUpload}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            paddingHorizontal: 14,
-            paddingVertical: 8,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.card,
-            opacity: busy ? 0.5 : 1,
-          }}
-        >
-          <Feather name="camera" size={15} color={colors.foreground} />
-          <AppText weight="600" size={13}>
-            Camera
-          </AppText>
-        </Pressable>
-        <Pressable
-          onPress={() => void pickFromGallery()}
-          disabled={!canUpload}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 6,
-            paddingHorizontal: 14,
-            paddingVertical: 8,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.card,
-            opacity: busy ? 0.5 : 1,
-          }}
-        >
-          <Feather name="image" size={15} color={colors.foreground} />
-          <AppText weight="600" size={13}>
-            Gallery
-          </AppText>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={() => void takePhoto()}
+        disabled={!canUpload}
+        accessibilityRole="button"
+        accessibilityLabel={Platform.OS === "web" ? "Choose profile photo" : "Capture profile photo"}
+        testID="button-capture-profile-photo"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.card,
+          opacity: busy ? 0.5 : 1,
+        }}
+      >
+        <Feather name="camera" size={15} color={colors.foreground} />
+        <AppText weight="600" size={13}>
+          {Platform.OS === "web" ? "Choose photo" : "Capture photo"}
+        </AppText>
+      </Pressable>
       </>
       )}
     </View>

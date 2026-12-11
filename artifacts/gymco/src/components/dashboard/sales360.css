@@ -1,0 +1,397 @@
+/* Sales 360 shell — dedicated overrides; must beat legacy .branch-console !important rules. */
+.branch-console.s360 {
+  --s360-orange: #ff6933;
+  --s360-orange-deep: #e85a28;
+  --s360-wash: #fff3ea;
+  --s360-ink: #1d1f24;
+  --s360-muted: #6b7079;
+  --s360-line: #ececec;
+  --console-orange: #ff6933;
+  --console-orange-deep: #e85a28;
+  --console-orange-wash: #fff3ea;
+  --color-lime-400: #ff9c5c;
+  --color-lime-500: #ff6933;
+  --color-lime-600: #e85a28;
+  --color-lime-700: #c64d06;
+  --primary: 16 100% 60%;
+  --ring: 16 100% 60%;
+  background: #f7f7f8 !important;
+  color: var(--s360-ink);
+  font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
+  font-size: 14px;
+}
+.branch-console.s360 .branch-console__rail {
+  background: #fff !important;
+  border-color: var(--s360-line) !important;
+}
+.branch-console.s360 .branch-console__rail > div:first-child > div:first-of-type {
+  background: transparent !important;
+  min-width: 0;
+}
+.branch-console.s360 .branch-console__rail nav { padding: 6px 10px 12px !important; }
+.branch-console.s360 .branch-console__rail nav > a,
+.branch-console.s360 .branch-console__rail nav > button {
+  min-height: 38px !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  margin-bottom: 2px;
+  background: transparent !important;
+  color: #33363d !important;
+}
+.branch-console.s360 .branch-console__rail nav > a:hover,
+.branch-console.s360 .branch-console__rail nav > button:not(:disabled):hover {
+  background: var(--s360-wash) !important;
+  color: var(--s360-orange-deep) !important;
+}
+.branch-console.s360 .branch-console__rail nav > button:disabled { color: #b4b7bd !important; }
+.branch-console.s360 .branch-console__rail nav > a[aria-current="page"],
+.branch-console.s360 .branch-console__rail nav > button[aria-current="page"] {
+  background: var(--s360-orange) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 10px -4px rgb(255 105 51 / 55%);
+}
+.branch-console.s360 .branch-console__rail nav > a > span:first-child,
+.branch-console.s360 .branch-console__rail nav > button > span:first-child { color: var(--s360-orange) !important; }
+.branch-console.s360 .branch-console__rail nav > a[aria-current="page"] > span,
+.branch-console.s360 .branch-console__rail nav > button[aria-current="page"] > span { color: #fff !important; }
+.branch-console.s360 .branch-console__topbar {
+  background: #fff !important;
+  border-color: var(--s360-line) !important;
+  backdrop-filter: none;
+}
+.branch-console.s360 .bg-\[\#ff6933\],
+.branch-console.s360 .bg-\[\#c54c18\] { background-color: var(--s360-orange) !important; }
+.branch-console.s360 .text-\[\#ff6933\] { color: var(--s360-orange-deep) !important; }
+.branch-console.s360 .bg-gradient-brand { background-image: none !important; background-color: var(--s360-orange) !important; color: white; }
+.branch-console.s360 .s360-card {
+  background: #fff;
+  border: 1px solid var(--s360-line);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(20 20 30 / 4%);
+}
+.branch-console.s360 .s360-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+@media (max-width: 1023px) {
+  .branch-console.s360 .branch-console__rail nav > a,
+  .branch-console.s360 .branch-console__rail nav > button { min-height: 40px !important; }
+}
+
+/* Role dashboards (operations, trainer, PT, general) inherit the reference card/title/table language. */
+.branch-console.s360 .branch-console__content > div > :is(section, .rounded-md, .rounded-lg, .rounded-xl).bg-white,
+.branch-console.s360 .branch-console__content .bg-white.border {
+  border-radius: 10px;
+  border-color: #ececec !important;
+}
+.branch-console.s360 .branch-console__content :is(h1, h2) { color: #1d1f24; letter-spacing: -0.02em; }
+.branch-console.s360 .branch-console__content thead { background: #fafafa; }
+.branch-console.s360 .branch-console__content th { color: #6b7079 !important; font-weight: 600; }
+.branch-console.s360 .branch-console__content :is([class~="text-lime-600"], [class~="text-lime-700"], [class~="text-green-600"]) { color: #e85a28 !important; }
+.branch-console.s360 .branch-console__content :is([class~="bg-lime-500"], [class~="bg-lime-600"], [class~="bg-green-600"]) { background-color: #ff6933 !important; }
+.branch-console.s360 .branch-console__crumb h1 { color: #ff6933 !important; }
+.branch-console.s360 .branch-console__crumb { font-size: 14px; }
+.branch-console.s360 .branch-console__content table :is(th, td) { font-size: 13px; line-height: 20px; }
+.branch-console.s360 .branch-console__content table th { font-weight: 700; }
+.branch-console.s360 .branch-console__content :is(input, select, textarea) { font-size: 14px; }
+.branch-console.s360 .branch-console__rail [data-testid="button-logout"] { font-size: 14px; font-weight: 700; }
+.branch-console.s360 .branch-console__rail > div:last-child > div { font-size: 12px; }
+
+/* Match the supplied 1024px branch dashboard, not a wide-screen-only layout. */
+.branch-console.s360[data-dashboard-home="true"] .branch-console__crumb[data-has-actions="false"] { display: none; }
+.branch-console.s360 .s360-home > * + * { margin-top: 8px; }
+.branch-console.s360 .s360-home { display: flex; flex-direction: column; gap: 8px; }
+.branch-console.s360 .s360-home > * { margin-block: 0 !important; }
+.branch-console.s360 .branch-console__topbar form { display: grid; grid-template-columns: 130px minmax(80px, 1fr) 44px; width: 100%; }
+.branch-console.s360 .branch-console__topbar form :is(input, select) { min-width: 0; width: 100%; }
+.branch-console.s360 .branch-console__topbar form button { padding-inline: 0; }
+.branch-console.s360 .s360-home > .grid { gap: 12px; }
+.branch-console.s360 .s360-card { border-radius: 7px; }
+.branch-console.s360 .s360-stats > .s360-card > div { padding: 14px; gap: 10px; }
+.branch-console.s360 .s360-stats > .s360-card > div > span { width: 40px; height: 40px; }
+.branch-console.s360 .s360-stats p { font-size: 14px; line-height: 20px; font-weight: 600; white-space: normal; overflow: visible; }
+.branch-console.s360 .s360-stats .s360-num { font-size: 28px; line-height: 34px; font-weight: 800; }
+.branch-console.s360 .s360-stats .s360-num + div { font-size: 12px; line-height: 17px; white-space: normal; overflow: visible; }
+.branch-console.s360 .s360-home h2 { font-size: 36px; line-height: 42px; font-weight: 800; }
+.branch-console.s360 .s360-home [data-testid="text-sales360-subtitle"] { font-size: 14px; line-height: 21px; margin-top: 4px; }
+.branch-console.s360 .s360-home section.s360-card > header { padding: 14px 16px 10px; }
+.branch-console.s360 .s360-home section.s360-card > header h3 { font-size: 15px; line-height: 21px; gap: 8px; font-weight: 700; }
+.branch-console.s360 .s360-home section.s360-card > header a { font-size: 13px; }
+.branch-console.s360 .s360-bottom :is(th, td) { padding: 10px 12px; font-size: 13px; line-height: 19px; }
+.branch-console.s360 .s360-bottom th { font-weight: 700; }
+.branch-console.s360 .s360-bottom [data-testid^="link-action-"] { padding: 10px 12px; gap: 8px; min-height: 44px; }
+.branch-console.s360 .s360-bottom [data-testid^="link-action-"] > span { font-size: 13px; line-height: 19px; }
+.branch-console.s360 .branch-console__rail nav > :is(a, button) > span:nth-child(2) { display: block; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.branch-console.s360 .branch-console__rail nav > :is(a, button) > span:first-child { flex-shrink: 0; }
+.branch-console.s360 .s360-charts :is(p, li) { font-size: 13px; line-height: 19px; }
+.branch-console.s360 .s360-charts ol { padding: 4px 16px 16px; }
+.branch-console.s360 .s360-charts ol li .s360-num { font-size: 13px; }
+.branch-console.s360 .s360-charts .flex.flex-col.items-center { flex-wrap: wrap; gap: 12px; padding: 4px 14px 14px; }
+.branch-console.s360 .s360-charts .flex.flex-col.items-center > ul li { gap: 6px; font-size: 13px; }
+.branch-console.s360 .branch-console__topbar :is(input, select, form button) { min-height: 38px; font-size: 14px; }
+@media (min-width: 1024px) {
+  .branch-console.s360 .branch-console__rail { width: 200px; }
+  .branch-console.s360 .branch-console__rail > div:first-child { padding: 12px 14px 8px; }
+  .branch-console.s360 .branch-console__rail img { height: 60px; width: 140px; max-width: 100%; object-fit: contain; }
+  .branch-console.s360 .branch-console__rail > div:first-child > div:nth-of-type(2) { display: none; }
+  .branch-console.s360 .branch-console__rail nav { padding: 6px 10px 12px !important; }
+  .branch-console.s360 .branch-console__rail nav > a,
+  .branch-console.s360 .branch-console__rail nav > button { min-height: 42px !important; font-size: 14px; line-height: 19px; border-radius: 6px !important; padding: 10px; gap: 10px; }
+  .branch-console.s360 .branch-console__topbar { min-height: 60px; padding: 10px 14px; gap: 8px; flex-wrap: nowrap; }
+  .branch-console.s360 .branch-console__topbar > [data-testid="text-shell-branch"] { max-width: 180px; min-height: 38px; font-size: 13px; border-radius: 4px; }
+  .branch-console.s360 .branch-console__topbar form { gap: 6px; }
+  .branch-console.s360 .branch-console__content { padding: 16px 18px 24px; }
+  .branch-console.s360 .s360-home { gap: 14px; }
+  .branch-console.s360 .s360-stats > .s360-card { min-height: 104px; }
+  .branch-console.s360 .s360-stats > .s360-card:nth-child(n+5) { min-height: 88px; }
+  .branch-console.s360 .s360-stats > .s360-card:nth-child(n+5) > div { padding-top: 12px; padding-bottom: 12px; }
+  .branch-console.s360 .s360-charts [class~="h-[220px]"] { height: 210px; }
+  .branch-console.s360 .s360-charts [class~="h-[190px]"] { height: 150px; width: 150px; }
+  .branch-console.s360 .s360-charts [class~="h-[190px]"] .s360-num { font-size: 17px; }
+  .branch-console.s360 .s360-charts [class~="h-[190px]"] p + p { font-size: 11px; }
+  .branch-console.s360 .s360-bottom table { min-width: 700px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .branch-console.s360 .branch-console__rail { width: 184px; }
+  .branch-console.s360 .branch-console__topbar > [data-testid="text-shell-branch"] { max-width: 130px; }
+  .branch-console.s360 .s360-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .branch-console.s360 .s360-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .branch-console.s360 .s360-charts > :first-child { grid-column: 1 / -1; }
+  .branch-console.s360 .s360-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .branch-console.s360 .branch-console__rail nav > :is(a, button) { font-size: 15px; line-height: 21px; min-height: 44px !important; }
+  .branch-console.s360 .branch-console__topbar { padding: 10px 12px; }
+  .branch-console.s360 .branch-console__topbar form { grid-template-columns: 150px minmax(60px, 1fr) 44px; gap: 6px; }
+  .branch-console.s360 .branch-console__topbar form :is(input, select) { font-size: 16px; min-height: 44px; }
+  .branch-console.s360 .branch-console__content { padding: 16px 12px 24px; }
+  .branch-console.s360 .s360-home { gap: 14px; }
+  .branch-console.s360 .s360-home h2 { font-size: 32px; line-height: 38px; }
+}
+@media (min-width: 1280px) {
+  .branch-console.s360 .branch-console__topbar > div:last-child > span:last-child { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .branch-console.s360 *, .cbs-root * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+
+/* Partner branch dashboard: denser, orange-forward hierarchy matched to the
+   supplied Sales 360 reference. Keep these overrides out of staff Sales. */
+.branch-console.s360 .partner-sales-home {
+  gap: 12px;
+}
+.branch-console.s360 .partner-sales-home .s360-stats {
+  gap: 8px;
+}
+.branch-console.s360 .partner-sales-home .s360-stats > .s360-card {
+  min-height: 82px;
+  border-color: #e9e8e6;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(42 34 28 / 5%);
+}
+.branch-console.s360 .partner-sales-home .s360-stats > .s360-card:first-child {
+  border-top: 3px solid #ff6933;
+}
+.branch-console.s360 .partner-sales-home .s360-stats > .s360-card > div {
+  padding: 11px 12px;
+  gap: 10px;
+}
+.branch-console.s360 .partner-sales-home .s360-stats > .s360-card > div > span {
+  width: 38px;
+  height: 38px;
+  background: #fff0e6;
+  color: #ff6933;
+}
+.branch-console.s360 .partner-sales-home .s360-stats p {
+  color: #44413e;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.branch-console.s360 .partner-sales-home .s360-stats .s360-num {
+  color: #292724;
+  font-size: 22px;
+  line-height: 26px;
+}
+.branch-console.s360 .partner-sales-home .s360-stats .s360-num + div {
+  color: #77736f;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+.branch-console.s360 .partner-sales-home .s360-card {
+  border-color: #e9e8e6;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(42 34 28 / 5%);
+}
+.branch-console.s360 .partner-sales-home section.s360-card > header {
+  padding: 11px 14px 8px;
+}
+.branch-console.s360 .partner-sales-home section.s360-card > header h3 {
+  font-size: 13px;
+}
+.branch-console.s360 .partner-sales-home .s360-charts {
+  gap: 10px;
+}
+.branch-console.s360 .partner-sales-home .s360-bottom {
+  gap: 10px;
+}
+.branch-console.s360 .partner-target-band {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.65fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 18px;
+  min-height: 76px;
+  padding: 14px 16px;
+  border: 1px solid #f1d5c4;
+  border-left: 4px solid #ff6933;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #fff9f4 0%, #fff 62%);
+  box-shadow: 0 1px 3px rgb(42 34 28 / 4%);
+}
+.branch-console.s360 .partner-target-band__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.branch-console.s360 .partner-target-band__mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #ff6933;
+}
+.branch-console.s360 .partner-target-band__mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffeadc;
+}
+.branch-console.s360 .partner-target-band__eyebrow {
+  margin: 0 0 2px;
+  color: #a45a34;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.branch-console.s360 .partner-target-band h3 {
+  margin: 0;
+  color: #302c29;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.branch-console.s360 .partner-target-band__empty {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  border-left: 1px solid #f0ded1;
+  padding-left: 17px;
+}
+.branch-console.s360 .partner-target-band__status {
+  flex: 0 0 auto;
+  border: 1px solid #e8c3ad;
+  border-radius: 3px;
+  background: #fff;
+  padding: 4px 7px;
+  color: #a3542c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.branch-console.s360 .partner-target-band__empty p {
+  margin: 0;
+  color: #706b66;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.branch-console.s360 .partner-target-band__branches {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.branch-console.s360 .partner-target-band__note {
+  margin: 0 0 2px;
+  color: #817a74;
+  font-size: 10px;
+}
+.branch-console.s360 .partner-target-branch {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.1fr) repeat(4, minmax(100px, 1fr));
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid #f0ded1;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 78%);
+}
+.branch-console.s360 .partner-target-branch__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  color: #302c29;
+  font-size: 11.5px;
+}
+.branch-console.s360 .partner-target-branch__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.branch-console.s360 .partner-target-branch__metric span {
+  color: #817a74;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.branch-console.s360 .partner-target-branch__metric strong {
+  color: #302c29;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.branch-console.s360 .partner-target-band__status.is-configured {
+  border-color: #b5dec8;
+  color: #287249;
+}
+.branch-console.s360 .partner-target-branch__progress {
+  grid-column: 2 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f0e8e2;
+}
+.branch-console.s360 .partner-target-branch__progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ff6933;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .branch-console.s360 .partner-sales-home .s360-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .branch-console.s360 .partner-sales-home .s360-charts { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .branch-console.s360 .partner-sales-home .s360-charts > :first-child { grid-column: auto; }
+  .branch-console.s360 .partner-sales-home .s360-bottom { grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr); }
+}
+@media (max-width: 767px) {
+  .branch-console.s360 .partner-target-band {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 13px;
+  }
+  .branch-console.s360 .partner-target-band__empty {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .branch-console.s360 .partner-target-branch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .branch-console.s360 .partner-target-branch__name,
+  .branch-console.s360 .partner-target-branch__progress {
+    grid-column: 1 / -1;
+  }
+}
+
+/* CRM buttons: one solid brand orange (#ff6933) for every filled button.
+   Match whole class tokens only, so hover:bg-orange-50 etc. don't trigger it. */
+.branch-console.s360 :is(button, a):is(.bg-orange-500, .bg-orange-600, .bg-lime-500, .bg-lime-600, .bg-primary) { background-color: #ff6933 !important; background-image: none !important; color: #fff !important; }

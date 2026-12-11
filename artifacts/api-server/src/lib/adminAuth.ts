@@ -49,6 +49,9 @@ export const sessionMiddleware: RequestHandler = session({
   secret: SECRET,
   resave: false,
   saveUninitialized: false,
+  // Every authenticated request pushes the expiry forward, so active users
+  // are never signed out mid-use. Staff logins also get a long maxAge below.
+  rolling: true,
   store: new PgStore({
     pool,
     tableName: "user_sessions",
@@ -61,6 +64,9 @@ export const sessionMiddleware: RequestHandler = session({
     maxAge: 1000 * 60 * 60 * 24 * 7,
   },
 });
+
+/** Staff (studio app + staff portal) stay signed in until they log out. */
+export const STAFF_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 365;
 
 export async function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, 10);
@@ -106,6 +112,29 @@ export function requireSuperAdmin(
       next();
     } catch (err) {
       req.log?.error({ err }, "requireSuperAdmin role lookup failed");
+      res.status(500).json({ error: "Role check failed" });
+    }
+  };
+}
+
+export function requireAdminRole(
+  loadRole: (adminId: number) => Promise<string | undefined>,
+): RequestHandler {
+  return async (req, res, next) => {
+    const id = req.session.adminId;
+    if (!id) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    try {
+      const role = await loadRole(id);
+      if (role !== "admin" && role !== "superadmin") {
+        res.status(403).json({ error: "Admin access required" });
+        return;
+      }
+      next();
+    } catch (err) {
+      req.log?.error({ err }, "requireAdminRole role lookup failed");
       res.status(500).json({ error: "Role check failed" });
     }
   };

@@ -34,8 +34,14 @@ import {
   airpayConfigured,
   parseAirpayReturn,
 } from "../lib/airpay";
+import {
+  electronicCityMembershipLandingHtml,
+  settleElectronicCityMembershipPayment,
+} from "../lib/electronicCityMembership";
 
 const router: IRouter = Router();
+const ELECTRONIC_CITY_PAYMENT_SUCCESS_URL =
+  "https://iconicfitnessindia.com/payment-success";
 
 /** Absolute public base URL for payment redirect landings. */
 function publicBaseUrl(req: Request): string {
@@ -504,7 +510,7 @@ async function handleStoreReturn(req: Request, res: Response): Promise<void> {
   if (!result || !/^[0-9]{6,32}$/.test(result.orderId)) {
     console.error(
       "[store] unverifiable Airpay return:",
-      JSON.stringify(body).slice(0, 500),
+      { fields: Object.keys(body), reason: result ? "invalid_order_reference" : "verification_failed" },
     );
     res
       .status(400)
@@ -532,6 +538,26 @@ async function handleStoreReturn(req: Request, res: Response): Promise<void> {
     const settled = await settlePayment(result);
     if (settled.handled) {
       res.status(settled.outcome === "rejected" ? 400 : 200).send(networkCoachLandingHtml(settled.outcome));
+      return;
+    }
+    const membership = await settleElectronicCityMembershipPayment(result, publicOrigin(req));
+    if (membership.handled) {
+      if (membership.outcome === "paid") {
+        const successUrl = new URL(ELECTRONIC_CITY_PAYMENT_SUCCESS_URL);
+        successUrl.searchParams.set("bookingId", String(membership.bookingId));
+        successUrl.searchParams.set("token", membership.token);
+        res.redirect(303, successUrl.toString());
+        return;
+      }
+      res
+        .status(membership.outcome === "rejected" ? 400 : 200)
+        .type("html")
+        .send(
+          electronicCityMembershipLandingHtml(
+            membership.outcome,
+            membership.bookingId,
+          ),
+        );
       return;
     }
   }

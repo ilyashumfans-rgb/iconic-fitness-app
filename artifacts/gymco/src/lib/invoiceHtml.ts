@@ -90,7 +90,7 @@ export function buildInvoiceHtml(inv: InvoiceData): string {
 </head>
 <body>
   <div class="head">
-    <div class="brand">ICONIC FITNESS<small>GYMCO NETWORK</small></div>
+    <div class="brand">ICONIC FITNESS<small>ICONIC FITNESS NETWORK</small></div>
     <div class="inv-title">
       <h1>INVOICE</h1>
       <p>Bill no. ${esc(inv.billId || "—")}</p>

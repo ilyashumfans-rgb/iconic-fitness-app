@@ -31,8 +31,8 @@ function View() {
       .catch((e) =>
         setPartnersErr(
           e instanceof Error
-            ? `${e.message}. You may not have the "View Partners" permission.`
-            : "Failed to load partners",
+            ? `${e.message}. You may not have the "View Branches" permission.`
+            : "Failed to load branches",
         ),
       );
   }, []);

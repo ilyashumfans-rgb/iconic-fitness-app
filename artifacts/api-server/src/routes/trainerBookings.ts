@@ -47,13 +47,14 @@ import {
 import {
   createYoactivPaymentUrl,
   ensureYoactivMemberId,
-  fetchYoactivMemberByMobile,
   fetchYoactivPackages,
   normalizeMobile,
   resolveBranchTarget,
   yoactivConfigured,
 } from "../lib/yoactiv";
 import { quoteCoupon, recordCouponRedemption } from "../lib/coupons";
+import { ensureTrainerBookingMemberBill } from "../lib/memberBills";
+import { fetchMemberSyncProfile } from "../lib/memberSyncProfile";
 import { findRenewablePtPlan } from "../lib/ptRenewal";
 import { listSourceBookings, saveRenewalSnapshot, settleStaleCheckouts, withSourceLock } from "../lib/renewalStore";
 import { classifySourceBookings, decideCheckout, istDateOf, pickCurrentTerm, sourceLockKey } from "../lib/renewalPolicy";
@@ -320,11 +321,11 @@ async function fetchPtPurchaseExtras(
     .select({ yoactivBranchId: gymsTable.yoactivBranchId, yoactivPtBranchId: gymsTable.yoactivPtBranchId })
     .from(gymsTable);
   const ptBranches = dedicatedPtBranches(gyms);
-  if (!mobile || ptBranches.size === 0 || !yoactivConfigured()) {
+  if (!mobile || ptBranches.size === 0) {
     return { pendingPurchase, externalPlan: null, externalPlanSource: "not_configured" };
   }
   try {
-    const profile = await fetchYoactivMemberByMobile(mobile, { requireComplete: true, throwOnError: true });
+    const profile = await fetchMemberSyncProfile(mobile, { requireComplete: true, throwOnError: true, kind: "pt" });
     return {
       pendingPurchase,
       externalPlan: profile ? pickExternalPtPlan(profile.memberships, ptBranches) : null,
@@ -1114,6 +1115,18 @@ router.get(
           flipped.userId,
           flipped.amountInr + (flipped.pointsRedeemedInr ?? 0),
         );
+        try {
+          await ensureTrainerBookingMemberBill(
+            flipped.id,
+            `${req.protocol}://${req.get("host")}`,
+            true,
+          );
+        } catch (error) {
+          req.log.warn(
+            { bookingId: flipped.id, err: error },
+            "PT invoice creation failed; the CRM can retry it",
+          );
+        }
         await autoEnrolPtMembership(flipped);
       }
     }

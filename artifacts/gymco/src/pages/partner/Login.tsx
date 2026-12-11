@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
+import { staffApi } from "@/lib/staffApi";
 import { partnerApi } from "@/lib/partnerApi";
 import {
   Loader2,
@@ -12,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Html5Qrcode } from "html5-qrcode";
+import { CrmLogo } from "@/components/CrmLogo";
 
 export default function PartnerLogin() {
   const [, navigate] = useLocation();
@@ -53,9 +55,22 @@ export default function PartnerLogin() {
     setErr(null);
     setBusy(true);
     try {
-      await partnerApi.login(email, password);
-      navigate("/partner");
+      if (email.includes("@")) {
+        await partnerApi.login(email, password);
+        navigate("/partner");
+        return;
+      }
+      throw new Error("Invalid credentials");
     } catch (e) {
+      // Branch staff accounts use the staff portal; accept their email or
+      // username here too so staff are not blocked at the partner sign-in.
+      try {
+        await staffApi.login(email, password);
+        navigate("/staff");
+        return;
+      } catch {
+        // Report the original partner sign-in error below.
+      }
       setErr(e instanceof Error ? e.message : "Login failed");
     } finally {
       setBusy(false);
@@ -129,44 +144,31 @@ export default function PartnerLogin() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#0b0b14] text-white">
-      {/* Brand background — full-bleed, mobile-first wow */}
+    <div className="relative min-h-[100dvh] overflow-hidden bg-[#f4f4f1] text-[#292b29]">
+      {/* Warm, quiet operator-portal backdrop */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(101, 163, 13,0.35),transparent_60%),radial-gradient(ellipse_at_bottom,rgba(101, 163, 13,0.18),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(231,91,50,0.09),transparent_54%),radial-gradient(ellipse_at_bottom,rgba(226,218,205,0.25),transparent_60%)]" />
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.035]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
+              "linear-gradient(rgba(90,78,65,.28) 1px, transparent 1px), linear-gradient(90deg, rgba(90,78,65,.28) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
             maskImage:
-              "radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent 80%)",
+              "radial-gradient(ellipse 75% 60% at 50% 35%, black, transparent 82%)",
           }}
         />
-        <div className="absolute -top-32 -left-20 h-72 w-72 rounded-full bg-lime-500/30 blur-3xl" />
-        <div className="absolute top-24 -right-20 h-80 w-80 rounded-full bg-green-400/20 blur-3xl" />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-72 w-[120%] bg-gradient-to-t from-lime-600/30 to-transparent blur-3xl" />
       </div>
 
-      <div className="relative flex min-h-screen items-center justify-center px-5 py-8 sm:py-12">
-        <div className="w-full max-w-md">
+      <div className="relative flex min-h-[100dvh] items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="w-full max-w-[440px]">
           {/* Hero */}
-          <div className="text-center mb-7">
-            <img
-              src={`${import.meta.env.BASE_URL}media/iconic-fitness-icon-transparent.png`}
-              alt=""
-              aria-hidden="true"
-              className="mx-auto h-16 w-auto mb-4"
-            />
-            <img
-              src={`${import.meta.env.BASE_URL}media/iconic-fitness-logo-transparent.png`}
-              alt="Iconic Fitness"
-              className="mx-auto h-24 w-auto"
-            />
-            <div className="text-[11px] uppercase tracking-[0.32em] text-lime-300/90 font-bold mt-4">
+          <div className="mb-6 text-center">
+            <CrmLogo className="mx-auto h-20 w-20" />
+            <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.25em] text-[#c94d28]">
               Partner Portal
             </div>
-            <p className="text-sm text-slate-300/80 mt-3 max-w-xs mx-auto leading-relaxed">
+            <p className="mx-auto mt-2 max-w-xs text-[13px] leading-relaxed text-[#737871]">
               Run your gym, classes, and bookings from one calm dashboard.
             </p>
           </div>
@@ -175,52 +177,52 @@ export default function PartnerLogin() {
           <button
             type="button"
             onClick={openScanner}
-            className="group relative w-full mb-5 overflow-hidden rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-xl p-4 flex items-center gap-4 text-left hover:bg-white/[0.09] transition-colors"
+            className="group relative mb-4 flex w-full items-center gap-3.5 overflow-hidden rounded-md border border-[#edc5b6] bg-white p-4 text-left shadow-[0_8px_24px_-20px_rgba(72,52,38,.3)] transition-colors hover:border-[#df9879] hover:bg-[#fffaf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6933]"
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-lime-500/15 via-transparent to-green-500/15 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="relative h-12 w-12 rounded-xl bg-gradient-to-br from-lime-500 to-green-500 flex items-center justify-center shadow-lg shadow-lime-500/30 shrink-0">
-              <QrCode className="h-6 w-6 text-white" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#fff1eb] text-[#df5b32]">
+              <QrCode className="h-6 w-6 text-[#df5b32]" />
             </div>
             <div className="relative flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-white">
+                <span className="text-[13px] font-bold text-[#292b29]">
                   Scan QR to sign in
                 </span>
-                <Sparkles className="h-3.5 w-3.5 text-green-300" />
+                <Sparkles className="h-3.5 w-3.5 text-[#d77a4a]" />
               </div>
-              <div className="text-xs text-slate-300/80 mt-0.5">
+              <div className="mt-0.5 text-[11px] leading-snug text-[#737871]">
                 One-tap login — point camera at the code from your admin
               </div>
             </div>
-            <div className="relative text-[10px] uppercase tracking-wider font-bold text-lime-300 bg-lime-500/15 border border-lime-400/30 rounded-full px-2 py-1">
+            <div className="relative rounded-sm border border-[#f1d0c2] bg-[#fff5f0] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#bd4926]">
               Fast
             </div>
           </button>
 
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-1 h-px bg-white/10" />
-            <span className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#e2e1dc]" />
+            <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#858982]">
               or sign in with email
             </span>
-            <div className="flex-1 h-px bg-white/10" />
+            <div className="h-px flex-1 bg-[#e2e1dc]" />
           </div>
 
           <form
             onSubmit={onSubmit}
-            className="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-5 sm:p-6 space-y-4 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]"
+            className="space-y-4 rounded-md border border-[#e5e5e1] bg-white p-5 shadow-[0_18px_48px_-30px_rgba(49,42,35,.28)] sm:p-6"
           >
             <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5 block">
-                Partner email
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-[#626760]">
+                Email or staff username
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#a0a39d]" />
                 <input
-                  type="email"
+                  type="text"
                   inputMode="email"
+                  autoCapitalize="none"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3 py-3 rounded-xl bg-black/30 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-500/60 focus:border-lime-500/60 text-base"
+                  className="w-full rounded-sm border border-[#dcded9] bg-[#fff] py-3 pl-10 pr-3 text-[14px] text-[#292b29] placeholder:text-[#a0a39d] focus:border-[#ff6933] focus:outline-none focus:ring-2 focus:ring-[#ff6933]/20"
                   placeholder="you@yourgym.in"
                   autoComplete="username"
                   required
@@ -228,16 +230,16 @@ export default function PartnerLogin() {
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5 block">
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.12em] text-[#626760]">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#a0a39d]" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-3 py-3 rounded-xl bg-black/30 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-500/60 focus:border-lime-500/60 text-base"
+                  className="w-full rounded-sm border border-[#dcded9] bg-[#fff] py-3 pl-10 pr-3 text-[14px] text-[#292b29] placeholder:text-[#a0a39d] focus:border-[#ff6933] focus:outline-none focus:ring-2 focus:ring-[#ff6933]/20"
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
@@ -246,7 +248,7 @@ export default function PartnerLogin() {
             </div>
 
             {err && (
-              <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
+              <div role="alert" className="rounded-sm border border-[#efc5b7] bg-[#fff3ef] p-3 text-sm text-[#a13e2a]">
                 {err}
               </div>
             )}
@@ -254,7 +256,7 @@ export default function PartnerLogin() {
             <button
               type="submit"
               disabled={busy}
-              className="relative w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-gradient-to-r from-lime-500 via-lime-500 to-green-500 hover:from-lime-400 hover:to-green-400 text-white font-semibold transition-all shadow-[0_12px_30px_-10px_rgba(101, 163, 13,0.7)] active:scale-[0.99] disabled:opacity-60"
+              className="relative flex w-full items-center justify-center gap-2 rounded-sm bg-[#ff6933] px-4 py-3.5 font-semibold text-white transition-colors hover:bg-[#c94d28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6933] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               Sign in to portal
@@ -262,18 +264,18 @@ export default function PartnerLogin() {
           </form>
 
           {/* Trust strip */}
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 flex items-center gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
-              <div className="text-xs text-slate-300 leading-tight">
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="flex items-center gap-2.5 rounded-md border border-[#e5e5e1] bg-white/75 p-3">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#63824d]" />
+              <div className="text-[11px] leading-tight text-[#646963]">
                 Secure
                 <br />
                 session login
               </div>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 flex items-center gap-2.5">
-              <Zap className="h-4 w-4 text-green-300 shrink-0" />
-              <div className="text-xs text-slate-300 leading-tight">
+            <div className="flex items-center gap-2.5 rounded-md border border-[#e5e5e1] bg-white/75 p-3">
+              <Zap className="h-4 w-4 shrink-0 text-[#d77a4a]" />
+              <div className="text-[11px] leading-tight text-[#646963]">
                 Real-time
                 <br />
                 check-ins
@@ -281,7 +283,7 @@ export default function PartnerLogin() {
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-400 leading-relaxed">
+          <p className="mt-4 text-center text-[11px] leading-relaxed text-[#858982]">
             New gym partner? Contact your Iconic Fitness account manager for credentials.
             <br />
             Forgot password? Admin can reset it or issue a one-time QR.
@@ -291,18 +293,18 @@ export default function PartnerLogin() {
 
       {/* QR Scanner Modal */}
       {scanOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#0f0f1a] border border-white/10 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#292b29]/55 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-t-xl border border-[#e5e5e1] bg-white shadow-2xl sm:rounded-lg">
+            <div className="flex items-center justify-between border-b border-[#e5e5e1] px-5 py-4">
               <div className="flex items-center gap-2">
-                <QrCode className="h-5 w-5 text-lime-400" />
-                <div className="font-semibold text-white">
+                <QrCode className="h-5 w-5 text-[#ff6933]" />
+                <div className="font-semibold text-[#292b29]">
                   Scan login QR
                 </div>
               </div>
               <button
                 onClick={closeScanner}
-                className="h-9 w-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#737871] transition-colors hover:bg-[#f4f4f1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6933]"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -310,37 +312,37 @@ export default function PartnerLogin() {
             </div>
 
             <div className="p-5">
-              <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-black ring-1 ring-white/10">
+              <div className="relative aspect-square w-full overflow-hidden rounded-md bg-[#242624] ring-1 ring-[#e5e5e1]">
                 <div id="partner-login-qr" className="absolute inset-0" />
                 {/* Viewfinder corners */}
-                <div className="pointer-events-none absolute inset-6 rounded-xl">
-                  <span className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-lime-400 rounded-tl-xl" />
-                  <span className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-lime-400 rounded-tr-xl" />
-                  <span className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-lime-400 rounded-bl-xl" />
-                  <span className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-lime-400 rounded-br-xl" />
+                <div className="pointer-events-none absolute inset-6 rounded-md">
+                  <span className="absolute left-0 top-0 h-8 w-8 rounded-tl-md border-l-2 border-t-2 border-[#f0784f]" />
+                  <span className="absolute right-0 top-0 h-8 w-8 rounded-tr-md border-r-2 border-t-2 border-[#f0784f]" />
+                  <span className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-md border-b-2 border-l-2 border-[#f0784f]" />
+                  <span className="absolute bottom-0 right-0 h-8 w-8 rounded-br-md border-b-2 border-r-2 border-[#f0784f]" />
                 </div>
                 {scanBusy && (
-                  <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white gap-2">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-white">
                     <Loader2 className="h-6 w-6 animate-spin" />
                     <div className="text-sm">Signing you in…</div>
                   </div>
                 )}
               </div>
 
-              <p className="text-xs text-slate-400 text-center mt-4 leading-relaxed">
+              <p className="mt-4 text-center text-xs leading-relaxed text-[#737871]">
                 Ask your Iconic Fitness admin to open Partners → "QR sign-in" and hold
                 the code in front of your camera.
               </p>
 
               {scanErr && (
-                <div className="mt-3 text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl p-3">
+                <div role="alert" className="mt-3 rounded-sm border border-[#efc5b7] bg-[#fff3ef] p-3 text-sm text-[#a13e2a]">
                   {scanErr}
                 </div>
               )}
 
               <button
                 onClick={closeScanner}
-                className="mt-4 w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-medium"
+                className="mt-4 w-full rounded-sm border border-[#dcded9] bg-white py-3 text-sm font-semibold text-[#4f554e] transition-colors hover:bg-[#f6f6f3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6933]"
               >
                 Cancel
               </button>

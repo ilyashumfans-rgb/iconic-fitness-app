@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { db, branchReviewsTable, appSettingsTable } from "@workspace/db";
-import { canChangeSampleFlag, publicReview, reviewInput, reviewSeedMarker, sampleReviews, seedReviewsInTransaction, trainerReviewSummary } from "./branchReviews";
+import { MAX_REVIEW_COUNT, canChangeSampleFlag, publicReview, reviewInput, reviewRating, reviewSeedMarker, sampleReviews, seedReviewsInTransaction, trainerReviewSummary } from "./branchReviews";
 import { requireAdmin } from "./adminAuth";
 
 test("unauthenticated admin requests return a JSON 401", () => {
@@ -20,9 +20,11 @@ test("unauthenticated admin requests return a JSON 401", () => {
 
 test("review validation rejects invalid ratings, whitespace, types, lengths and seed key injection", () => {
   const { seedKey, ...input } = sampleReviews[0];
+  assert.equal(MAX_REVIEW_COUNT, 200_000);
   assert.equal(reviewInput.safeParse(input).success, true);
+  for (const rating of [4.5, 4.6, 4.8, 4.9]) assert.equal(reviewRating.safeParse(rating).success, true);
   for (const patch of [
-    { rating: 0 }, { rating: 6 }, { rating: 4.5 }, { rating: "5" },
+    { rating: 0 }, { rating: 6 }, { rating: 4.55 }, { rating: "5" },
     { reviewerName: " " }, { reviewerName: "x".repeat(101) },
     { branchName: "" }, { branchName: "x".repeat(151) },
     { reviewText: "x".repeat(2001) }, { isSample: "false" },
@@ -78,6 +80,6 @@ test("trainer rating includes only genuine feedback", () => {
   assert.deepEqual(trainerReviewSummary([]), { reviewCount: 0, rating: null });
   assert.deepEqual(trainerReviewSummary([{ rating: 5, isSample: true }]), { reviewCount: 0, rating: null });
   assert.deepEqual(trainerReviewSummary([
-    { rating: 5, isSample: true }, { rating: 3, isSample: false }, { rating: 4, isSample: false },
-  ]), { reviewCount: 2, rating: 3.5 });
+    { rating: 5, isSample: true }, { rating: 4.6, isSample: false }, { rating: 4.8, isSample: false },
+  ]), { reviewCount: 2, rating: 4.7 });
 });

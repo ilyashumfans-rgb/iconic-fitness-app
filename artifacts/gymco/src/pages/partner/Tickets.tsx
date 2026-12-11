@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { PartnerLayout, PartnerCard } from "@/components/partner/PartnerLayout";
 import { partnerApi } from "@/lib/partnerApi";
 import {
@@ -60,7 +60,7 @@ function TicketList({
 
 export default function PartnerTickets() {
   const [location, navigate] = useLocation();
-  const qs = location.includes("?") ? location.split("?")[1] : "";
+  const qs = useSearch();
   const initialId = new URLSearchParams(qs).get("ticket");
 
   const [tab, setTab] = useState<Tab>("assigned");
@@ -79,6 +79,17 @@ export default function PartnerTickets() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [commenting, setCommenting] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(qs);
+    if (params.get("new") !== "1") return;
+    setCreating(true);
+    setOpenId(null);
+    params.delete("new");
+    params.delete("ticket");
+    const remaining = params.toString();
+    navigate(`${location}${remaining ? `?${remaining}` : ""}`, { replace: true });
+  }, [qs, location, navigate]);
 
   const load = () => {
     setLoading(true);

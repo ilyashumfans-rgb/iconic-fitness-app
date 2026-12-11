@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trophy, Flame, Sparkles, MapPin, Clock, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
+import { usePublicGymDirectory } from "@/hooks/usePublicGymDirectory";
 
 type Booking = {
   classTitle: string;
@@ -46,6 +47,7 @@ export function WowHeroSlider({
   userName,
   nextBooking,
 }: Props) {
+  const { gymCount } = usePublicGymDirectory();
   const slides: Slide[] = [
     {
       id: "greeting",
@@ -114,7 +116,9 @@ export function WowHeroSlider({
       image: STOCK.city,
       eyebrow: "Unlimited access",
       title: "Walk into any gym in your city",
-      body: "One pass. 17 gyms and studios. Zero commitments.",
+      body: gymCount === null
+        ? "One pass. Access our gyms and studios. Zero commitments."
+        : `One pass. ${gymCount} gyms and studios. Zero commitments.`,
       cta: { label: "Explore gyms", href: "/explore" },
       accent: (
         <div className="h-14 w-14 rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/30 flex items-center justify-center">

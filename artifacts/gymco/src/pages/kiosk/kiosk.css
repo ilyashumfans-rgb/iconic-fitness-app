@@ -1,0 +1,96 @@
+.kiosk-root {
+  --kiosk-green: #7fc240;
+  --kiosk-green-deep: #4f8f1d;
+  --kiosk-ink: #14210b;
+  min-height: 100dvh;
+  background: #ffffff;
+  color: var(--kiosk-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px clamp(16px, 4vw, 48px) 32px;
+  font-family: inherit;
+  user-select: none;
+}
+.kiosk-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.kiosk-brand { display: flex; align-items: center; gap: 14px; }
+.kiosk-brand img { height: 56px; width: auto; max-width: 150px; object-fit: contain; object-position: left center; }
+.kiosk-brand-name { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.kiosk-branch { font-size: 22px; font-weight: 700; color: var(--kiosk-ink); padding-left: 14px; border-left: 3px solid var(--kiosk-green); }
+.kiosk-clock { text-align: right; }
+.kiosk-time { font-size: clamp(28px, 4vw, 44px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kiosk-date { font-size: 16px; color: #5b6656; }
+.kiosk-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.kiosk-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; border: 1px solid; }
+.kiosk-pill.ok { color: var(--kiosk-green-deep); border-color: #cfe8b6; background: #f3faec; }
+.kiosk-pill.wait { color: #8a5a00; border-color: #f3dca6; background: #fff9ea; }
+.kiosk-pill.bad { color: #b42318; border-color: #f6c8c3; background: #fff3f1; }
+.kiosk-actions { margin-left: auto; display: flex; gap: 8px; }
+.kiosk-actions button { border: 1px solid #dfe5da; border-radius: 10px; padding: 10px; background: #fff; color: #39432f; }
+.kiosk-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kiosk-modes button {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 72px; border-radius: 18px; font-size: 24px; font-weight: 800;
+  border: 2px solid #dfe5da; background: #fff; color: #39432f; transition: all .15s ease;
+}
+.kiosk-modes button.active { background: var(--kiosk-green); border-color: var(--kiosk-green); color: #10210a; box-shadow: 0 8px 24px rgba(127, 194, 64, .35); }
+.kiosk-scan { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.kiosk-camera-frame {
+  position: relative; width: min(100%, 560px, 52dvh); aspect-ratio: 1; border-radius: 28px; overflow: hidden;
+  border: 6px solid var(--kiosk-green); background: #f4f7f1;
+}
+.kiosk-camera-frame #kiosk-camera { width: 100%; height: 100%; }
+.kiosk-camera-frame #kiosk-camera video { width: 100% !important; height: 100% !important; object-fit: cover; }
+.kiosk-camera-placeholder, .kiosk-busy {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; color: #5b6656; font-size: 18px; font-weight: 600; text-align: center; padding: 24px;
+}
+.kiosk-busy { background: rgba(255, 255, 255, .6); color: var(--kiosk-green-deep); }
+.kiosk-hint { text-align: center; font-size: 18px; color: #4a5544; line-height: 1.5; }
+.kiosk-result {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; text-align: center; padding: 32px; z-index: 50; animation: kiosk-pop .18s ease-out;
+}
+.kiosk-result.accepted { background: #f3faec; color: var(--kiosk-green-deep); }
+.kiosk-result.duplicate, .kiosk-result.offline { background: #fff9ea; color: #8a5a00; }
+.kiosk-result.rejected { background: #fff3f1; color: #b42318; }
+.kiosk-result-title { font-size: clamp(36px, 6vw, 64px); font-weight: 800; color: var(--kiosk-ink); }
+.kiosk-result-action { font-size: 28px; font-weight: 700; }
+.kiosk-result-message { font-size: 22px; max-width: 640px; }
+@keyframes kiosk-pop { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
+.kiosk-pair { align-items: center; justify-content: center; gap: 32px; }
+.kiosk-pair-card {
+  width: min(100%, 520px); display: flex; flex-direction: column; gap: 16px; padding: 32px;
+  border-radius: 24px; border: 1px solid #e3e9de; box-shadow: 0 20px 50px rgba(20, 33, 11, .08);
+}
+.kiosk-pair-card h1 { font-size: 26px; font-weight: 800; }
+.kiosk-pair-card p { color: #5b6656; line-height: 1.5; }
+.kiosk-pair-card input {
+  font-size: 32px; letter-spacing: .3em; text-align: center; font-weight: 800; padding: 14px;
+  border-radius: 14px; border: 2px solid #dfe5da; outline: none; text-transform: uppercase;
+}
+.kiosk-pair-card input:focus { border-color: var(--kiosk-green); }
+.kiosk-pair-card button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 14px;
+  background: var(--kiosk-green); color: #10210a; font-size: 20px; font-weight: 800;
+}
+.kiosk-pair-card button:disabled { opacity: .5; }
+.kiosk-alert, .kiosk-error { display: flex; gap: 8px; align-items: center; color: #b42318; background: #fff3f1; border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+@media (max-width: 640px) {
+  .kiosk-header { flex-direction: column; align-items: flex-start; }
+  .kiosk-clock { text-align: left; }
+}
+.kiosk-face-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.kiosk-face-oval {
+  position: absolute; left: 50%; top: 45%; width: 52%; height: 68%; transform: translate(-50%, -50%);
+  border: 4px dashed rgba(255, 255, 255, .85); border-radius: 50%; box-shadow: 0 0 0 9999px rgba(16, 33, 10, .18);
+  transition: border-color .2s;
+}
+.kiosk-face-overlay.go .kiosk-face-oval { border-style: solid; border-color: var(--kiosk-green); }
+.kiosk-face-overlay.bad .kiosk-face-oval { border-color: #ef4444; }
+.kiosk-face-text {
+  position: relative; overflow: hidden; margin: 0 16px 16px; padding: 10px 18px; border-radius: 999px;
+  background: rgba(16, 33, 10, .82); color: #fff; font-size: 20px; font-weight: 700; text-align: center; isolation: isolate;
+}
+.kiosk-face-overlay.bad .kiosk-face-text { background: rgba(180, 35, 24, .9); }
+.kiosk-face-progress { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(127, 194, 64, .55); z-index: -1; transition: width .2s; }

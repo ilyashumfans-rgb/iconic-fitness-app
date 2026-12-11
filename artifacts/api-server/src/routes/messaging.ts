@@ -63,6 +63,12 @@ router.put(
     if (typeof b.smsEnabled === "boolean") patch.smsEnabled = b.smsEnabled;
     if (typeof b.whatsappEnabled === "boolean")
       patch.whatsappEnabled = b.whatsappEnabled;
+    if (typeof b.billingEmailFrom === "string")
+      patch.billingEmailFrom = b.billingEmailFrom.trim();
+    if (typeof b.billingWhatsappContentSid === "string")
+      patch.billingWhatsappContentSid = b.billingWhatsappContentSid.trim();
+    if (typeof b.w4uInvoiceTemplateName === "string")
+      patch.w4uInvoiceTemplateName = b.w4uInvoiceTemplateName.trim();
     if (typeof b.leadWelcomeTemplate === "string" && b.leadWelcomeTemplate.trim())
       patch.leadWelcomeTemplate = b.leadWelcomeTemplate.trim();
     if (

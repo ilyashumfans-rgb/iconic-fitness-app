@@ -48,12 +48,12 @@ import {
   yoactivSourceKey,
 } from "../lib/renewalStore";
 import { ptRenewalInfo } from "../lib/ptRenewal";
+import { fetchMemberSyncProfile } from "../lib/memberSyncProfile";
 import { userHasPushToken } from "../lib/pushNotifications";
 import {
   createYoactivPaymentUrl,
   ensureYoactivMemberId,
   fetchYoactivMemberByMobile,
-  fetchYoactivMemberByVerifiedEmail,
   fetchYoactivPackages,
   normalizeMobile,
   pickCurrentMembership,
@@ -82,40 +82,57 @@ function recordMembershipLookup(userId: number, hasMembership: boolean): void {
     });
 }
 
-async function verifiedClerkEmail(
-  clerkUserId: string | undefined,
-): Promise<string | null> {
-  if (!clerkUserId) return null;
-  try {
-    const user = await clerkClient.users.getUser(clerkUserId);
-    const primary =
-      user.emailAddresses.find(
-        (address) =>
-          address.id === user.primaryEmailAddressId &&
-          address.verification?.status === "verified",
-      ) ??
-      user.emailAddresses.find(
-        (address) => address.verification?.status === "verified",
-      );
-    return primary?.emailAddress?.trim().toLowerCase() ?? null;
-  } catch {
-    return null;
-  }
-}
-
 router.get("/memberships", microCache(CATALOG_TTL_MS), async (_req, res): Promise<void> => {
-  const rows = await db.select().from(membershipsTable);
+  const rows = await db
+    .select({
+      id: membershipsTable.id,
+      name: membershipsTable.name,
+      tagline: membershipsTable.tagline,
+      billingPeriod: membershipsTable.billingPeriod,
+      priceInr: membershipsTable.priceInr,
+      originalPriceInr: membershipsTable.originalPriceInr,
+      gymsIncluded: membershipsTable.gymsIncluded,
+      classesPerMonth: membershipsTable.classesPerMonth,
+      perks: membershipsTable.perks,
+      badge: membershipsTable.badge,
+      popular: membershipsTable.popular,
+      imageUrl: membershipsTable.imageUrl,
+      categoryId: membershipsTable.categoryId,
+      packageType: membershipsTable.packageType,
+      catalogCategory: membershipsTable.catalogCategory,
+      serviceName: membershipsTable.serviceName,
+      durationLabel: membershipsTable.durationLabel,
+      sessionCount: membershipsTable.sessionCount,
+    })
+    .from(membershipsTable)
+    .where(eq(membershipsTable.showOnline, true));
   res.json(ListMembershipsResponse.parse(rows));
 });
 
 // Active admin-managed categories for the app's Packages tab, in admin order.
 router.get("/package-categories", microCache(CATALOG_TTL_MS), async (_req, res): Promise<void> => {
-  const rows = await db
+  const [rows, availablePlans] = await Promise.all([
+    db
     .select()
     .from(packageCategoriesTable)
     .where(eq(packageCategoriesTable.isActive, true))
-    .orderBy(packageCategoriesTable.sortOrder, packageCategoriesTable.id);
-  res.json(ListPackageCategoriesResponse.parse(rows));
+    .orderBy(packageCategoriesTable.sortOrder, packageCategoriesTable.id),
+    db
+      .select({ categoryId: membershipsTable.categoryId })
+      .from(membershipsTable)
+      .where(
+        and(
+          eq(membershipsTable.showOnline, true),
+          eq(membershipsTable.billingPeriod, "annual"),
+        ),
+      ),
+  ]);
+  const categoryIds = new Set(availablePlans.map((plan) => plan.categoryId));
+  res.json(
+    ListPackageCategoriesResponse.parse(
+      rows.filter((category) => categoryIds.has(category.id)),
+    ),
+  );
 });
 
 // ── Pre-signup membership lookup ─────────────────────────────────────────
@@ -171,11 +188,13 @@ router.post("/membership-lookup", async (req, res): Promise<void> => {
     return;
   }
   const notFound = { found: false, memberName: "", branchName: "" };
-  if (!yoactivConfigured()) {
-    res.json(LookupMembershipResponse.parse(notFound));
+  let profile;
+  try {
+    profile = await fetchMemberSyncProfile(parsed.data.mobile, { requireComplete: true, throwOnError: true });
+  } catch {
+    res.status(503).json({ error: "Membership lookup is temporarily unavailable. Please retry or contact your branch." });
     return;
   }
-  const profile = await fetchYoactivMemberByMobile(parsed.data.mobile);
   if (!profile) {
     res.json(LookupMembershipResponse.parse(notFound));
     return;
@@ -185,7 +204,7 @@ router.post("/membership-lookup", async (req, res): Promise<void> => {
     LookupMembershipResponse.parse({
       found: true,
       memberName: maskMemberName(profile.name),
-      branchName: primary?.branchName ?? "",
+      branchName: primary?.branchName ?? profile.savedBranchName ?? "",
     }),
   );
 });
@@ -333,46 +352,17 @@ router.post("/auth/password-login", async (req, res): Promise<void> => {
 });
 
 router.get("/memberships/mine", requireUser, async (req, res): Promise<void> => {
-  // Source of truth is YoActiv (the gym-management software) when the member
-  // can be matched there by mobile number; the local row is the fallback so
-  // nothing breaks if YoActiv is unreachable or the member isn't linked.
-  if (yoactivConfigured()) {
+  // Saved branch records work independently of upstream credentials, including
+  // in already-installed apps. A directory identity without plans grants none.
+  if (req.userId) {
     const [user] = await db
       .select({ mobile: usersTable.mobile })
       .from(usersTable)
       .where(eq(usersTable.id, req.userId!));
-    let profile = await fetchYoactivMemberByMobile(user?.mobile);
-    let current = profile ? pickCurrentMembership(profile) : null;
-    let primary = current?.membership ?? null;
-    if (!primary) {
-      const email = await verifiedClerkEmail(req.clerkUserId);
-      const emailProfile = email
-        ? await fetchYoactivMemberByVerifiedEmail(email)
-        : null;
-      const emailCurrent = emailProfile ? pickCurrentMembership(emailProfile) : null;
-      const emailPrimary = emailCurrent?.membership ?? null;
-      if (emailProfile && emailPrimary) {
-        profile = emailProfile;
-        primary = emailPrimary;
-        current = emailCurrent;
-        // Save a missing phone only after a unique match to a Clerk-verified
-        // email. Never overwrite a different phone entered by the user.
-        if (!normalizeMobile(user?.mobile)) {
-          const linkedMobile = normalizeMobile(emailProfile.mobile);
-          if (linkedMobile) {
-            await db
-              .update(usersTable)
-              .set({ mobile: linkedMobile })
-              .where(
-                and(
-                  eq(usersTable.id, req.userId!),
-                  sql`right(regexp_replace(${usersTable.mobile}, '\\D', '', 'g'), 10) = ''`,
-                ),
-              );
-          }
-        }
-      }
-    }
+    const profile = await fetchMemberSyncProfile(user?.mobile);
+    const current = profile ? pickCurrentMembership(profile) : null;
+    const primary = current?.membership ?? null;
+    // Saved CRM records only; YoActiv is no longer read for members.
     if (primary) {
       recordMembershipLookup(req.userId!, true);
       // Map the plan's YoActiv branch to our local gym so clients can scope
@@ -380,7 +370,7 @@ router.get("/memberships/mine", requireUser, async (req, res): Promise<void> => 
       const [homeGym] = await db
         .select({ id: gymsTable.id, name: gymsTable.name })
         .from(gymsTable)
-        .where(eq(gymsTable.yoactivBranchId, primary.branchId));
+        .where(primary.gymId ? eq(gymsTable.id, primary.gymId) : eq(gymsTable.yoactivBranchId, primary.branchId));
       res.json(
         GetMyMembershipResponse.parse({
           planId: 0,
@@ -393,7 +383,7 @@ router.get("/memberships/mine", requireUser, async (req, res): Promise<void> => 
           gymsAccessed: profile!.branchCount,
           // Entitlement guard: a term that hasn't started yet is never active.
           status: current?.notStarted && primary.status === "active" ? "paused" : primary.status,
-          source: "yoactiv",
+          source: profile?.source ?? "yoactiv",
           photoUrl: profile!.photoUrl,
           startedOn: primary.startDate,
           branchName: homeGym?.name || yoactivBranchName(primary.branchId) || primary.branchName,
@@ -668,7 +658,7 @@ router.get(
         startsInFuture: boolean;
       },
     };
-    const profile = yoactivConfigured() && mobile ? await fetchYoactivMemberByMobile(mobile) : null;
+    const profile = mobile ? await fetchMemberSyncProfile(mobile) : null;
     const primary = profile ? pickCurrentYoactivTerm(profile, istDateOf(new Date())) : null;
     if (primary) {
       const w = renewalWindow(primary.expiryDate, today);
@@ -769,15 +759,11 @@ router.get(
   "/memberships/mine/payments",
   requireUser,
   async (req, res): Promise<void> => {
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
     const [user] = await db
       .select({ mobile: usersTable.mobile })
       .from(usersTable)
       .where(eq(usersTable.id, req.userId!));
-    const profile = await fetchYoactivMemberByMobile(user?.mobile);
+    const profile = await fetchMemberSyncProfile(user?.mobile, { kind: "all" });
     if (!profile) {
       res.json([]);
       return;

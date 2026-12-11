@@ -71,7 +71,7 @@ export function PackageCard({
           </AppText>
           <AppText muted size={13} style={{ marginLeft: 2 }}>
             {" "}
-            / year
+            / {plan.durationLabel || "year"}
           </AppText>
           <AppText muted size={12} style={{ marginLeft: 8 }}>
             onwards

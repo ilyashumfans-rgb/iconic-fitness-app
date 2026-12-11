@@ -86,15 +86,15 @@ export function CoachCategoryCard({ category, onSeeCoaches }: { category: CoachC
           <Pressable
             onPress={onSeeCoaches}
             accessibilityRole="button"
-            accessibilityLabel={`See coaches for ${category.title}, ${count} available`}
+            accessibilityLabel={`Browse All Coach for ${category.title}, ${count} available`}
             testID={`button-see-coaches-${category.id}`}
             style={({ pressed }) => ({
-              flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center",
+              flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.primary, alignItems: "center",
               flexDirection: "row", justifyContent: "center", gap: 6, opacity: pressed ? 0.85 : 1,
               transform: [{ scale: pressed ? 0.98 : 1 }],
             })}
           >
-            <AppText weight="700" size={13} color={colors.primaryForeground}>See coaches</AppText>
+            <AppText weight="700" size={13} color={colors.primaryForeground} style={{ flexShrink: 1, textAlign: "center" }}>Browse All Coach</AppText>
             <Feather name="arrow-right" size={15} color={colors.primaryForeground} />
           </Pressable>
         </View>

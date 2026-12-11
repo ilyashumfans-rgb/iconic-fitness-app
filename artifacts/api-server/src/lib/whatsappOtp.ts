@@ -69,6 +69,8 @@ export type OtpDependencies = {
   provision: (phone: string) => Promise<OtpIdentity>;
   ticket: (id: string) => Promise<string>;
   signupBonus: (userId: number) => Promise<void>;
+  /** Best-effort follow-up once a verified phone has selected its account. */
+  afterSignIn?: (clerkId: string, phone: string) => Promise<void>;
 };
 type Member = { id: number; clerk_user_id: string | null; mobile: string; email: string };
 type PhoneLink = { phone: string; user_id: number; clerk_user_id: string };
@@ -198,16 +200,39 @@ export class WhatsappOtpService {
         await this.optionalSetup(tx, member.id);
         return { clerkId: identity.id, userId: member.id, inserted: false };
       }
-      if (members.length === 1) {
-        const member = members[0]!;
-        if (member.clerk_user_id) {
-          const identity = await this.deps.identity(member.clerk_user_id);
-          if (identity.id !== member.clerk_user_id) throw conflict();
-          this.assertEnabledIdentity(identity);
+      // Existing saved members sign straight in after OTP (owner decision):
+      // the verified number selects one account automatically. Prefer an
+      // enabled account that already has a login, oldest first; otherwise the
+      // oldest saved profile is claimed by this phone's login. Other duplicate
+      // rows are left untouched, so no history is deleted or rewritten.
+      if (members.length > 0) {
+        for (const member of members) {
+          if (!member.clerk_user_id) continue;
+          const identity = await this.deps.identity(member.clerk_user_id).catch(() => null);
+          if (identity && identity.id !== member.clerk_user_id) throw conflict();
+          if (!identity || identity.disabled) continue;
           await this.link(tx, phone, member, identity.id);
           await this.optionalSetup(tx, member.id);
           return { clerkId: identity.id, userId: member.id, inserted: false };
         }
+        const unclaimed = members.find((member) => !member.clerk_user_id);
+        if (!unclaimed) throw disabledIdentity();
+        const identity = await this.deps.provision(phone);
+        this.assertEnabledIdentity(identity);
+        await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`member:${identity.id}`]);
+        const owned = await tx.query<Member>("SELECT id,clerk_user_id,mobile,email FROM users WHERE clerk_user_id=$1 FOR UPDATE", [identity.id]);
+        let member = owned.rows[0];
+        if (!member) {
+          const claimed = await tx.query<Member>(`UPDATE users SET clerk_user_id=$1 WHERE id=$2 AND clerk_user_id IS NULL
+            RETURNING id,clerk_user_id,mobile,email`, [identity.id, unclaimed.id]);
+          member = claimed.rows[0];
+          if (!member) throw conflict();
+        } else if (member.mobile.trim() && normalizeOtpPhone(member.mobile) !== phone) {
+          throw conflict();
+        }
+        await this.link(tx, phone, member, identity.id);
+        await this.optionalSetup(tx, member.id);
+        return { clerkId: identity.id, userId: member.id, inserted: false };
       }
       if (members.length === 0) {
         const identity = await this.deps.provision(phone);
@@ -235,21 +260,13 @@ export class WhatsappOtpService {
         await this.link(tx, phone, member, identity.id);
         return { clerkId: identity.id, userId: member.id, inserted };
       }
-      const continuationToken = randomBytes(32).toString("hex");
-      await tx.query(`INSERT INTO whatsapp_otp_continuations(token_hash,phone,created_at,expires_at)
-        SELECT $1,$2,created_at,clock_timestamp()+interval '10 minutes' FROM whatsapp_otp_challenges WHERE id=$3`, [this.hash("continuation", continuationToken), phone, id]);
-      return {
-        continuationToken,
-        isNewUser: true as const,
-        requiresEmailVerification: true as const,
-        requiresAccountSignIn: true as const,
-      };
+      throw conflict();
     });
-    if ("continuationToken" in resolved) return resolved;
     // Commit the member, optional setup and persistent privileged-bridge gate
     // before issuing a ticket. Ticket failures never undo identity ownership,
     // and a fresh OTP safely retries against the canonical link.
     if (resolved.inserted) await this.deps.signupBonus(resolved.userId);
+    await this.deps.afterSignIn?.(resolved.clerkId, phone).catch(() => {});
     const ticket = await this.deps.ticket(resolved.clerkId);
     return { ticket, isNewUser: false as const };
   }

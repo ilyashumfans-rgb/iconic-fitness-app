@@ -1,6 +1,42 @@
+import type { SavedSalesMemberProfile } from "./staffApi";
 import type { Ticket, TicketDetail, NewTicketInput } from "./tickets";
+import { listPartnerPtOnlineMemberPayments } from "@workspace/api-client-react";
+import type {
+  EnquiryMatchResponse,
+  PartnerMemberLookupResponse,
+  PartnerMemberProfileActions,
+  PartnerMemberProfileCallInput,
+  PartnerMemberProfileAppointmentInput,
+  PartnerMemberProfileAdvancePaymentInput,
+  PartnerPackageBooking,
+  PartnerPackageBookingInvoiceDocumentLink,
+  PtMembershipPayment,
+} from "@workspace/api-client-react";
 
 const BASE = "/api";
+
+export type PartnerEnquiryDetails = {
+  requestId: string;
+  countryCode: string;
+  gender: "male" | "female";
+  locality: string;
+  enquiryDate: string;
+  serviceName: "Membership" | "Personal Training" | "Group Classes" | "Other";
+  enquiryType: "Walk-in" | "Phone" | "Online" | "Referral";
+  trialType: "none" | "appointment" | "class" | "session";
+  assignee: string | null;
+  followUpAt: string | null;
+  callTag: "cold" | "warm" | "hot" | null;
+};
+export type PartnerEnquiryInput = PartnerEnquiryDetails & {
+  gymId: number;
+  name: string;
+  phone: string;
+  email: string;
+  source: string;
+  message: string;
+  duplicateConfirmed?: boolean;
+};
 
 export type PartnerComplaintRow = {
   id: number;
@@ -41,24 +77,22 @@ export type PartnerStaff = {
   name: string;
   email: string;
   permissions: string[];
+  allowedPermissions: string[];
   isActive: boolean;
   createdAt: string;
 };
 
-export const PARTNER_STAFF_PERMISSIONS = [
-  "gyms",
-  "bookings",
-  "checkins",
-  "classes",
-  "products",
-] as const;
+export type PartnerStaffPermissionFeature = {
+  key: string;
+  label: string;
+  help: string;
+  group: string;
+};
 
-export const PARTNER_STAFF_PERMISSION_LABELS: Record<string, string> = {
-  gyms: "My Gyms",
-  bookings: "Bookings",
-  checkins: "Attendance QR",
-  classes: "Classes",
-  products: "Products",
+export type PartnerBranchWorkforceCategory = {
+  key: string;
+  label: string;
+  baseCategory: string | null;
 };
 
 export type PartnerStats = {
@@ -93,6 +127,28 @@ export type PartnerGym = {
   lat?: number;
   lng?: number;
 };
+
+export type PartnerMembershipPackage = {
+  id: number;
+  serviceName: string;
+  name: string;
+  amountInr: number;
+  sessions: number | null;
+  duration: string;
+  pt: boolean;
+  description?: string;
+  imageUrl?: string;
+};
+
+export type PartnerMemberEnrollmentCheckout = {
+  id: number;
+  status: "pending" | "paid" | "failed";
+  amountInr: number;
+  paymentUrl: string;
+  token?: string;
+};
+
+export type PartnerMemberProfileActionData = PartnerMemberProfileActions;
 
 export type PartnerTrainer = {
   id: number;
@@ -171,18 +227,49 @@ export type PartnerGxBooking = {
   createdAt: string;
 };
 
-export type PackageBookingRow = {
+export type PackageBookingRow = PartnerPackageBooking;
+
+export type PartnerIncentiveStaffOption = {
+  id: number;
+  name: string;
+  staffCategory: string | null;
+  isActive: boolean;
+};
+
+export type PartnerDeskBillCollection = {
   id: number;
   gymId: number;
   gymName: string;
   memberName: string;
   mobile: string;
-  packageName: string;
-  serviceName: string;
-  amountInr: number;
-  startDate: string; // "YYYY-MM-DD"
-  status: "pending" | "paid" | "failed";
+  billType: string;
+  item: string;
+  amount: number;
   createdAt: string;
+  paymentModes: { mode: string; amountInr: number }[];
+};
+
+export type PtMembershipPaymentRow = PtMembershipPayment;
+
+export type PartnerBranchSalesTarget = {
+  gymId: number;
+  gymName: string;
+  salesInr: number;
+  targetInr: number | null;
+  achievementPct: number | null;
+  remainingTargetInr: number | null;
+  incentiveRatePct: number | null;
+  incentiveEarningsInr: number | null;
+};
+
+export type PartnerTeamPerformanceRow = {
+  id: number;
+  name: string;
+  gymId: number;
+  gymName: string;
+  targetInr: number | null;
+  salesInr: number;
+  achievementPct: number | null;
 };
 
 export type TrainerBookingRow = {
@@ -273,6 +360,7 @@ export async function request<T>(
 }
 
 export const partnerApi = {
+  branchPulse: () => request<import("./staffApi").BranchPulse>("/partner/branch-pulse"),
   login: (email: string, password: string) =>
     request<Partner>("/partner/login", {
       method: "POST",
@@ -297,7 +385,13 @@ export const partnerApi = {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
+  branchWorkforce: {
+    categories: () =>
+      request<PartnerBranchWorkforceCategory[]>("/partner/branch-workforce/categories"),
+  },
   staff: {
+    permissionOptions: () =>
+      request<{ features: PartnerStaffPermissionFeature[] }>("/partner/staff/permission-options"),
     list: () => request<PartnerStaff[]>("/partner/staff"),
     create: (body: {
       name: string;
@@ -342,6 +436,99 @@ export const partnerApi = {
         body: JSON.stringify(body),
       }),
   },
+  membershipPackages: (gymId: number) =>
+    request<PartnerMembershipPackage[]>(
+      `/membership-packages?gymId=${encodeURIComponent(gymId)}`,
+    ),
+  memberProfiles: {
+    options: (gymId: number) =>
+      request<{ team: string[]; trainers: string[]; branch: { name: string; address: string } | null }>(
+        `/partner/member-profile-options/${encodeURIComponent(gymId)}`,
+      ),
+    employeeDiscount: (code: string) =>
+      request<import("@/components/staff/MemberBillStep").EmployeeDiscountInfo>(
+        `/partner/employee-discounts/${encodeURIComponent(code)}`,
+      ),
+    bills: (range: { from: string; to: string }) =>
+      request<import("@/components/staff/MemberBillsPanel").MemberBillRow[]>(
+        `/partner/member-bills?from=${range.from}&to=${range.to}`,
+      ),
+    ptOnlinePayments: () => listPartnerPtOnlineMemberPayments(),
+    deletePendingBill: (id: number) =>
+      request<{ ok: true }>(`/partner/member-bills/${id}`, { method: "DELETE" }),
+    bill: (id: number) =>
+      request<import("@/lib/memberBillInvoiceHtml").MemberBillInvoiceData>(`/partner/member-bills/${id}`),
+    deliverInvoice: (id: number, channel: "email" | "whatsapp") =>
+      request<{ status: string; error: string | null }>(
+        `/partner/member-bills/${id}/deliver/${channel}`,
+        { method: "POST" },
+      ),
+    updateBill: (id: number, bill: import("@/components/staff/MemberBillStep").MemberBillInput) =>
+      request<{ id: number; totalInr: number; paidInr: number; pendingInr: number }>(`/partner/member-bills/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(bill),
+      }),
+    saveBill: (gymId: number, bill: object) =>
+      request<import("@/components/staff/MemberBillStep").MemberBillResult>("/partner/member-bills", {
+        method: "POST",
+        body: JSON.stringify({ ...bill, gymId }),
+      }),
+    get: (gymId: number, mobile: string) =>
+      request<{ profile: SavedSalesMemberProfile | null }>(
+        `/partner/member-profiles/${encodeURIComponent(gymId)}/${encodeURIComponent(mobile)}`,
+      ),
+    enquiryMatch: (mobile: string) =>
+      request<EnquiryMatchResponse>("/partner/enquiry-match", {
+        method: "POST",
+        body: JSON.stringify({ mobile }),
+      }),
+    lookupAcrossBranches: (mobile: string) =>
+      request<PartnerMemberLookupResponse>("/partner/member-lookup", {
+        method: "POST",
+        body: JSON.stringify({ mobile }),
+      }),
+    save: (gymId: number, mobile: string, profile: SavedSalesMemberProfile) =>
+      request<{ ok: true; savedIn: "gymco" }>("/partner/member-profiles", {
+        method: "PUT",
+        body: JSON.stringify({ gymId, mobile, profile }),
+      }),
+    update: (gymId: number, mobile: string, profile: Partial<SavedSalesMemberProfile>) =>
+      request<{ ok: true; savedIn: "gymco" }>("/partner/member-profiles", {
+        method: "PATCH",
+        body: JSON.stringify({ gymId, mobile, profile }),
+      }),
+  },
+  memberProfileActions: {
+    list: (gymId: number, mobile: string) =>
+      request<PartnerMemberProfileActionData>(
+        `/partner/member-profile-actions/${encodeURIComponent(gymId)}?mobile=${encodeURIComponent(mobile)}`,
+      ),
+    createCall: (body: PartnerMemberProfileCallInput) =>
+      request<PartnerMemberProfileActionData["calls"][number]>("/partner/member-profile-actions/calls", {
+        method: "POST", body: JSON.stringify(body),
+      }),
+    createAppointment: (body: PartnerMemberProfileAppointmentInput) =>
+      request<PartnerMemberProfileActionData["appointments"][number]>("/partner/member-profile-actions/appointments", {
+        method: "POST", body: JSON.stringify(body),
+      }),
+    createAdvancePayment: (body: PartnerMemberProfileAdvancePaymentInput) =>
+      request<PartnerMemberProfileActionData["advancePayments"][number]>("/partner/member-profile-actions/advance-payments", {
+        method: "POST", body: JSON.stringify(body),
+      }),
+  },
+  createMemberEnrollment: (body: {
+    gymId: number;
+    packageId: number;
+    name: string;
+    mobile: string;
+    email?: string;
+    startDate: string;
+    whatsappOptIn?: boolean;
+  }) =>
+    request<PartnerMemberEnrollmentCheckout>("/partner/member-enrollments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   bookings: () => request<PartnerBooking[]>("/partner/bookings"),
   trainers: {
     list: () => request<PartnerTrainer[]>("/partner/trainers"),
@@ -392,6 +579,27 @@ export const partnerApi = {
       }),
   },
   leads: {
+    options: () => request<{
+      branches: { id: number; name: string }[];
+      staff: { value: string; name: string }[];
+    }>("/partner/leads/options"),
+    duplicates: (body: Pick<PartnerEnquiryInput, "gymId" | "countryCode" | "phone" | "email">) =>
+      request<{
+        id: number;
+        name: string;
+        phone: string;
+        email: string;
+        gymId: number | null;
+        gymName: string;
+        status: string;
+        createdAt: string;
+      }[]>("/partner/leads/duplicates", {
+        method: "POST", body: JSON.stringify(body),
+      }),
+    create: (body: PartnerEnquiryInput) =>
+      request<{ id: number }>("/partner/leads", {
+        method: "POST", body: JSON.stringify(body),
+      }),
     list: () =>
       request<
         {
@@ -408,8 +616,30 @@ export const partnerApi = {
           source: string;
           assignedTo: string;
           createdAt: string;
+          partnerEnquiry: PartnerEnquiryDetails | null;
         }[]
       >("/partner/leads"),
+    setAssignee: (id: number, assignee: string) =>
+      request<{
+        id: number;
+        assignedTo: string;
+        partnerEnquiry: PartnerEnquiryDetails | null;
+      }>(`/partner/leads/${id}/assignee`, {
+        method: "PUT",
+        body: JSON.stringify({ assignee }),
+      }),
+    messages: (id: number) =>
+      request<EnquiryMessage[]>(`/partner/leads/${id}/messages`),
+    sendMessage: (id: number, channel: "whatsapp" | "sms" | "email", body: string) =>
+      request<EnquiryMessage[]>(`/partner/leads/${id}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ channel, body }),
+      }),
+    importRows: (gymId: number, rows: Record<string, string>[]) =>
+      request<{ inserted: number; failed: number; errors: { row: number; error: string }[] }>(
+        "/partner/leads/import",
+        { method: "POST", body: JSON.stringify({ gymId, rows }) },
+      ),
     setStatus: (id: number, status: string) =>
       request<{ id: number; status: string }>(`/partner/leads/${id}`, {
         method: "PATCH",
@@ -443,6 +673,35 @@ export const partnerApi = {
   },
   packageBookings: {
     list: () => request<PackageBookingRow[]>("/partner/package-bookings"),
+    deletePending: (bookingId: number) =>
+      request<{ ok: true }>(`/partner/package-bookings/${bookingId}`, { method: "DELETE" }),
+    invoiceDocument: (bookingId: number) =>
+      request<PartnerPackageBookingInvoiceDocumentLink>(
+        `/partner/package-bookings/${bookingId}/invoice-document`,
+      ),
+    assignIncentiveStaff: (bookingId: number, staffId: number | null) =>
+      request<{ ok: true; incentiveStaffId: number | null }>(
+        `/partner/package-bookings/${bookingId}/incentive-staff`,
+        { method: "PUT", body: JSON.stringify({ staffId }) },
+      ),
+    staffOptions: (gymId: number) =>
+      request<PartnerIncentiveStaffOption[]>(
+        `/partner/branch-workforce?gymId=${encodeURIComponent(gymId)}`,
+      ),
+  },
+  dashboard: {
+    teamPerformance: () =>
+      request<{ month: string; staff: PartnerTeamPerformanceRow[] }>(
+        "/partner/dashboard/team-performance",
+      ),
+    salesTargets: (month?: string) =>
+      request<{ month: string; branches: PartnerBranchSalesTarget[]; structure?: import("@/lib/incentiveSlabs").IncentiveStructure }>(
+        `/partner/dashboard/sales-target${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      ),
+    deskBillCollections: (from: string, to: string) =>
+      request<PartnerDeskBillCollection[]>(
+        `/partner/dashboard/desk-bill-collections?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      ),
   },
   yoactiv: {
     branches: () =>
@@ -453,9 +712,27 @@ export const partnerApi = {
       request<import("./adminApi").YoactivMemberRow[]>(
         `/partner/yoactiv/members?branchId=${branchId}`,
       ),
-    memberDetail: (mobile: string) =>
+    refreshMembers: (branchId: number) =>
+      request<{ memberCount: number; detailsRefreshed: number; detailsFailed: number }>(
+        "/partner/yoactiv/members/refresh",
+        { method: "POST", body: JSON.stringify({ branchId }) },
+      ),
+    exportMembers: (branchId: number) =>
+      request<import("./adminApi").YoactivMemberWorkbook>(
+        `/partner/yoactiv/members/export?branchId=${branchId}`,
+      ),
+    importMembers: (branchId: number, members: unknown[], memberships: unknown[]) =>
+      request<{ ok: true; importedMembers: number; importedMemberships: number }>(
+        "/partner/yoactiv/members/import",
+        { method: "POST", body: JSON.stringify({ branchId, members, memberships }) },
+      ),
+    memberDetail: (mobile: string, branchId?: number, memberId?: number) =>
       request<import("./adminApi").YoactivMemberDetail>(
-        `/partner/yoactiv/members/detail?mobile=${encodeURIComponent(mobile)}`,
+        `/partner/yoactiv/members/detail?${new URLSearchParams({
+          ...(mobile ? { mobile } : {}),
+          ...(branchId !== undefined ? { branchId: String(branchId) } : {}),
+          ...(memberId !== undefined ? { memberId: String(memberId) } : {}),
+        })}`,
       ),
     trainers: (branchId: number) =>
       request<import("./adminApi").YoactivStaffTrainer[]>(
@@ -656,4 +933,15 @@ export const partnerApi = {
         body: JSON.stringify({ status }),
       }),
   },
+};
+
+export type EnquiryMessage = {
+  id: number;
+  channel: string;
+  messageType: string;
+  status: string;
+  body: string;
+  to: string;
+  note: string;
+  createdAt: string;
 };

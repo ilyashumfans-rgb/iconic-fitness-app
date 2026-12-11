@@ -1,0 +1,105 @@
+.directory-renewals {
+  --rd-ink: #34383b;
+  --rd-muted: #85898d;
+  --rd-line: #e5e6e7;
+  --rd-paper: #fff;
+  --rd-wash: #f8f8f7;
+  --rd-green: #648d3d;
+  --rd-green-dark: #45662e;
+  --rd-orange: #b96549;
+  color: #42464a;
+  font-family: "DM Sans", sans-serif;
+}
+.directory-renewals .renewals-heading { padding-bottom: 22px; }
+.directory-renewals .renewals-eyebrow { color: #888d90; }
+.directory-renewals .renewals-pulse { background: #789b50; box-shadow: 0 0 0 4px #789b5017; }
+.directory-renewals .renewals-heading h2 { color: #34383b; font-size: 29px; letter-spacing: -.035em; }
+.directory-renewals .renewals-heading p { color: #81868a; font-size: 12px; }
+.directory-renewals .renewal-metric { min-height: 82px; border-color: #e7e8e8; border-radius: 7px; background: #fff; padding: 12px 15px; }
+.directory-renewals .renewal-metric > span { color: #858a8e; }
+.directory-renewals .renewal-metric strong { color: #3c4144; font-size: 22px; }
+.directory-renewals .renewal-metric small { color: #8c9093; }
+.directory-renewals .renewal-metric.metric-dark { background: #f5f7f1; border-color: #e0e7d9; }
+.directory-renewals .renewal-metric.metric-dark > span,.directory-renewals .renewal-metric.metric-dark strong { color: #49623a; }
+.directory-renewals .renewal-metric.metric-dark small { color: #78846f; }
+.directory-renewals .renewal-workspace { grid-template-columns: minmax(0,1fr); gap: 14px; }
+.directory-renewals .renewal-workspace.has-detail { grid-template-columns: minmax(0,1fr) minmax(330px,390px); }
+.directory-renewals .renewal-queue,.directory-renewals .renewal-detail { border-color: #e5e6e7; border-radius: 7px; box-shadow: 0 2px 10px #27302a08; background: #fff; }
+.directory-renewals .renewal-toolbar { min-height: 49px; border-color: #ececed; padding: 0 14px; }
+.directory-renewals .renewal-tabs { gap: 20px; }
+.directory-renewals .renewal-tabs button { font-size: 11px; }
+.directory-renewals .renewal-tabs button.active { color: #506f38; }
+.directory-renewals .renewal-tabs button.active::after { background: #779a4e; height: 2px; }
+.directory-renewals .renewal-filters { background: #fdfdfc; padding: 10px 13px; border-color: #ededed; }
+.directory-renewals .renewal-search { border-color: #e3e4e5; background: #fff; min-height: 36px; border-radius: 5px; }
+.directory-renewals .renewal-search button[type=submit] { color: #4f6c3d; background: #eff3ea; }
+.directory-renewals .renewal-status-filter select { min-height: 35px; border-color: #e3e4e5; border-radius: 5px; background: #fff; }
+.directory-renewals .renewal-table-wrap { overflow-x: auto; }
+.directory-renewals .renewal-table { min-width: 980px; }
+.directory-renewals .renewal-table th { padding: 11px 9px; border-bottom: 1px solid #dedfe0; color: #85898d; font: 700 9px "DM Sans", sans-serif; letter-spacing: .035em; }
+.directory-renewals .renewal-table td { padding: 13px 9px; border-bottom: 1px solid #e8e9e9; color: #676d70; font-size: 10px; white-space: nowrap; }
+.directory-renewals .directory-renewal-table th:nth-child(2) { width: 54px; }
+.directory-renewals .directory-renewal-table th:nth-child(3) { min-width: 145px; }
+.directory-renewals .directory-renewal-table th:nth-child(4) { min-width: 118px; }
+.directory-renewals .directory-renewal-table th:nth-child(5) { min-width: 190px; }
+.directory-renewals .directory-renewal-table th:nth-child(6) { min-width: 95px; }
+.directory-renewals .directory-renewal-table th:nth-child(7) { min-width: 145px; }
+.directory-renewals .directory-renewal-table th:nth-child(8) { min-width: 120px; }
+.directory-renewals .renewal-table tbody tr:hover,.directory-renewals .renewal-table tbody tr.selected { background: #fbfcf9; }
+.directory-renewals .renewal-table th.directory-expand-head { width: 25px; padding: 0 0 0 8px; }
+.directory-renewals .renewal-table td.directory-chevron-cell { width: 25px; padding: 0 0 0 6px; }
+.directory-renewals .renewal-table th:first-child,.directory-renewals .renewal-table td:first-child { padding-left: 7px; }
+.directory-renewals .directory-chevron { display: grid; width: 27px; height: 32px; place-items: center; border: 0; border-radius: 4px; background: transparent; color: #85898d; transition: background .15s, color .15s; }
+.directory-renewals .directory-chevron:hover { background: #f1f4ec; color: #55743c; }
+.directory-renewals .directory-chevron.is-open svg { transform: rotate(90deg); }
+.directory-renewals .directory-avatar { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #e4e5e4; border-radius: 50%; background: #f4f4f2; color: #717771; font-size: 10px; font-weight: 700; }
+.directory-renewals .directory-name-action { display: grid; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.directory-renewals .directory-name-action strong { color: #3d4245; font-size: 11px; font-weight: 650; }
+.directory-renewals .directory-name-action small { color: #8b9093; font-size: 9px; }
+.directory-renewals .directory-name-action:hover strong { color: #536f3e; text-decoration: underline; text-underline-offset: 2px; }
+.directory-renewals .directory-source-badge { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: #f8f0e9; color: #796554; font-size: 9px; }
+.directory-renewals .directory-status-note { display: block; margin-top: 4px; color: #8b9093; font-size: 9px; }
+.directory-renewals .directory-status-note.is-expired { color: #ad5b4e; }
+.directory-renewals .directory-expanded-row > td { padding: 0!important; background: #fbfcf9; white-space: normal; }
+.directory-renewals .directory-renewal-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; padding: 15px 22px 16px 52px; border-bottom: 1px solid #e8e9e9; }
+.directory-renewals .directory-renewal-summary > div { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.directory-renewals .directory-renewal-summary > div > span:first-child { color: #8b9093; font-size: 8px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.directory-renewals .directory-renewal-summary strong { color: #4a4f52; font-size: 10px; font-weight: 650; }
+.directory-renewals .directory-renewal-summary small { overflow: hidden; color: #8b9093; font-size: 9px; text-overflow: ellipsis; }
+.directory-renewals .renewal-client-cell { min-height: 40px; gap: 10px; }
+.directory-renewals .client-initials { flex-basis: 36px; width: 36px; height: 36px; border-color: #e4e5e4; background: #f4f4f2; color: #717771; font-size: 10px; }
+.directory-renewals .renewal-client-cell strong,.directory-renewals .cell-plan { max-width: 168px; color: #3d4245; font-size: 11px; }
+.directory-renewals .renewal-client-cell small,.directory-renewals .cell-sub { max-width: 175px; color: #8b9093; font-size: 9px; }
+.directory-renewals .renewal-table td > strong { color: #4a4f52; font-size: 10px; }
+.directory-renewals .renewal-status-badge,.directory-renewals .payment-state { padding: 5px 8px; border-radius: 999px; background: #f2f5ed; color: #62764e; font-size: 9px; font-weight: 650; text-transform: capitalize; }
+.directory-renewals .renewal-status-badge.status-expiring_today { background: #fff0e9; color: #b45e43; }
+.directory-renewals .renewal-status-badge.status-expiring_1_7,.directory-renewals .renewal-status-badge.status-expiring_8_15,.directory-renewals .renewal-status-badge.status-expiring_16_30 { background: #f6f1e9; color: #8c7252; }
+.directory-renewals .renewal-status-badge.status-expired,.directory-renewals .renewal-status-badge.status-overdue_followup { background: #fff0ed; color: #ad5b4e; }
+.directory-renewals .renewal-status-badge.status-renewed { background: #edf5e9; color: #567d43; }
+.directory-renewals .payment-state { background: #f1f2f1; color: #757b78; }
+.directory-renewals .payment-state.payment-pending { background: #fff5e1; color: #98722c; }
+.directory-renewals .payment-state.payment-paid { background: #edf5e9; color: #567d43; }
+.directory-renewals .directory-profile-action { display: inline-flex; min-height: 33px; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; border: 1px solid #e0e2e3; border-radius: 999px; padding: 0 10px; background: #fff; color: #555b5e; font-size: 9px; transition: border-color .15s, background .15s; }
+.directory-renewals .directory-profile-action:hover { border-color: #b9c9a8; background: #f8faf5; color: #4e6d38; }
+.directory-renewals .renewal-pagination { border-color: #e8e9e9; }
+.directory-renewals .renewal-pagination button { border-radius: 5px; }
+.directory-renewals .renewal-detail { border-radius: 7px; }
+.directory-renewals .detail-header { background: #fafbf8; }
+.directory-renewals .detail-header h3 { color: #343b36; }
+.directory-renewals .detail-source { color: #858d83; }
+.directory-renewals .detail-section-title { color: #77944f; }
+.directory-renewals .renewal-primary-action { min-height: 38px; border-radius: 5px; background: #536e3f; }
+.directory-renewals .checkout-unavailable { border-radius: 5px; }
+.directory-renewals .renewal-data-footer { color: #8b9093; }
+@media (max-width: 850px) {
+  .directory-renewals .renewal-workspace.has-detail { grid-template-columns: minmax(0,1fr); }
+  .directory-renewals .renewal-table { min-width: 980px; }
+  .directory-renewals .directory-renewal-summary { grid-template-columns: repeat(2,minmax(0,1fr)); padding-left: 18px; }
+}
+@media (max-width: 560px) {
+  .directory-renewals .renewals-heading h2 { font-size: 26px; }
+  .directory-renewals .renewal-metric { min-height: 79px; }
+  .directory-renewals .renewal-table { min-width: 980px; }
+  .directory-renewals .directory-profile-action { min-height: 36px; }
+  .directory-renewals .directory-renewal-summary { gap: 12px; }
+}

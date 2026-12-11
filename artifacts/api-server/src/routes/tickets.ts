@@ -38,7 +38,7 @@ const STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
 type Priority = (typeof PRIORITIES)[number];
 type Status = (typeof STATUSES)[number];
 
-type Actor = { role: Role; id: number };
+export type Actor = { role: Role; id: number };
 
 // Map a ticket role to the notification recipientType + deep-link prefix for
 // that role's portal.
@@ -198,7 +198,7 @@ function canAccess(actor: Actor, t: TicketRow): boolean {
 
 // ─────────────────────────── Shared operations ──────────────────────────────
 
-async function createTicket(actor: Actor, body: Record<string, unknown>) {
+export async function createTicket(actor: Actor, body: Record<string, unknown>) {
   const subject = String(body.subject ?? "").trim();
   const description = String(body.description ?? "").trim();
   let category = String(body.category ?? "general").trim();

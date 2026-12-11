@@ -5,6 +5,2403 @@
  * GYMCO customer API — multi-gym memberships, classes, bookings, check-ins, and fitness tracking.
  * OpenAPI spec version: 0.1.0
  */
+export interface HrmsBranch {
+  id: number;
+  name: string;
+}
+
+export interface HrmsDashboard {
+  employeeCount: number;
+  activeEmployees: number;
+  candidateCount: number;
+  pendingLeaves: number;
+  pendingApprovals: number;
+  attendanceToday: number;
+  openGrievances: number;
+  permissions: string[];
+  salaryAccess: boolean;
+  branches: HrmsBranch[];
+}
+
+export interface HrmsEmployee {
+  staffId: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  employeeCode: string | null;
+  /** @nullable */
+  staffCategory: string | null;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  gymName: string | null;
+  isActive: boolean;
+  department: string;
+  designation: string;
+  employmentType: string;
+  /** @nullable */
+  dateOfBirth: string | null;
+  address: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  /** @nullable */
+  joiningDate: string | null;
+  /** @nullable */
+  probationEndDate: string | null;
+  notes: string;
+}
+
+export type HrmsEmployeeProfileInputEmploymentType = typeof HrmsEmployeeProfileInputEmploymentType[keyof typeof HrmsEmployeeProfileInputEmploymentType];
+
+
+export const HrmsEmployeeProfileInputEmploymentType = {
+  full_time: 'full_time',
+  part_time: 'part_time',
+  contract: 'contract',
+  intern: 'intern',
+} as const;
+
+export interface HrmsEmployeeProfileInput {
+  /** @maxLength 100 */
+  department: string;
+  /** @maxLength 120 */
+  designation: string;
+  employmentType: HrmsEmployeeProfileInputEmploymentType;
+  /** @nullable */
+  dateOfBirth: string | null;
+  /** @maxLength 1200 */
+  address: string;
+  /** @maxLength 120 */
+  emergencyContactName: string;
+  /** @maxLength 32 */
+  emergencyContactPhone: string;
+  /** @nullable */
+  joiningDate: string | null;
+  /** @nullable */
+  probationEndDate: string | null;
+  /** @maxLength 2000 */
+  notes: string;
+}
+
+export type HrmsCandidateStage = typeof HrmsCandidateStage[keyof typeof HrmsCandidateStage];
+
+
+export const HrmsCandidateStage = {
+  hr_screening: 'hr_screening',
+  department: 'department',
+  coo: 'coo',
+  md: 'md',
+  selected: 'selected',
+  rejected: 'rejected',
+  offer_released: 'offer_released',
+  onboarding: 'onboarding',
+} as const;
+
+export type HrmsCandidateHrDecision = typeof HrmsCandidateHrDecision[keyof typeof HrmsCandidateHrDecision];
+
+
+export const HrmsCandidateHrDecision = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type HrmsCandidateDepartmentDecision = typeof HrmsCandidateDepartmentDecision[keyof typeof HrmsCandidateDepartmentDecision];
+
+
+export const HrmsCandidateDepartmentDecision = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type HrmsCandidateCooDecision = typeof HrmsCandidateCooDecision[keyof typeof HrmsCandidateCooDecision];
+
+
+export const HrmsCandidateCooDecision = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type HrmsCandidateMdDecision = typeof HrmsCandidateMdDecision[keyof typeof HrmsCandidateMdDecision];
+
+
+export const HrmsCandidateMdDecision = {
+  pending: 'pending',
+  selected: 'selected',
+  rejected: 'rejected',
+} as const;
+
+export type HrmsCandidateCfoBudgetDecision = typeof HrmsCandidateCfoBudgetDecision[keyof typeof HrmsCandidateCfoBudgetDecision];
+
+
+export const HrmsCandidateCfoBudgetDecision = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type HrmsCandidateOfferStatus = typeof HrmsCandidateOfferStatus[keyof typeof HrmsCandidateOfferStatus];
+
+
+export const HrmsCandidateOfferStatus = {
+  not_ready: 'not_ready',
+  released: 'released',
+} as const;
+
+export interface HrmsCandidate {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  position: string;
+  /** @nullable */
+  branchId: number | null;
+  /** @nullable */
+  branchName: string | null;
+  source: string;
+  stage: HrmsCandidateStage;
+  hrDecision: HrmsCandidateHrDecision;
+  departmentDecision: HrmsCandidateDepartmentDecision;
+  cooDecision: HrmsCandidateCooDecision;
+  mdDecision: HrmsCandidateMdDecision;
+  cfoBudgetDecision: HrmsCandidateCfoBudgetDecision;
+  hrNote: string;
+  departmentNote: string;
+  cooNote: string;
+  mdNote: string;
+  cfoBudgetNote: string;
+  /** @nullable */
+  departmentInterviewAt: string | null;
+  /** @nullable */
+  cooInterviewAt: string | null;
+  /** @nullable */
+  mdInterviewAt: string | null;
+  interviewLocation: string;
+  /** @nullable */
+  linkedStaffId: number | null;
+  /** @nullable */
+  expectedSalary: number | null;
+  offerStatus: HrmsCandidateOfferStatus;
+  /** @nullable */
+  offeredSalary: number | null;
+  createdAt: string;
+}
+
+export interface HrmsCandidateInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 7
+     * @maxLength 32
+     */
+  phone: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  position: string;
+  /** @maxLength 100 */
+  source: string;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     * @nullable
+     */
+  expectedSalary: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  branchId: number | null;
+}
+
+export type HrmsCandidateDecisionInputStage = typeof HrmsCandidateDecisionInputStage[keyof typeof HrmsCandidateDecisionInputStage];
+
+
+export const HrmsCandidateDecisionInputStage = {
+  hr_screening: 'hr_screening',
+  department: 'department',
+  coo: 'coo',
+  md: 'md',
+  cfo_budget: 'cfo_budget',
+} as const;
+
+export type HrmsCandidateDecisionInputDecision = typeof HrmsCandidateDecisionInputDecision[keyof typeof HrmsCandidateDecisionInputDecision];
+
+
+export const HrmsCandidateDecisionInputDecision = {
+  approved: 'approved',
+  selected: 'selected',
+  rejected: 'rejected',
+} as const;
+
+export interface HrmsCandidateDecisionInput {
+  stage: HrmsCandidateDecisionInputStage;
+  decision: HrmsCandidateDecisionInputDecision;
+  /** @maxLength 2000 */
+  note: string;
+  /** @nullable */
+  scheduledAt: string | null;
+}
+
+export interface HrmsCandidateOfferInput {
+  /**
+     * @minimum 1
+     * @maximum 100000000
+     */
+  offeredSalary: number;
+}
+
+export interface HrmsCandidateOnboardingInput {
+  /** @minimum 1 */
+  staffId: number;
+}
+
+export interface HrmsOnboardingStaffOption {
+  staffId: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  gymId: number | null;
+}
+
+export type HrmsRecordModule = typeof HrmsRecordModule[keyof typeof HrmsRecordModule];
+
+
+export const HrmsRecordModule = {
+  onboarding: 'onboarding',
+  shifts: 'shifts',
+  payroll: 'payroll',
+  salary: 'salary',
+  performance: 'performance',
+  probation: 'probation',
+  training: 'training',
+  grievance: 'grievance',
+  exit: 'exit',
+  self_service: 'self_service',
+} as const;
+
+export type HrmsRecordMetadata = { [key: string]: unknown };
+
+export interface HrmsRecord {
+  id: number;
+  module: HrmsRecordModule;
+  employeeId: number;
+  employeeName: string;
+  /** @nullable */
+  branchId: number | null;
+  title: string;
+  description: string;
+  status: string;
+  /** @nullable */
+  entryDate: string | null;
+  /** @nullable */
+  amount: number | null;
+  metadata: HrmsRecordMetadata;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type HrmsRecordInputModule = typeof HrmsRecordInputModule[keyof typeof HrmsRecordInputModule];
+
+
+export const HrmsRecordInputModule = {
+  onboarding: 'onboarding',
+  shifts: 'shifts',
+  payroll: 'payroll',
+  salary: 'salary',
+  performance: 'performance',
+  probation: 'probation',
+  training: 'training',
+  grievance: 'grievance',
+  exit: 'exit',
+} as const;
+
+export type HrmsRecordInputMetadata = { [key: string]: unknown };
+
+export interface HrmsRecordInput {
+  module: HrmsRecordInputModule;
+  /** @minimum 1 */
+  employeeId: number;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  title: string;
+  /** @maxLength 4000 */
+  description: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  status: string;
+  /** @nullable */
+  entryDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     * @nullable
+     */
+  amount: number | null;
+  metadata: HrmsRecordInputMetadata;
+}
+
+export type HrmsRecordUpdateMetadata = { [key: string]: unknown };
+
+export interface HrmsRecordUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  title: string;
+  /** @maxLength 4000 */
+  description: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  status: string;
+  /** @nullable */
+  entryDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     * @nullable
+     */
+  amount: number | null;
+  metadata: HrmsRecordUpdateMetadata;
+}
+
+export interface HrmsAttendanceEvent {
+  id: number;
+  staffId: number;
+  staffName: string;
+  gymId: number;
+  deviceCode: string;
+  occurredAt: string;
+  direction: string;
+  punchCode: string;
+}
+
+export interface HrmsSelfServiceInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  title: string;
+  /**
+     * @minLength 2
+     * @maxLength 4000
+     */
+  description: string;
+}
+
+export interface StaffEnquiryContact {
+  /** @minimum 1 */
+  gymId: number;
+  /** @pattern ^\+[1-9]\d{0,3}$ */
+  countryCode: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  /** @maxLength 254 */
+  email: string;
+}
+
+export type StaffEnquiryInputGender = typeof StaffEnquiryInputGender[keyof typeof StaffEnquiryInputGender];
+
+
+export const StaffEnquiryInputGender = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+export type StaffEnquiryInputServiceName = typeof StaffEnquiryInputServiceName[keyof typeof StaffEnquiryInputServiceName];
+
+
+export const StaffEnquiryInputServiceName = {
+  Membership: 'Membership',
+  Personal_Training: 'Personal Training',
+  Group_Classes: 'Group Classes',
+  Other: 'Other',
+} as const;
+
+export type StaffEnquiryInputEnquiryType = typeof StaffEnquiryInputEnquiryType[keyof typeof StaffEnquiryInputEnquiryType];
+
+
+export const StaffEnquiryInputEnquiryType = {
+  'Walk-in': 'Walk-in',
+  Phone: 'Phone',
+  Online: 'Online',
+  Referral: 'Referral',
+} as const;
+
+export type StaffEnquiryInputTrialType = typeof StaffEnquiryInputTrialType[keyof typeof StaffEnquiryInputTrialType];
+
+
+export const StaffEnquiryInputTrialType = {
+  none: 'none',
+  appointment: 'appointment',
+  class: 'class',
+  session: 'session',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StaffEnquiryInputCallTag = typeof StaffEnquiryInputCallTag[keyof typeof StaffEnquiryInputCallTag] | null;
+
+
+export const StaffEnquiryInputCallTag = {
+  cold: 'cold',
+  warm: 'warm',
+  hot: 'hot',
+} as const;
+
+export type StaffEnquiryInput = StaffEnquiryContact & ({
+  requestId: string;
+  duplicateConfirmed?: boolean;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  gender: StaffEnquiryInputGender;
+  /** @maxLength 200 */
+  locality: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  enquiryDate: string;
+  serviceName: StaffEnquiryInputServiceName;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  source: string;
+  enquiryType: StaffEnquiryInputEnquiryType;
+  trialType: StaffEnquiryInputTrialType;
+  /** @nullable */
+  assignee: string | null;
+  /** @nullable */
+  followUpAt: string | null;
+  /** @nullable */
+  callTag: StaffEnquiryInputCallTag;
+  /** @maxLength 250 */
+  message: string;
+});
+
+export interface StaffEnquirySaved {
+  id: number;
+}
+
+export interface StaffEnquiryBranch {
+  id: number;
+  name: string;
+}
+
+export interface StaffEnquiryOwner {
+  value: string;
+  name: string;
+}
+
+export interface StaffEnquiryOptions {
+  branches: StaffEnquiryBranch[];
+  staff: StaffEnquiryOwner[];
+}
+
+export interface StaffEnquiryDuplicate {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  /** @nullable */
+  gymId: number | null;
+  gymName: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface StaffWhatsappOtpRequest {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  mobile: string;
+}
+
+export interface StaffWhatsappOtpRequestResult {
+  challengeId: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  message: string;
+}
+
+export interface StaffWhatsappOtpVerification {
+  challengeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  code: string;
+}
+
+export interface StaffLoginResponse {
+  id: number;
+  email: string;
+  name: string;
+  permissions: string[];
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  staffCategory: string | null;
+}
+
+export type NewJoinerGtAssignmentInputSource = typeof NewJoinerGtAssignmentInputSource[keyof typeof NewJoinerGtAssignmentInputSource];
+
+
+export const NewJoinerGtAssignmentInputSource = {
+  bill: 'bill',
+  booking: 'booking',
+  profile: 'profile',
+} as const;
+
+export interface NewJoinerGtAssignmentInput {
+  source: NewJoinerGtAssignmentInputSource;
+  /** @minimum 1 */
+  sourceId: number;
+  /** @minimum 1 */
+  trainerId: number;
+  /** @minimum 0 */
+  version: number;
+}
+
+export type NewJoinerGtApprovalInputSource = typeof NewJoinerGtApprovalInputSource[keyof typeof NewJoinerGtApprovalInputSource];
+
+
+export const NewJoinerGtApprovalInputSource = {
+  bill: 'bill',
+  booking: 'booking',
+  profile: 'profile',
+} as const;
+
+export interface NewJoinerGtApprovalInput {
+  source: NewJoinerGtApprovalInputSource;
+  /** @minimum 1 */
+  sourceId: number;
+  /** @minimum 1 */
+  version: number;
+}
+
+export type NewJoinerGtOverviewTrainersItemCategory = typeof NewJoinerGtOverviewTrainersItemCategory[keyof typeof NewJoinerGtOverviewTrainersItemCategory];
+
+
+export const NewJoinerGtOverviewTrainersItemCategory = {
+  general_trainer: 'general_trainer',
+  pt_trainer: 'pt_trainer',
+  self_experts: 'self_experts',
+} as const;
+
+export type NewJoinerGtOverviewTrainersItem = {
+  id: number;
+  name: string;
+  gymId: number;
+  category: NewJoinerGtOverviewTrainersItemCategory;
+};
+
+export type NewJoinerGtMemberSource = typeof NewJoinerGtMemberSource[keyof typeof NewJoinerGtMemberSource];
+
+
+export const NewJoinerGtMemberSource = {
+  bill: 'bill',
+  booking: 'booking',
+  profile: 'profile',
+} as const;
+
+/**
+ * @nullable
+ */
+export type NewJoinerGtMemberTrainerCategory = typeof NewJoinerGtMemberTrainerCategory[keyof typeof NewJoinerGtMemberTrainerCategory] | null;
+
+
+export const NewJoinerGtMemberTrainerCategory = {
+  general_trainer: 'general_trainer',
+  pt_trainer: 'pt_trainer',
+  self_experts: 'self_experts',
+} as const;
+
+export interface NewJoinerGtMember {
+  source: NewJoinerGtMemberSource;
+  sourceId: number;
+  gymId: number;
+  gymName: string;
+  memberName: string;
+  mobile: string;
+  packageName: string;
+  amountInr: number;
+  joinedAt: string;
+  /** @nullable */
+  trainerId: number | null;
+  /** @nullable */
+  trainerName: string | null;
+  /** @nullable */
+  trainerCategory: NewJoinerGtMemberTrainerCategory;
+  /** @nullable */
+  assignedAt: string | null;
+  /** @nullable */
+  startedAt: string | null;
+  version: number;
+  memberLinked: boolean;
+}
+
+export interface NewJoinerGtOverview {
+  members: NewJoinerGtMember[];
+  trainers: NewJoinerGtOverviewTrainersItem[];
+}
+
+export interface PendingBillBalance {
+  /** @minimum 0 */
+  amountInr: number;
+  /** @minimum 0 */
+  billCount: number;
+}
+
+export interface PartnerPendingBillBalances {
+  membership: PendingBillBalance;
+  pt: PendingBillBalance;
+}
+
+export interface EnquiryMatchInput {
+  /** @pattern ^[0-9]{10}$ */
+  mobile: string;
+}
+
+/**
+ * @nullable
+ */
+export type EnquiryMatchGender = typeof EnquiryMatchGender[keyof typeof EnquiryMatchGender] | null;
+
+
+export const EnquiryMatchGender = {
+  Male: 'Male',
+  Female: 'Female',
+} as const;
+
+export interface EnquiryMatch {
+  name: string;
+  email: string;
+  countryCode: string;
+  /** @nullable */
+  gender: EnquiryMatchGender;
+  locality: string;
+  salesRep: string;
+}
+
+export interface EnquiryMatchResponse {
+  match: EnquiryMatch | null;
+}
+
+export type PartnerMemberLookupMatchKind = typeof PartnerMemberLookupMatchKind[keyof typeof PartnerMemberLookupMatchKind];
+
+
+export const PartnerMemberLookupMatchKind = {
+  member: 'member',
+  enquiry: 'enquiry',
+} as const;
+
+export interface PartnerMemberLookupMatch {
+  kind: PartnerMemberLookupMatchKind;
+  name: string;
+  branchName: string;
+  followedBy: string;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  leadId: number | null;
+}
+
+export interface PartnerMemberLookupResponse {
+  /** @maxItems 64 */
+  matches: PartnerMemberLookupMatch[];
+  yoactivLookupUnavailable: boolean;
+}
+
+export type MemberBillDeliveryResultStatus = typeof MemberBillDeliveryResultStatus[keyof typeof MemberBillDeliveryResultStatus];
+
+
+export const MemberBillDeliveryResultStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+  skipped: 'skipped',
+} as const;
+
+export interface MemberBillDeliveryResult {
+  status: MemberBillDeliveryResultStatus;
+  /** @nullable */
+  error: string | null;
+}
+
+export type PtMembershipPaymentStatus = typeof PtMembershipPaymentStatus[keyof typeof PtMembershipPaymentStatus];
+
+
+export const PtMembershipPaymentStatus = {
+  pending: 'pending',
+  paid: 'paid',
+} as const;
+
+export interface PtMembershipPayment {
+  /** @minimum 1 */
+  id: number;
+  /** @minimum 1 */
+  gymId: number;
+  gymName: string;
+  memberName: string;
+  mobile: string;
+  packageName: string;
+  serviceName: string;
+  amountInr: number;
+  sessions: number;
+  durationDays: number;
+  preferredDate: string;
+  status: PtMembershipPaymentStatus;
+  createdAt: string;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  memberBillId: number | null;
+}
+
+export type PtMembershipPaymentsResponse = PtMembershipPayment[];
+
+export type PartnerMemberProfileCallOutcome = typeof PartnerMemberProfileCallOutcome[keyof typeof PartnerMemberProfileCallOutcome];
+
+
+export const PartnerMemberProfileCallOutcome = {
+  connected: 'connected',
+  no_answer: 'no_answer',
+  callback: 'callback',
+  voicemail: 'voicemail',
+  other: 'other',
+} as const;
+
+export interface PartnerMemberProfileCall {
+  /** @minimum 1 */
+  id: number;
+  memberName: string;
+  outcome: PartnerMemberProfileCallOutcome;
+  note: string;
+  createdAt: string;
+}
+
+export type PartnerMemberProfileAppointmentStatus = typeof PartnerMemberProfileAppointmentStatus[keyof typeof PartnerMemberProfileAppointmentStatus];
+
+
+export const PartnerMemberProfileAppointmentStatus = {
+  scheduled: 'scheduled',
+  cancelled: 'cancelled',
+  completed: 'completed',
+} as const;
+
+export interface PartnerMemberProfileAppointment {
+  /** @minimum 1 */
+  id: number;
+  memberName: string;
+  appointmentType: string;
+  scheduledAt: string;
+  note: string;
+  status: PartnerMemberProfileAppointmentStatus;
+  createdAt: string;
+}
+
+export type PartnerMemberProfileAdvancePaymentPaymentMode = typeof PartnerMemberProfileAdvancePaymentPaymentMode[keyof typeof PartnerMemberProfileAdvancePaymentPaymentMode];
+
+
+export const PartnerMemberProfileAdvancePaymentPaymentMode = {
+  Cash: 'Cash',
+  Credit_Card: 'Credit Card',
+  Debit_Card: 'Debit Card',
+  UPI: 'UPI',
+  Bank_Transfer: 'Bank Transfer',
+  Cheque: 'Cheque',
+  Online: 'Online',
+  Wallet: 'Wallet',
+} as const;
+
+export interface PartnerMemberProfileAdvancePayment {
+  /** @minimum 1 */
+  id: number;
+  memberName: string;
+  /** @minimum 0.01 */
+  amountInr: number;
+  paymentMode: PartnerMemberProfileAdvancePaymentPaymentMode;
+  reference: string;
+  note: string;
+  createdAt: string;
+}
+
+export type PartnerMemberProfileInvoiceBillType = typeof PartnerMemberProfileInvoiceBillType[keyof typeof PartnerMemberProfileInvoiceBillType];
+
+
+export const PartnerMemberProfileInvoiceBillType = {
+  service: 'service',
+  package: 'package',
+  deal: 'deal',
+} as const;
+
+export type PartnerMemberProfileInvoiceStatus = typeof PartnerMemberProfileInvoiceStatus[keyof typeof PartnerMemberProfileInvoiceStatus];
+
+
+export const PartnerMemberProfileInvoiceStatus = {
+  paid: 'paid',
+  partial: 'partial',
+  unpaid: 'unpaid',
+} as const;
+
+export interface PartnerMemberProfileInvoice {
+  /** @minimum 1 */
+  id: number;
+  billType: PartnerMemberProfileInvoiceBillType;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  invoiceDate: string;
+  /** @minimum 0 */
+  totalInr: number;
+  /** @minimum 0 */
+  paidInr: number;
+  /** @minimum 0 */
+  pendingInr: number;
+  status: PartnerMemberProfileInvoiceStatus;
+  createdAt: string;
+}
+
+export interface PartnerMemberProfileActions {
+  calls: PartnerMemberProfileCall[];
+  appointments: PartnerMemberProfileAppointment[];
+  advancePayments: PartnerMemberProfileAdvancePayment[];
+  invoices: PartnerMemberProfileInvoice[];
+}
+
+export type PartnerMemberProfileCallInputOutcome = typeof PartnerMemberProfileCallInputOutcome[keyof typeof PartnerMemberProfileCallInputOutcome];
+
+
+export const PartnerMemberProfileCallInputOutcome = {
+  connected: 'connected',
+  no_answer: 'no_answer',
+  callback: 'callback',
+  voicemail: 'voicemail',
+  other: 'other',
+} as const;
+
+export interface PartnerMemberProfileCallInput {
+  /** @minimum 1 */
+  gymId: number;
+  /** @pattern ^[+0-9 ()-]{10,20}$ */
+  mobile: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  memberName: string;
+  outcome: PartnerMemberProfileCallInputOutcome;
+  /** @maxLength 2000 */
+  note: string;
+}
+
+export interface PartnerMemberProfileAppointmentInput {
+  /** @minimum 1 */
+  gymId: number;
+  /** @pattern ^[+0-9 ()-]{10,20}$ */
+  mobile: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  memberName: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  appointmentType: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  scheduledDate: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  scheduledTime: string;
+  /** @maxLength 1000 */
+  note: string;
+}
+
+export type PartnerMemberProfileAdvancePaymentInputPaymentMode = typeof PartnerMemberProfileAdvancePaymentInputPaymentMode[keyof typeof PartnerMemberProfileAdvancePaymentInputPaymentMode];
+
+
+export const PartnerMemberProfileAdvancePaymentInputPaymentMode = {
+  Cash: 'Cash',
+  Credit_Card: 'Credit Card',
+  Debit_Card: 'Debit Card',
+  UPI: 'UPI',
+  Bank_Transfer: 'Bank Transfer',
+  Cheque: 'Cheque',
+  Online: 'Online',
+  Wallet: 'Wallet',
+} as const;
+
+export interface PartnerMemberProfileAdvancePaymentInput {
+  /** @minimum 1 */
+  gymId: number;
+  /** @pattern ^[+0-9 ()-]{10,20}$ */
+  mobile: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  memberName: string;
+  /**
+     * @minimum 0.01
+     * @maximum 10000000
+     */
+  amountInr: number;
+  paymentMode: PartnerMemberProfileAdvancePaymentInputPaymentMode;
+  /** @maxLength 160 */
+  reference: string;
+  /** @maxLength 1000 */
+  note: string;
+}
+
+export type MemberBillEditLineDiscountType = typeof MemberBillEditLineDiscountType[keyof typeof MemberBillEditLineDiscountType];
+
+
+export const MemberBillEditLineDiscountType = {
+  percent: 'percent',
+  flat: 'flat',
+} as const;
+
+export interface MemberBillEditLine {
+  packageId: number;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  description: string;
+  /** @maxLength 160 */
+  serviceName: string;
+  /** @maxLength 80 */
+  duration: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  startDate: string;
+  /** @maxLength 10 */
+  expiryDate: string;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  sessions: number | null;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 10000000
+     */
+  feeInr: number;
+  /**
+     * @minimum 0
+     * @maximum 10000000
+     */
+  discountValue: number;
+  discountType: MemberBillEditLineDiscountType;
+  /** @minimum 0 */
+  taxRate: number;
+}
+
+export type MemberBillEditPaymentMode = typeof MemberBillEditPaymentMode[keyof typeof MemberBillEditPaymentMode];
+
+
+export const MemberBillEditPaymentMode = {
+  Cash: 'Cash',
+  Credit_Card: 'Credit Card',
+  Debit_Card: 'Debit Card',
+  UPI: 'UPI',
+  Bank_Transfer: 'Bank Transfer',
+  Cheque: 'Cheque',
+  Online: 'Online',
+  Wallet: 'Wallet',
+} as const;
+
+export interface MemberBillEditPayment {
+  mode: MemberBillEditPaymentMode;
+  /**
+     * @maximum 10000000
+     * @exclusiveMinimum 0
+     */
+  amountInr: number;
+}
+
+export type MemberBillEditInputBillType = typeof MemberBillEditInputBillType[keyof typeof MemberBillEditInputBillType];
+
+
+export const MemberBillEditInputBillType = {
+  service: 'service',
+  package: 'package',
+  deal: 'deal',
+} as const;
+
+export interface MemberBillEditInput {
+  billType: MemberBillEditInputBillType;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  invoiceDate: string;
+  /** @maxLength 120 */
+  salesRep: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  memberName: string;
+  /** @maxLength 20 */
+  mobile: string;
+  taxInclusive: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  items: MemberBillEditLine[];
+  /** @maxItems 10 */
+  payments: MemberBillEditPayment[];
+  /** @maxLength 300 */
+  discountReason: string;
+  /** @maxLength 1000 */
+  customerNotes: string;
+  /** @maxLength 1000 */
+  internalNotes: string;
+  /** @maxLength 40 */
+  employeeDiscountCode: string;
+}
+
+export interface MemberBillEditResult {
+  id: number;
+  totalInr: number;
+  paidInr: number;
+  pendingInr: number;
+}
+
+export type PartnerPackageBookingStatus = typeof PartnerPackageBookingStatus[keyof typeof PartnerPackageBookingStatus];
+
+
+export const PartnerPackageBookingStatus = {
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+} as const;
+
+export type PartnerPackageBookingInvoiceStatus = typeof PartnerPackageBookingInvoiceStatus[keyof typeof PartnerPackageBookingInvoiceStatus];
+
+
+export const PartnerPackageBookingInvoiceStatus = {
+  pending: 'pending',
+  ready: 'ready',
+  failed: 'failed',
+} as const;
+
+export type PartnerPackageBookingEmailStatus = typeof PartnerPackageBookingEmailStatus[keyof typeof PartnerPackageBookingEmailStatus];
+
+
+export const PartnerPackageBookingEmailStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+  skipped: 'skipped',
+} as const;
+
+export type PartnerPackageBookingWhatsappStatus = typeof PartnerPackageBookingWhatsappStatus[keyof typeof PartnerPackageBookingWhatsappStatus];
+
+
+export const PartnerPackageBookingWhatsappStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+  skipped: 'skipped',
+} as const;
+
+export type PartnerPackageBookingManualEmailStatus = typeof PartnerPackageBookingManualEmailStatus[keyof typeof PartnerPackageBookingManualEmailStatus];
+
+
+export const PartnerPackageBookingManualEmailStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export type PartnerPackageBookingManualWhatsappStatus = typeof PartnerPackageBookingManualWhatsappStatus[keyof typeof PartnerPackageBookingManualWhatsappStatus];
+
+
+export const PartnerPackageBookingManualWhatsappStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export interface PartnerPackageBooking {
+  id: number;
+  gymId: number;
+  gymName: string;
+  memberName: string;
+  mobile: string;
+  packageName: string;
+  serviceName: string;
+  amountInr: number;
+  startDate: string;
+  status: PartnerPackageBookingStatus;
+  createdAt: string;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  incentiveStaffId: number | null;
+  /** @nullable */
+  incentiveStaffName: string | null;
+  invoiceStatus: PartnerPackageBookingInvoiceStatus;
+  /** @nullable */
+  invoiceNumber: string | null;
+  emailStatus: PartnerPackageBookingEmailStatus;
+  whatsappStatus: PartnerPackageBookingWhatsappStatus;
+  manualEmailStatus?: PartnerPackageBookingManualEmailStatus;
+  manualWhatsappStatus?: PartnerPackageBookingManualWhatsappStatus;
+}
+
+export interface PartnerPackageBookingInvoiceDocumentLink {
+  url: string;
+}
+
+export interface PartnerPackageBookingIncentiveStaffAssignment {
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  staffId: number | null;
+}
+
+export interface PartnerPackageBookingIncentiveStaffResult {
+  ok: true;
+  /** @nullable */
+  incentiveStaffId: number | null;
+}
+
+export interface WorkforceBranch {
+  id: number;
+  name: string;
+}
+
+export interface BranchTrainerIdentity {
+  id: number;
+  name: string;
+  gymId: number;
+  gymName: string;
+  /** @nullable */
+  staffCategory: string | null;
+  isActive: boolean;
+}
+
+export type BranchWorkforceMember = BranchTrainerIdentity & ({
+  email: string;
+  /** @nullable */
+  username: string | null;
+  /**
+     * Normalized staff WhatsApp OTP number (91XXXXXXXXXX)
+     * @nullable
+     */
+  whatsappMobile?: string | null;
+  /**
+     * Saved admin category label
+     * @nullable
+     */
+  staffCategoryLabel: string | null;
+  permissions: string[];
+  /** @nullable */
+  yoactivStaffId: string | null;
+  /**
+     * Current IST month sales target in INR
+     * @nullable
+     */
+  targetInr?: number | null;
+});
+
+export interface BranchWorkforceCategory {
+  key: string;
+  label: string;
+  /** @nullable */
+  baseCategory: string | null;
+}
+
+export type BranchWorkforceUpdateStaffCategory = typeof BranchWorkforceUpdateStaffCategory[keyof typeof BranchWorkforceUpdateStaffCategory];
+
+
+export const BranchWorkforceUpdateStaffCategory = {
+  club_manager: 'club_manager',
+  assistant_club_manager: 'assistant_club_manager',
+  sales_experts: 'sales_experts',
+  fitness_manager: 'fitness_manager',
+  member_coordinator: 'member_coordinator',
+  pt_trainer: 'pt_trainer',
+  self_experts: 'self_experts',
+  general_trainer: 'general_trainer',
+  finance: 'finance',
+  technicians: 'technicians',
+  maintenance: 'maintenance',
+  hr: 'hr',
+  dietician: 'dietician',
+  physiotherapist: 'physiotherapist',
+} as const;
+
+export interface BranchWorkforceUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name?: string;
+  /** @maxLength 254 */
+  email?: string;
+  /** @maxLength 30 */
+  username?: string;
+  /**
+     * Empty string removes the staff WhatsApp OTP number
+     * @maxLength 20
+     */
+  whatsappMobile?: string;
+  isActive?: boolean;
+  /**
+     * Current IST month sales target in INR (null clears)
+     * @minimum 1
+     * @nullable
+     */
+  targetInr?: number | null;
+  staffCategory?: BranchWorkforceUpdateStaffCategory;
+}
+
+export interface BranchWorkforcePasswordUpdate {
+  /** @minimum 1 */
+  gymId: number;
+  /**
+     * @minLength 6
+     * @maxLength 200
+     */
+  password: string;
+}
+
+export interface BranchWorkforceCreate {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * 10-digit Indian WhatsApp number used for staff OTP login
+     * @minLength 10
+     * @maxLength 20
+     */
+  whatsappMobile: string;
+  /** @maxLength 30 */
+  username?: string;
+  /**
+     * @minLength 6
+     * @maxLength 200
+     */
+  password: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  categoryKey: string;
+  /**
+     * Optional current IST month sales target in INR
+     * @minimum 1
+     * @nullable
+     */
+  targetInr?: number | null;
+}
+
+export interface ManualInvoiceCustomer {
+  id: number;
+  name: string;
+  email: string;
+  mobile: string;
+  clerkLinked: boolean;
+}
+
+export interface ManualInvoiceCustomerInviteInput {
+  /** @maxLength 254 */
+  email: string;
+}
+
+export type ManualInvoiceCustomerInviteResponseStatus = typeof ManualInvoiceCustomerInviteResponseStatus[keyof typeof ManualInvoiceCustomerInviteResponseStatus];
+
+
+export const ManualInvoiceCustomerInviteResponseStatus = {
+  sent: 'sent',
+} as const;
+
+export interface ManualInvoiceCustomerInviteResponse {
+  status: ManualInvoiceCustomerInviteResponseStatus;
+  email: string;
+}
+
+export interface ManualInvoiceLineItem {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  description: string;
+  /**
+     * @minimum 1
+     * @maximum 9999
+     */
+  qty: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  unitPriceInr: number;
+}
+
+export type ManualInvoicePaymentStatus = typeof ManualInvoicePaymentStatus[keyof typeof ManualInvoicePaymentStatus];
+
+
+export const ManualInvoicePaymentStatus = {
+  paid: 'paid',
+  unpaid: 'unpaid',
+} as const;
+
+export type ManualInvoiceEmailStatus = typeof ManualInvoiceEmailStatus[keyof typeof ManualInvoiceEmailStatus];
+
+
+export const ManualInvoiceEmailStatus = {
+  not_requested: 'not_requested',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+} as const;
+
+export type ManualInvoiceWhatsappStatus = typeof ManualInvoiceWhatsappStatus[keyof typeof ManualInvoiceWhatsappStatus];
+
+
+export const ManualInvoiceWhatsappStatus = {
+  not_requested: 'not_requested',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+} as const;
+
+export interface ManualInvoice {
+  id: number;
+  invoiceNumber: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  billingAddress: string;
+  items: ManualInvoiceLineItem[];
+  subtotalInr: number;
+  cgstRate: number;
+  sgstRate: number;
+  cgstInr: number;
+  sgstInr: number;
+  shippingInr: number;
+  discountInr: number;
+  totalInr: number;
+  paymentStatus: ManualInvoicePaymentStatus;
+  paymentMethod: string;
+  paymentReference: string;
+  /** @nullable */
+  paidAt: string | null;
+  whatsappConsent: boolean;
+  emailStatus: ManualInvoiceEmailStatus;
+  whatsappStatus: ManualInvoiceWhatsappStatus;
+  /** @nullable */
+  emailError: string | null;
+  /** @nullable */
+  whatsappError: string | null;
+  /** @nullable */
+  emailSentAt: string | null;
+  /** @nullable */
+  whatsappSentAt: string | null;
+  createdAt: string;
+}
+
+export type ManualInvoiceInputPaymentStatus = typeof ManualInvoiceInputPaymentStatus[keyof typeof ManualInvoiceInputPaymentStatus];
+
+
+export const ManualInvoiceInputPaymentStatus = {
+  paid: 'paid',
+  unpaid: 'unpaid',
+} as const;
+
+export interface ManualInvoiceInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  customerName: string;
+  /** @maxLength 254 */
+  customerEmail?: string;
+  /** @maxLength 40 */
+  customerPhone?: string;
+  /** @maxLength 1000 */
+  billingAddress?: string;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: ManualInvoiceLineItem[];
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  cgstRate: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  sgstRate: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  shippingInr: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  discountInr: number;
+  paymentStatus: ManualInvoiceInputPaymentStatus;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  paymentMethod: string;
+  /** @maxLength 160 */
+  paymentReference?: string;
+  whatsappConsent: boolean;
+  sendEmail: boolean;
+  sendWhatsapp: boolean;
+}
+
+export type ManualInvoiceDeliveryInputChannelsItem = typeof ManualInvoiceDeliveryInputChannelsItem[keyof typeof ManualInvoiceDeliveryInputChannelsItem];
+
+
+export const ManualInvoiceDeliveryInputChannelsItem = {
+  email: 'email',
+  whatsapp: 'whatsapp',
+} as const;
+
+export interface ManualInvoiceDeliveryInput {
+  /** @minItems 1 */
+  channels: ManualInvoiceDeliveryInputChannelsItem[];
+}
+
+export interface ManualInvoicePaymentInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  paymentMethod: string;
+  /** @maxLength 160 */
+  paymentReference: string;
+}
+
+export type EnquiryCallTaskStatus = typeof EnquiryCallTaskStatus[keyof typeof EnquiryCallTaskStatus];
+
+
+export const EnquiryCallTaskStatus = {
+  scheduled: 'scheduled',
+  attempted: 'attempted',
+  cancelled: 'cancelled',
+} as const;
+
+export type EnquiryCallTaskDisplayStatus = typeof EnquiryCallTaskDisplayStatus[keyof typeof EnquiryCallTaskDisplayStatus];
+
+
+export const EnquiryCallTaskDisplayStatus = {
+  upcoming: 'upcoming',
+  missed: 'missed',
+  attempted: 'attempted',
+  cancelled: 'cancelled',
+} as const;
+
+export type EnquiryCallTaskTaskKind = typeof EnquiryCallTaskTaskKind[keyof typeof EnquiryCallTaskTaskKind];
+
+
+export const EnquiryCallTaskTaskKind = {
+  call_task: 'call_task',
+  lead: 'lead',
+  renewal: 'renewal',
+} as const;
+
+export interface EnquiryCallTask {
+  id: number;
+  leadId: number;
+  scheduledAt: string;
+  callType: string;
+  status: EnquiryCallTaskStatus;
+  displayStatus: EnquiryCallTaskDisplayStatus;
+  assignedTo: string;
+  outcome: string;
+  notes: string;
+  createdAt: string;
+  /** @nullable */
+  attemptedAt: string | null;
+  memberName: string;
+  mobile: string;
+  leadStatus: string;
+  source: string;
+  /** @nullable */
+  gymId: number | null;
+  gymName: string;
+  email?: string;
+  taskKind?: EnquiryCallTaskTaskKind;
+}
+
+export interface EnquiryCallTaskboardResponse {
+  rows: EnquiryCallTask[];
+  assignees: string[];
+}
+
+export interface EnquiryCallTaskInput {
+  /** @minimum 1 */
+  leadId: number;
+  scheduledAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  callType: string;
+  /** @maxLength 120 */
+  assignedTo?: string;
+  /** @maxLength 1000 */
+  notes?: string;
+}
+
+export type EnquiryCallTaskUpdateAction = typeof EnquiryCallTaskUpdateAction[keyof typeof EnquiryCallTaskUpdateAction];
+
+
+export const EnquiryCallTaskUpdateAction = {
+  attempt: 'attempt',
+  reschedule: 'reschedule',
+  cancel: 'cancel',
+} as const;
+
+export type EnquiryCallTaskUpdateOutcome = typeof EnquiryCallTaskUpdateOutcome[keyof typeof EnquiryCallTaskUpdateOutcome];
+
+
+export const EnquiryCallTaskUpdateOutcome = {
+  no_answer: 'no_answer',
+  connected: 'connected',
+  callback_requested: 'callback_requested',
+  not_interested: 'not_interested',
+  converted: 'converted',
+} as const;
+
+export interface EnquiryCallTaskUpdate {
+  action: EnquiryCallTaskUpdateAction;
+  scheduledAt?: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  callType?: string;
+  /** @maxLength 120 */
+  assignedTo?: string;
+  outcome?: EnquiryCallTaskUpdateOutcome;
+  /** @maxLength 1000 */
+  notes?: string;
+}
+
+export interface CentralPanelBranch {
+  gymId: number;
+  businessName: string;
+  city: string;
+  branch: string;
+}
+
+export interface CentralPanelFiltersResponse {
+  cities: string[];
+  branches: CentralPanelBranch[];
+}
+
+export interface CentralPanelRevenueTotals {
+  salesInr: number;
+  collectedInr: number;
+  pendingInr: number;
+  membershipSalesInr: number;
+  ptSalesInr: number;
+}
+
+export type CentralPanelRevenueRow = CentralPanelBranch & {
+  salesInr: number;
+  collectedInr: number;
+  pendingInr: number;
+  membershipSalesInr: number;
+  ptSalesInr: number;
+};
+
+export interface CentralPanelSalesTrendPoint {
+  bucket: string;
+  salesInr: number;
+  collectedInr: number;
+  pendingInr: number;
+}
+
+export interface CentralPanelRevenueResponse {
+  sourceNote: string;
+  totals: CentralPanelRevenueTotals;
+  trend: CentralPanelSalesTrendPoint[];
+  trendNote: string;
+  rows: CentralPanelRevenueRow[];
+}
+
+export interface CentralPanelLeadTotals {
+  total: number;
+  open: number;
+  converted: number;
+  lost: number;
+  /** Active leads with a scheduled follow-up */
+  followUps: number;
+  /** Today's newly created leads that have an assignee */
+  assignedToday: number;
+}
+
+export type CentralPanelLeadRow = CentralPanelBranch & {
+  total: number;
+  open: number;
+  converted: number;
+  lost: number;
+  followUps: number;
+  assignedToday: number;
+};
+
+export interface CentralPanelLeadsResponse {
+  totals: CentralPanelLeadTotals;
+  rows: CentralPanelLeadRow[];
+}
+
+export type CentralPanelClientsResponseRowsItem = CentralPanelBranch & {
+  clients: number;
+};
+
+export interface CentralPanelClientsResponse {
+  sourceNote: string;
+  totalClients: number;
+  rows: CentralPanelClientsResponseRowsItem[];
+}
+
+export type CentralPanelCheckInsResponseRowsItem = CentralPanelBranch & {
+  checkIns: number;
+};
+
+export interface CentralPanelCheckInsResponse {
+  totalCheckIns: number;
+  rows: CentralPanelCheckInsResponseRowsItem[];
+}
+
+export interface CentralPanelSupportTotals {
+  raised: number;
+  open: number;
+  inProgress: number;
+  resolved: number;
+}
+
+export type CentralPanelSupportResponseRowsItem = CentralPanelBranch & {
+  raised: number;
+  open: number;
+  inProgress: number;
+  resolved: number;
+};
+
+export interface CentralPanelSupportResponse {
+  totals: CentralPanelSupportTotals;
+  rows: CentralPanelSupportResponseRowsItem[];
+}
+
+export interface CentralPanelFeedbackTotals {
+  reviews: number;
+  /** @nullable */
+  averageRating: number | null;
+}
+
+export type CentralPanelFeedbackResponseRowsItem = CentralPanelBranch & ({
+  reviews: number;
+  /** @nullable */
+  averageRating: number | null;
+});
+
+export interface CentralPanelFeedbackResponse {
+  totals: CentralPanelFeedbackTotals;
+  rows: CentralPanelFeedbackResponseRowsItem[];
+}
+
+export interface BiometricBranch {
+  id: number;
+  name: string;
+}
+
+export type BiometricDeviceDirection = typeof BiometricDeviceDirection[keyof typeof BiometricDeviceDirection];
+
+
+export const BiometricDeviceDirection = {
+  device: 'device',
+  in: 'in',
+  out: 'out',
+} as const;
+
+export type BiometricDeviceStatus = typeof BiometricDeviceStatus[keyof typeof BiometricDeviceStatus];
+
+
+export const BiometricDeviceStatus = {
+  awaiting_connection: 'awaiting_connection',
+  receiving: 'receiving',
+  offline: 'offline',
+  disabled: 'disabled',
+} as const;
+
+export interface BiometricDevice {
+  id: number;
+  serialNumber: string;
+  gymId: number;
+  name: string;
+  model: string;
+  direction: BiometricDeviceDirection;
+  /** @nullable */
+  importFromDate: string | null;
+  /** Whether a saved administrator approval exists for importing all queued dates. A missing record does not establish whether an older device was approved before approval logging began; unknown-history filtering also excludes devices with an import cutoff. */
+  hasAllHistoryApproval: boolean;
+  /** @minimum 0 */
+  ignoredPunchCount: number;
+  /** @nullable */
+  earliestIgnoredPunchDate: string | null;
+  /** @nullable */
+  latestIgnoredPunchDate: string | null;
+  enabled: boolean;
+  /** Route unknown punches on this device to the separate unmapped staff review queue. */
+  staffAttendanceEnabled: boolean;
+  /** @nullable */
+  lastSeenAt: string | null;
+  /**
+     * Most recent delivered attendance punch; distinct from connector contact.
+     * @nullable
+     */
+  lastPunchAt: string | null;
+  /** @minimum 0 */
+  punchCount: number;
+  createdAt: string;
+  status: BiometricDeviceStatus;
+}
+
+export type BiometricDeviceInputModel = typeof BiometricDeviceInputModel[keyof typeof BiometricDeviceInputModel];
+
+
+export const BiometricDeviceInputModel = {
+  F18: 'F18',
+  X990: 'X990',
+  'AiFace-Mars': 'AiFace-Mars',
+} as const;
+
+export type BiometricDeviceInputDirection = typeof BiometricDeviceInputDirection[keyof typeof BiometricDeviceInputDirection];
+
+
+export const BiometricDeviceInputDirection = {
+  device: 'device',
+  in: 'in',
+  out: 'out',
+} as const;
+
+export interface BiometricDeviceInput {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  serialNumber: string;
+  /** @minimum 1 */
+  gymId: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  model: BiometricDeviceInputModel;
+  direction: BiometricDeviceInputDirection;
+  /** @nullable */
+  importFromDate: string | null;
+  /** Administrator confirms that all queued history may be imported when no first-import date is selected; the approval is recorded with the administrator and time. */
+  allHistoryConfirmed: boolean;
+  /** Administrator confirms the terminal serial and assigned branch were checked on site. */
+  verifiedOnSite: true;
+  /** Route unknown punches on this device to the separate unmapped staff review queue. */
+  staffAttendanceEnabled: boolean;
+}
+
+export type BiometricDeviceUpdateDirection = typeof BiometricDeviceUpdateDirection[keyof typeof BiometricDeviceUpdateDirection];
+
+
+export const BiometricDeviceUpdateDirection = {
+  device: 'device',
+  in: 'in',
+  out: 'out',
+} as const;
+
+export interface BiometricDeviceUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  direction: BiometricDeviceUpdateDirection;
+  enabled: boolean;
+  /** @nullable */
+  importFromDate: string | null;
+  staffAttendanceEnabled: boolean;
+}
+
+export interface BiometricDeviceCutoffHistory {
+  id: number;
+  branchName: string;
+  /** @nullable */
+  previousImportFromDate: string | null;
+  /** @nullable */
+  importFromDate: string | null;
+  changedByAdminId: number;
+  changedByAdminName: string;
+  changedAt: string;
+}
+
+export interface BiometricCutoffHistoryExportRow {
+  id: number;
+  deviceId: number;
+  deviceName: string;
+  serialNumber: string;
+  branchName: string;
+  /** @nullable */
+  previousImportFromDate: string | null;
+  /** @nullable */
+  importFromDate: string | null;
+  changedByAdminId: number;
+  changedByAdminName: string;
+  changedAt: string;
+}
+
+export interface BiometricAllHistoryApproval {
+  id: number;
+  deviceId: number;
+  deviceName: string;
+  serialNumber: string;
+  branchName: string;
+  approvedByAdminId: number;
+  approvedByAdminName: string;
+  approvedAt: string;
+}
+
+export interface BiometricDeviceList {
+  devices: BiometricDevice[];
+  branches: BiometricBranch[];
+}
+
+export interface BiometricProvisioning {
+  device: BiometricDevice;
+  connectorKey: string;
+  ingestPath: string;
+}
+
+export interface BiometricMappingInput {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  memberCode: string;
+  /** @nullable */
+  userId: number | null;
+  /** @nullable */
+  expectedMappingId: number | null;
+}
+
+export interface BiometricMappingReceipt {
+  ok: boolean;
+}
+
+export interface BiometricMember {
+  id: number;
+  name: string;
+  memberReference: string;
+}
+
+export interface BiometricStaffSearchResult {
+  /** Local staff table ID used for biometric mapping */
+  id: number;
+  name: string;
+  /** @nullable */
+  externalStaffId: string | null;
+  /** @nullable */
+  staffCategory: string | null;
+}
+
+export interface BiometricStaffMappingInput {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  deviceCode: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  staffId: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  expectedMappingId: number | null;
+  effectiveAt: string;
+}
+
+export interface BiometricStaffMapping {
+  id: number;
+  deviceId: number;
+  gymId: number;
+  deviceCode: string;
+  staffId: number;
+  staffName: string;
+  validFrom: string;
+  /** @nullable */
+  validTo: string | null;
+  createdBy: number;
+  /** @nullable */
+  endedBy: number | null;
+  createdAt: string;
+}
+
+export type BiometricStaffMappingAuditAction = typeof BiometricStaffMappingAuditAction[keyof typeof BiometricStaffMappingAuditAction];
+
+
+export const BiometricStaffMappingAuditAction = {
+  created: 'created',
+  changed: 'changed',
+  deactivated: 'deactivated',
+} as const;
+
+export interface BiometricStaffMappingAudit {
+  id: number;
+  deviceId: number;
+  deviceCode: string;
+  action: BiometricStaffMappingAuditAction;
+  actorAdminId: number;
+  actorAdminName: string;
+  /** @nullable */
+  previousStaffId: number | null;
+  /** @nullable */
+  previousStaffName: string | null;
+  /** @nullable */
+  newStaffId: number | null;
+  /** @nullable */
+  newStaffName: string | null;
+  effectiveAt: string;
+  recordedAt: string;
+}
+
+export type BiometricStaffImportPreviewInputRowsItem = {
+  /** @minimum 1 */
+  rowNumber: number;
+  /** @maxLength 64 */
+  deviceCode: string;
+  /**
+     * Local staff table ID
+     * @maxLength 64
+     */
+  staffId: string;
+  /**
+     * ISO 8601 timestamp with timezone
+     * @maxLength 64
+     */
+  effectiveAt: string;
+};
+
+export interface BiometricStaffImportPreviewInput {
+  /** @maxItems 500 */
+  rows: BiometricStaffImportPreviewInputRowsItem[];
+}
+
+export type BiometricStaffImportPreviewRowStatus = typeof BiometricStaffImportPreviewRowStatus[keyof typeof BiometricStaffImportPreviewRowStatus];
+
+
+export const BiometricStaffImportPreviewRowStatus = {
+  ready: 'ready',
+  invalid: 'invalid',
+  conflict: 'conflict',
+} as const;
+
+export interface BiometricStaffImportPreviewRow {
+  rowNumber: number;
+  deviceCode: string;
+  /** @nullable */
+  staffId: number | null;
+  /** @nullable */
+  staffName: string | null;
+  /** @nullable */
+  effectiveAt: string | null;
+  /** @nullable */
+  expectedMappingId: number | null;
+  status: BiometricStaffImportPreviewRowStatus;
+  /** @nullable */
+  message: string | null;
+}
+
+export interface BiometricStaffImportPreview {
+  rows: BiometricStaffImportPreviewRow[];
+  readyCount: number;
+  errorCount: number;
+  canImport: boolean;
+}
+
+export type BiometricStaffImportCommitInputRowsItem = {
+  /** @minimum 1 */
+  rowNumber: number;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  deviceCode: string;
+  /** @minimum 1 */
+  staffId: number;
+  effectiveAt: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  expectedMappingId: number | null;
+};
+
+export interface BiometricStaffImportCommitInput {
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  rows: BiometricStaffImportCommitInputRowsItem[];
+}
+
+export interface BiometricStaffImportCommitResult {
+  created: number;
+  changed: number;
+  mappings: BiometricStaffMapping[];
+}
+
+export interface BiometricStaffEvent {
+  id: number;
+  deviceId: number;
+  gymId: number;
+  deviceCode: string;
+  occurredAt: string;
+  receivedAt: string;
+  direction: string;
+  punchCode: string;
+  /** @nullable */
+  verificationMethod: string | null;
+  /** @nullable */
+  mappingId: number | null;
+  /** @nullable */
+  staffId: number | null;
+  /** @nullable */
+  staffName: string | null;
+  isUnmapped: boolean;
+}
+
+export interface BiometricStaffEventList {
+  events: BiometricStaffEvent[];
+  page: number;
+  hasMore: boolean;
+  totalUnmapped: number;
+}
+
+export interface BiometricMapping {
+  id: number;
+  deviceId: number;
+  gymId: number;
+  memberCode: string;
+  userId: number;
+  memberName: string;
+  memberReference: string;
+  validFrom: string;
+  /** @nullable */
+  validTo: string | null;
+  createdBy: number;
+  /** @nullable */
+  endedBy: number | null;
+}
+
+export interface BiometricEvent {
+  id: number;
+  deviceId: number;
+  gymId: number;
+  memberCode: string;
+  occurredAt: string;
+  receivedAt: string;
+  direction: string;
+  punchCode: string;
+  /** @nullable */
+  verificationMethod: string | null;
+  /** @nullable */
+  mappingId?: number | null;
+  /** @nullable */
+  matchedUserId?: number | null;
+  /** @nullable */
+  matchedMemberName?: string | null;
+  /** @nullable */
+  matchedMemberReference?: string | null;
+}
+
+export interface BiometricEventList {
+  events: BiometricEvent[];
+  page: number;
+  hasMore: boolean;
+}
+
+export interface BiometricReconciliationSummary {
+  /** @minimum 0 */
+  qrVisits: number;
+  /** @minimum 0 */
+  qrCheckouts: number;
+  /** @minimum 0 */
+  biometricPunches: number;
+  /** @minimum 0 */
+  biometricIn: number;
+  /** @minimum 0 */
+  biometricOut: number;
+  /** @minimum 0 */
+  biometricUnknown: number;
+  /** @minimum 0 */
+  mappedPunches: number;
+  /** @minimum 0 */
+  unresolvedPunches: number;
+  /**
+     * Mapped member-days with both QR and biometric activity; candidates are not merged.
+     * @minimum 0
+     */
+  possibleSameDayOverlaps: number;
+}
+
+export type BiometricReconciliationDay = BiometricReconciliationSummary & {
+  date: string;
+  gymId: number;
+  branchName: string;
+};
+
+export interface BiometricUnresolvedRecord {
+  date: string;
+  gymId: number;
+  branchName: string;
+  deviceId: number;
+  deviceName: string;
+  serialNumber: string;
+  memberCode: string;
+  /** @minimum 1 */
+  punches: number;
+  /** @minimum 0 */
+  punchIns: number;
+  /** @minimum 0 */
+  punchOuts: number;
+  /** @minimum 0 */
+  punchUnknown: number;
+  lastPunchAt: string;
+}
+
+export type BiometricOverlapReviewDecision = typeof BiometricOverlapReviewDecision[keyof typeof BiometricOverlapReviewDecision];
+
+
+export const BiometricOverlapReviewDecision = {
+  duplicate: 'duplicate',
+  separate: 'separate',
+  follow_up: 'follow_up',
+} as const;
+
+export interface BiometricOverlapReview {
+  id: number;
+  gymId: number;
+  date: string;
+  userId: number;
+  decision: BiometricOverlapReviewDecision;
+  note: string;
+  reviewedByAdminId: number;
+  reviewedByAdminName: string;
+  reviewedAt: string;
+}
+
+export interface BiometricPossibleOverlap {
+  date: string;
+  gymId: number;
+  branchName: string;
+  userId: number;
+  memberName: string;
+  /** @nullable */
+  memberReference: string | null;
+  /** @minimum 1 */
+  qrVisits: number;
+  /** @minimum 0 */
+  qrCheckouts: number;
+  firstQrCheckinAt: string;
+  lastQrCheckinAt: string;
+  /** @minimum 1 */
+  biometricPunches: number;
+  /** @minimum 0 */
+  biometricIn: number;
+  /** @minimum 0 */
+  biometricOut: number;
+  /** @minimum 0 */
+  biometricUnknown: number;
+  firstBiometricPunchAt: string;
+  lastBiometricPunchAt: string;
+  reviewHistory: BiometricOverlapReview[];
+}
+
+export interface BiometricReconciliationResponse {
+  from: string;
+  to: string;
+  summary: BiometricReconciliationSummary;
+  byDay: BiometricReconciliationDay[];
+  possibleOverlaps: BiometricPossibleOverlap[];
+  possibleOverlapsTruncated: boolean;
+  unresolvedRecords: BiometricUnresolvedRecord[];
+  unresolvedRecordsTruncated: boolean;
+}
+
+export type BiometricOverlapReviewExportRowDecision = typeof BiometricOverlapReviewExportRowDecision[keyof typeof BiometricOverlapReviewExportRowDecision];
+
+
+export const BiometricOverlapReviewExportRowDecision = {
+  duplicate: 'duplicate',
+  separate: 'separate',
+  follow_up: 'follow_up',
+} as const;
+
+export interface BiometricOverlapReviewExportRow {
+  id: number;
+  gymId: number;
+  branchName: string;
+  date: string;
+  userId: number;
+  memberName: string;
+  /** @nullable */
+  memberReference: string | null;
+  decision: BiometricOverlapReviewExportRowDecision;
+  note: string;
+  reviewedByAdminId: number;
+  reviewedByAdminName: string;
+  reviewedAt: string;
+}
+
+export type BiometricOverlapReviewInputDecision = typeof BiometricOverlapReviewInputDecision[keyof typeof BiometricOverlapReviewInputDecision];
+
+
+export const BiometricOverlapReviewInputDecision = {
+  duplicate: 'duplicate',
+  separate: 'separate',
+  follow_up: 'follow_up',
+} as const;
+
+export interface BiometricOverlapReviewInput {
+  /** @minimum 1 */
+  gymId: number;
+  date: string;
+  /** @minimum 1 */
+  userId: number;
+  decision: BiometricOverlapReviewInputDecision;
+  /** @maxLength 1000 */
+  note?: string;
+}
+
+export interface BiometricPunchInput {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  memberCode: string;
+  occurredAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  punchCode: string;
+  /** @maxLength 40 */
+  verificationMethod?: string;
+}
+
+export interface BiometricBatch {
+  serialNumber: string;
+  /** @maxItems 500 */
+  events: BiometricPunchInput[];
+}
+
+export interface BiometricReceipt {
+  accepted: number;
+  duplicates: number;
+  /** Records earlier than the device's configured import date. */
+  ignored: number;
+}
+
+export interface OnlineCoachAccessInput {
+  enabled: boolean;
+}
+
+export type CoachProfileDetailsCertificatesItem = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  url: string;
+};
+
+export interface CoachProfileDetails {
+  /** @maxLength 2000 */
+  coverPhotoUrl: string;
+  /** @maxLength 2000 */
+  photoUrl: string;
+  /** @maxLength 5000 */
+  bio: string;
+  /** @maxItems 30 */
+  qualifications: string[];
+  /** @maxItems 20 */
+  specialties: string[];
+  /** @maxItems 20 */
+  interests: string[];
+  /** @maxItems 20 */
+  certificates: CoachProfileDetailsCertificatesItem[];
+}
+
+export interface ManagedCoachIdentity {
+  id: string;
+  staffId: number;
+  name: string;
+  gymId: number;
+  branchName: string;
+  linkedToYoactiv: boolean;
+}
+
+export type ManagedCoachProfile = ManagedCoachIdentity & {
+  profile: CoachProfileDetails;
+};
+
 export type OnlineBillKind = typeof OnlineBillKind[keyof typeof OnlineBillKind];
 
 
@@ -18,6 +2415,8 @@ export interface OnlineBill {
   kind: OnlineBillKind;
   description: string;
   memberName: string;
+  /** @nullable */
+  memberAvatarUrl: string | null;
   trainerName: string;
   branchName: string;
   status: string;
@@ -630,6 +3029,16 @@ export interface PartnerAttendanceQr {
 export interface NotificationSounds {
   members: string | null;
   trainers: string | null;
+}
+
+export interface AppIconSettings {
+  /** @nullable */
+  iconUrl: string | null;
+}
+
+export interface AppIconUpdate {
+  /** @nullable */
+  iconUrl: string | null;
 }
 
 export type AiChatMessageRole = typeof AiChatMessageRole[keyof typeof AiChatMessageRole];
@@ -1248,6 +3657,16 @@ export const MembershipPlanBillingPeriod = {
   annual: 'annual',
 } as const;
 
+export type MembershipPlanPackageType = typeof MembershipPlanPackageType[keyof typeof MembershipPlanPackageType];
+
+
+export const MembershipPlanPackageType = {
+  membership: 'membership',
+  personal_training: 'personal_training',
+  one_time_fee: 'one_time_fee',
+  group_class: 'group_class',
+} as const;
+
 export interface MembershipPlan {
   id: number;
   name: string;
@@ -1263,6 +3682,12 @@ export interface MembershipPlan {
   imageUrl?: string;
   /** package_categories id; 0 = uncategorized */
   categoryId?: number;
+  packageType: MembershipPlanPackageType;
+  catalogCategory: string;
+  serviceName: string;
+  durationLabel: string;
+  /** @nullable */
+  sessionCount: number | null;
 }
 
 export interface PackageCategory {
@@ -1341,6 +3766,11 @@ export interface MyMembership {
 
 export interface CoachCategoryInput {
   /**
+     * Parent category for a single-level subcategory; immutable after creation
+     * @nullable
+     */
+  parentId?: string | null;
+  /**
      * @minLength 1
      * @maxLength 80
      */
@@ -1357,6 +3787,10 @@ export interface CoachCategoryInput {
 }
 
 export interface CoachCategory {
+  /** Requires choosing a published subcategory before browsing profiles */
+  hasSubcategories?: boolean;
+  /** @nullable */
+  parentId?: string | null;
   id: string;
   title: string;
   summary: string;
@@ -1427,6 +3861,8 @@ export interface NetworkCoachCategoryCapability {
 }
 
 export interface NetworkCoachOverview {
+  hasSubcategories?: boolean;
+  subcategories?: CoachCategory[];
   categories?: NetworkCoachCategoryCapability[];
   category: NetworkCoachOverviewCategory;
   branches: NetworkCoachBranch[];
@@ -1570,6 +4006,12 @@ export interface NetworkCoachPlan {
   name: string;
   /** @minimum 1 */
   duration: number;
+  /**
+     * Display-only session count; does not limit bookings.
+     * @minimum 1
+     * @maximum 1000000
+     */
+  sessionCount?: number | null;
   durationUnit: NetworkCoachPlanDurationUnit;
   /** @minimum 1 */
   priceInr: number;
@@ -1607,6 +4049,12 @@ export interface NetworkCoachPlanInput {
      * @maximum 3650
      */
   duration: number;
+  /**
+     * Display-only session count. Null clears it; omission preserves it.
+     * @minimum 1
+     * @maximum 1000000
+     */
+  sessionCount?: number | null;
   durationUnit: NetworkCoachPlanInputDurationUnit;
   /**
      * @minimum 1
@@ -1758,6 +4206,10 @@ export interface TrainerPackage {
   description?: string;
   /** Admin-set display image URL (empty when unset) */
   imageUrl?: string;
+  /** CRM desk-bill floor per unit after discount (local plans only) */
+  minPriceInr?: number | null;
+  /** CRM desk-bill fee ceiling per unit (local plans only) */
+  maxPriceInr?: number | null;
 }
 
 export interface CreateTrainerBookingRequest {
@@ -2342,8 +4794,258 @@ export interface CreatePackageBookingRequest {
      * @minimum 0
      */
   redeemPoints?: number;
+  /**
+     * Separate Iconic Rewards points to apply to a membership invoice — signed-in members only; 100 points = ₹10 and capped at 20%
+     * @minimum 0
+     */
+  iconicRewardPoints?: number;
   /** Optional coupon code — validated and applied server-side */
   couponCode?: string;
+  /** When true, the server attributes this enrollment to the signed-in staff member after checking their assigned branch */
+  staffEnrollment?: boolean;
+}
+
+export interface StaffLeadAssignee {
+  id: number;
+  name: string;
+  email: string;
+  isActive: boolean;
+}
+
+export type StaffEnrollmentItemKind = typeof StaffEnrollmentItemKind[keyof typeof StaffEnrollmentItemKind];
+
+
+export const StaffEnrollmentItemKind = {
+  gym: 'gym',
+  pt: 'pt',
+} as const;
+
+export type StaffEnrollmentItemPaymentStatus = typeof StaffEnrollmentItemPaymentStatus[keyof typeof StaffEnrollmentItemPaymentStatus];
+
+
+export const StaffEnrollmentItemPaymentStatus = {
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+} as const;
+
+export interface StaffEnrollmentItem {
+  id: number;
+  kind: StaffEnrollmentItemKind;
+  memberName: string;
+  mobile: string;
+  gymId: number;
+  gymName: string;
+  packageName: string;
+  amountInr: number;
+  paymentStatus: StaffEnrollmentItemPaymentStatus;
+  startDate: string;
+  /** @nullable */
+  endDate: string | null;
+  createdAt: string;
+}
+
+export type StaffEnrollmentsResponse = StaffEnrollmentItem[];
+
+export type StaffSalesCollectionInvoiceStatus = typeof StaffSalesCollectionInvoiceStatus[keyof typeof StaffSalesCollectionInvoiceStatus];
+
+
+export const StaffSalesCollectionInvoiceStatus = {
+  not_queued: 'not_queued',
+  pending: 'pending',
+  ready: 'ready',
+  failed: 'failed',
+} as const;
+
+export type StaffSalesCollectionEmailDeliveryStatus = typeof StaffSalesCollectionEmailDeliveryStatus[keyof typeof StaffSalesCollectionEmailDeliveryStatus];
+
+
+export const StaffSalesCollectionEmailDeliveryStatus = {
+  not_queued: 'not_queued',
+  pending: 'pending',
+  sent: 'sent',
+  failed: 'failed',
+  skipped: 'skipped',
+  needs_setup: 'needs_setup',
+} as const;
+
+export type StaffSalesCollectionWhatsappDeliveryStatus = typeof StaffSalesCollectionWhatsappDeliveryStatus[keyof typeof StaffSalesCollectionWhatsappDeliveryStatus];
+
+
+export const StaffSalesCollectionWhatsappDeliveryStatus = {
+  not_queued: 'not_queued',
+  pending: 'pending',
+  sent: 'sent',
+  failed: 'failed',
+  skipped: 'skipped',
+  needs_setup: 'needs_setup',
+} as const;
+
+export interface StaffSalesCollection {
+  id: number;
+  memberName: string;
+  packageName: string;
+  amountInr: number;
+  paidAt: string;
+  /** @nullable */
+  invoiceNumber: string | null;
+  invoiceStatus: StaffSalesCollectionInvoiceStatus;
+  emailDeliveryStatus: StaffSalesCollectionEmailDeliveryStatus;
+  whatsappDeliveryStatus: StaffSalesCollectionWhatsappDeliveryStatus;
+}
+
+export type StaffPaymentCollectionKind = typeof StaffPaymentCollectionKind[keyof typeof StaffPaymentCollectionKind];
+
+
+export const StaffPaymentCollectionKind = {
+  booking: 'booking',
+  bill: 'bill',
+} as const;
+
+export type StaffPaymentCollectionFinanceStatus = typeof StaffPaymentCollectionFinanceStatus[keyof typeof StaffPaymentCollectionFinanceStatus];
+
+
+export const StaffPaymentCollectionFinanceStatus = {
+  pending: 'pending',
+  approved: 'approved',
+} as const;
+
+export interface StaffPaymentCollection {
+  kind: StaffPaymentCollectionKind;
+  id: number;
+  memberName: string;
+  mobile: string;
+  branchName: string;
+  packageName: string;
+  paymentModes: string[];
+  amountInr: number;
+  paidAt: string;
+  salesExecutive: string;
+  /** @nullable */
+  incentiveInr: number | null;
+  financeStatus: StaffPaymentCollectionFinanceStatus;
+  /** @nullable */
+  approvedBy: string | null;
+  /** @nullable */
+  approvedAt: string | null;
+}
+
+export interface StaffSalesDeskBillPayment {
+  mode: string;
+  amountInr: number;
+}
+
+export interface StaffSalesDeskBill {
+  id: number;
+  memberName: string;
+  item: string;
+  amountInr: number;
+  /** Bill recorded date; desk bills do not store a separate paid timestamp */
+  paidAt: string;
+  paymentModes: StaffSalesDeskBillPayment[];
+}
+
+export interface SalesInvoiceRetryResponse {
+  ok: boolean;
+}
+
+export interface StaffSalesEnquiry {
+  id: number;
+  memberName: string;
+  mobile: string;
+  status: string;
+  createdAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type StaffSalesFollowUpCallTag = typeof StaffSalesFollowUpCallTag[keyof typeof StaffSalesFollowUpCallTag] | null;
+
+
+export const StaffSalesFollowUpCallTag = {
+  cold: 'cold',
+  warm: 'warm',
+  hot: 'hot',
+} as const;
+
+export interface StaffSalesFollowUp {
+  id: number;
+  memberName: string;
+  mobile: string;
+  status: string;
+  followUpAt: string;
+  /** @nullable */
+  callTag: StaffSalesFollowUpCallTag;
+  createdAt: string;
+}
+
+export interface StaffSalesCallTaskAssignee {
+  /**
+     * Null represents calls without an assignee
+     * @nullable
+     */
+  assignedTo: string | null;
+  /** Scheduled calls still to make today */
+  due: number;
+  /** Scheduled calls whose time has passed without an attempt */
+  missed: number;
+}
+
+export type StaffSalesDashboardResponseBranchStaffItem = {
+  id: number;
+  name: string;
+  staffCategory: string;
+};
+
+export type StaffSalesDashboardResponseSummary = {
+  collectionsInr: number;
+  paidMemberships: number;
+  pendingPaymentsInr: number;
+  pendingPayments: number;
+  /** @nullable */
+  targetInr: number | null;
+  /**
+     * Overall monthly target for the staff member's branch (club)
+     * @nullable
+     */
+  clubTargetInr?: number | null;
+  /** @nullable */
+  renewalsDue: number | null;
+  enquiries: number;
+  followUpsDue: number;
+  /** Scheduled branch calls remaining today */
+  callTasksDue: number;
+  /** Scheduled branch calls whose time has passed without an attempt */
+  callTasksMissed: number;
+};
+
+export interface StaffSalesDashboardResponse {
+  branchName: string;
+  month: string;
+  viewingStaffId?: number;
+  viewingStaffName?: string;
+  branchStaff?: StaffSalesDashboardResponseBranchStaffItem[];
+  summary: StaffSalesDashboardResponseSummary;
+  recentCollections: StaffSalesCollection[];
+  recentDeskBills: StaffSalesDeskBill[];
+  /** Latest paid online memberships and desk bills by this Sales expert, with Finance approval status */
+  paymentCollections: StaffPaymentCollection[];
+  recentEnquiries: StaffSalesEnquiry[];
+  followUps: StaffSalesFollowUp[];
+  callTaskAssignees: StaffSalesCallTaskAssignee[];
+}
+
+export type StaffTrainerDashboardResponseSummary = {
+  ptMembers: number;
+  ptSessionsToday: number;
+  ptSessionsMonth: number;
+};
+
+export interface StaffTrainerDashboardResponse {
+  branchName: string;
+  today: string;
+  summary: StaffTrainerDashboardResponseSummary;
 }
 
 export type PackageBookingCreatedStatus = typeof PackageBookingCreatedStatus[keyof typeof PackageBookingCreatedStatus];
@@ -2362,9 +5064,62 @@ export interface PackageBookingCreated {
   amountInr: number;
   /** Wallet points actually applied (₹) */
   redeemedInr?: number;
+  /** Separate Iconic Rewards points reserved for this membership */
+  iconicRewardsPointsRedeemed?: number;
+  /** Discount from Iconic Rewards points (₹) */
+  iconicRewardsDiscountInr?: number;
   paymentUrl: string;
   /** Access token for guest status polling (only returned to the purchase creator) */
   token?: string;
+}
+
+export interface ElectronicCityMembershipPlan {
+  id: string;
+  name: string;
+  serviceName: string;
+  description: string;
+  durationDays: number;
+  amountInr: number;
+  originalPriceInr: number;
+  badge: string;
+  popular: boolean;
+}
+
+export interface ElectronicCityMembershipPlansResponse {
+  gymId: number;
+  gymName: string;
+  city: string;
+  area: string;
+  address: string;
+  plans: ElectronicCityMembershipPlan[];
+}
+
+export type ElectronicCityMembershipBookingRequestGender = typeof ElectronicCityMembershipBookingRequestGender[keyof typeof ElectronicCityMembershipBookingRequestGender];
+
+
+export const ElectronicCityMembershipBookingRequestGender = {
+  male: 'male',
+  female: 'female',
+  other: 'other',
+} as const;
+
+export interface ElectronicCityMembershipBookingRequest {
+  planId: string;
+  /** @minLength 2 */
+  name: string;
+  /** @minLength 10 */
+  mobile: string;
+  email: string;
+  gender: ElectronicCityMembershipBookingRequestGender;
+  /** ISO date (YYYY-MM-DD) */
+  startDate: string;
+  /** Optional coupon code, validated server-side */
+  couponCode?: string;
+  /**
+     * Separate Iconic Rewards points to apply — signed-in members only; capped at 20% of the post-coupon invoice
+     * @minimum 0
+     */
+  iconicRewardPoints?: number;
 }
 
 export type PackageBookingStatus = typeof PackageBookingStatus[keyof typeof PackageBookingStatus];
@@ -2374,6 +5129,7 @@ export const PackageBookingStatus = {
   pending: 'pending',
   paid: 'paid',
   failed: 'failed',
+  refunded: 'refunded',
 } as const;
 
 export interface PackageBooking {
@@ -2385,6 +5141,370 @@ export interface PackageBooking {
   gymName: string;
   startDate: string;
   createdAt: string;
+}
+
+export type OnlineInvoiceDeliveryInputChannel = typeof OnlineInvoiceDeliveryInputChannel[keyof typeof OnlineInvoiceDeliveryInputChannel];
+
+
+export const OnlineInvoiceDeliveryInputChannel = {
+  email: 'email',
+  whatsapp: 'whatsapp',
+} as const;
+
+export interface OnlineInvoiceDeliveryInput {
+  channel: OnlineInvoiceDeliveryInputChannel;
+}
+
+export type OnlineInvoiceDeliveryOutcomeStatus = typeof OnlineInvoiceDeliveryOutcomeStatus[keyof typeof OnlineInvoiceDeliveryOutcomeStatus];
+
+
+export const OnlineInvoiceDeliveryOutcomeStatus = {
+  sent: 'sent',
+  failed: 'failed',
+  needs_setup: 'needs_setup',
+  skipped: 'skipped',
+} as const;
+
+export interface OnlineInvoiceDeliveryOutcome {
+  status: OnlineInvoiceDeliveryOutcomeStatus;
+  error?: string;
+}
+
+export interface IconicRewardsReferralApplyInput {
+  /**
+     * @minLength 4
+     * @maxLength 24
+     */
+  code: string;
+}
+
+export interface IconicRewardsGiftClaimInput {
+  /** @minimum 1 */
+  gymId: number;
+}
+
+export type IconicRewardsTierKey = typeof IconicRewardsTierKey[keyof typeof IconicRewardsTierKey];
+
+
+export const IconicRewardsTierKey = {
+  member: 'member',
+  silver: 'silver',
+  gold: 'gold',
+  platinum: 'platinum',
+  iconic: 'iconic',
+} as const;
+
+export interface IconicRewardsTier {
+  key: IconicRewardsTierKey;
+  label: string;
+  color: string;
+  referralsRequired: number;
+}
+
+export type IconicRewardsReferralHistoryStatus = typeof IconicRewardsReferralHistoryStatus[keyof typeof IconicRewardsReferralHistoryStatus];
+
+
+export const IconicRewardsReferralHistoryStatus = {
+  registered: 'registered',
+  pending_validation: 'pending_validation',
+  qualified: 'qualified',
+  reversed: 'reversed',
+} as const;
+
+export type IconicRewardsReferralHistoryReviewStatus = typeof IconicRewardsReferralHistoryReviewStatus[keyof typeof IconicRewardsReferralHistoryReviewStatus];
+
+
+export const IconicRewardsReferralHistoryReviewStatus = {
+  pending: 'pending',
+  verified: 'verified',
+  flagged: 'flagged',
+  cleared: 'cleared',
+} as const;
+
+export interface IconicRewardsReferralHistory {
+  id: number;
+  referralCode: string;
+  referredName: string;
+  status: IconicRewardsReferralHistoryStatus;
+  reviewStatus: IconicRewardsReferralHistoryReviewStatus;
+  /** @nullable */
+  purchaseId?: number | null;
+  paymentStatus: string;
+  branchName: string;
+  amountInr: number;
+  registeredAt: string;
+  /** @nullable */
+  paidAt?: string | null;
+  /** @nullable */
+  eligibleAt?: string | null;
+}
+
+export interface IconicRewardsExpiringCredit {
+  points: number;
+  expiresAt: string;
+}
+
+export interface IconicRewardsGift {
+  id: number;
+  milestoneCount: number;
+  name: string;
+  description: string;
+  inventory: number;
+  costInr: number;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export type IconicRewardsGiftClaimStatus = typeof IconicRewardsGiftClaimStatus[keyof typeof IconicRewardsGiftClaimStatus];
+
+
+export const IconicRewardsGiftClaimStatus = {
+  locked: 'locked',
+  unlocked: 'unlocked',
+  requested: 'requested',
+  ready: 'ready',
+  collected: 'collected',
+  cancelled: 'cancelled',
+  needs_review: 'needs_review',
+} as const;
+
+export interface IconicRewardsGiftClaim {
+  /** @nullable */
+  claimId: number | null;
+  milestoneCount: number;
+  name: string;
+  description: string;
+  inventory: number;
+  costInr: number;
+  status: IconicRewardsGiftClaimStatus;
+  gymId: number;
+  /** @nullable */
+  claimedAt: string | null;
+  /** @nullable */
+  readyAt: string | null;
+  /** @nullable */
+  collectedAt: string | null;
+  note: string;
+}
+
+export interface IconicRewardsMemberTransaction {
+  id: number;
+  kind: string;
+  pointsDelta: number;
+  note: string;
+  createdAt: string;
+}
+
+export interface IconicRewardsMemberSummary {
+  referralCode: string;
+  shareLink: string;
+  pointsAvailable: number;
+  pointsPending: number;
+  pointsEarned: number;
+  pointsRedeemed: number;
+  pointsExpired: number;
+  pointsReserved: number;
+  pointsDebt: number;
+  qualifiedReferrals: number;
+  totalReferrals: number;
+  tier: IconicRewardsTier;
+  /** @nullable */
+  nextMilestoneCount: number | null;
+  /** @nullable */
+  nextMilestoneTotalPoints: number | null;
+  /** @nullable */
+  appliedReferralCode: string | null;
+  referrals: IconicRewardsReferralHistory[];
+  expiring: IconicRewardsExpiringCredit[];
+  gifts: IconicRewardsGiftClaim[];
+  transactions: IconicRewardsMemberTransaction[];
+}
+
+export interface IconicRewardsAdminReferral {
+  id: number;
+  referrerUserId: number;
+  referredUserId: number;
+  referrerName: string;
+  referredName: string;
+  referralCode: string;
+  status: string;
+  reviewStatus: string;
+  suspiciousReason: string;
+  sourceType: string;
+  purchaseId: number;
+  gymId: number;
+  branchName: string;
+  amountInr: number;
+  paymentStatus: string;
+  registeredAt: string;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  eligibleAt: string | null;
+  reviewNote: string;
+}
+
+export type IconicRewardsReferralReviewInputAction = typeof IconicRewardsReferralReviewInputAction[keyof typeof IconicRewardsReferralReviewInputAction];
+
+
+export const IconicRewardsReferralReviewInputAction = {
+  verify: 'verify',
+  flag: 'flag',
+  clear: 'clear',
+} as const;
+
+export interface IconicRewardsReferralReviewInput {
+  action: IconicRewardsReferralReviewInputAction;
+  /**
+     * @minLength 8
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface IconicRewardsReferralReverseInput {
+  /**
+     * @minLength 8
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface IconicRewardsGiftUpdateInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 500 */
+  description: string;
+  /** @minimum 0 */
+  inventory: number;
+  /** @minimum 0 */
+  costInr: number;
+  isActive: boolean;
+}
+
+export interface IconicRewardsAdminGiftClaim {
+  id: number;
+  userId: number;
+  memberName: string;
+  giftId: number;
+  giftName: string;
+  milestoneCount: number;
+  gymId: number;
+  branchName: string;
+  status: string;
+  costInr: number;
+  /** @nullable */
+  claimedAt: string | null;
+  /** @nullable */
+  readyAt: string | null;
+  /** @nullable */
+  collectedAt: string | null;
+  note: string;
+}
+
+export type IconicRewardsGiftClaimUpdateInputAction = typeof IconicRewardsGiftClaimUpdateInputAction[keyof typeof IconicRewardsGiftClaimUpdateInputAction];
+
+
+export const IconicRewardsGiftClaimUpdateInputAction = {
+  ready: 'ready',
+  collected: 'collected',
+  cancel: 'cancel',
+} as const;
+
+export interface IconicRewardsGiftClaimUpdateInput {
+  action: IconicRewardsGiftClaimUpdateInputAction;
+  /** @maxLength 500 */
+  note: string;
+}
+
+export interface IconicRewardsAdjustmentInput {
+  /** @minimum 1 */
+  userId: number;
+  /**
+     * @minimum -100000
+     * @maximum 100000
+     */
+  pointsDelta: number;
+  /**
+     * @minLength 8
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface IconicRewardsAdjustmentDecisionInput {
+  approve: boolean;
+}
+
+export type IconicRewardsAdjustmentStatus = typeof IconicRewardsAdjustmentStatus[keyof typeof IconicRewardsAdjustmentStatus];
+
+
+export const IconicRewardsAdjustmentStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface IconicRewardsAdjustment {
+  id: number;
+  userId: number;
+  memberName: string;
+  pointsDelta: number;
+  reason: string;
+  status: IconicRewardsAdjustmentStatus;
+  requestedByAdminId: number;
+  /** @nullable */
+  approvedByAdminId: number | null;
+  createdAt: string;
+  /** @nullable */
+  resolvedAt: string | null;
+}
+
+export interface IconicRewardsBranchMetrics {
+  gymId: number;
+  branchName: string;
+  referrals: number;
+  successful: number;
+  collectionsInr: number;
+  conversionRate: number;
+}
+
+export interface IconicRewardsLeaderboardEntry {
+  userId: number;
+  name: string;
+  qualifiedReferrals: number;
+  tier: string;
+}
+
+export type IconicRewardsAdminOverviewTotals = {
+  totalReferrals: number;
+  successfulReferrals: number;
+  conversionRate: number;
+  collectionsInr: number;
+  pointsIssued: number;
+  pointsOutstanding: number;
+  pointsRedeemed: number;
+  pointsExpired: number;
+  giftCostsInr: number;
+  netAcquisitionCostInr: number;
+  acquisitionCostPerReferralInr: number;
+};
+
+export type IconicRewardsAdminOverviewTiers = {
+  silver: number;
+  gold: number;
+  platinum: number;
+  iconic: number;
+};
+
+export interface IconicRewardsAdminOverview {
+  totals: IconicRewardsAdminOverviewTotals;
+  tiers: IconicRewardsAdminOverviewTiers;
+  branches: IconicRewardsBranchMetrics[];
+  leaderboard: IconicRewardsLeaderboardEntry[];
 }
 
 export type MembershipPaymentStatus = typeof MembershipPaymentStatus[keyof typeof MembershipPaymentStatus];
@@ -2854,6 +5974,802 @@ export interface CheckinInput {
   method?: CheckinInputMethod;
 }
 
+export interface YoactivDirectoryBranch {
+  branchId: number;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  branchName: string | null;
+  /** @nullable */
+  gymLabel: string | null;
+  /** @nullable */
+  ptBranchId: number | null;
+}
+
+export interface YoactivDirectoryMember {
+  memberId: number;
+  name: string;
+  mobile: string;
+  email: string;
+  status: string;
+  /** @nullable */
+  photoUrl: string | null;
+}
+
+export interface StaffLocalMember {
+  gymId: number;
+  name: string;
+  mobile: string;
+  email: string;
+  /** @nullable */
+  photoUrl: string | null;
+  /** @nullable */
+  lastActivityAt: string | null;
+}
+
+export interface YoactivDirectoryTrainer {
+  id: string;
+  name: string;
+  mobile: string;
+  /** @nullable */
+  photoUrl: string | null;
+  sourceBranchId?: number;
+}
+
+export type YoactivDirectoryMembershipStatus = typeof YoactivDirectoryMembershipStatus[keyof typeof YoactivDirectoryMembershipStatus];
+
+
+export const YoactivDirectoryMembershipStatus = {
+  active: 'active',
+  paused: 'paused',
+  expired: 'expired',
+} as const;
+
+export interface YoactivDirectoryMembership {
+  branchId: number;
+  branchName: string;
+  planName: string;
+  serviceName: string;
+  status: YoactivDirectoryMembershipStatus;
+  /** @nullable */
+  startDate: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+  /** @nullable */
+  sessionsTotal: number | null;
+  /** @nullable */
+  sessionsUsed: number | null;
+  billId: string;
+  /** @nullable */
+  invoiceDate: string | null;
+  /** @nullable */
+  amountInr: number | null;
+  /** @nullable */
+  discountInr: number | null;
+}
+
+export interface YoactivMemberDetail {
+  /** @nullable */
+  memberId: number | null;
+  name: string;
+  memberships: YoactivDirectoryMembership[];
+}
+
+export type YoactivTrainerDirectorySyncResultDetailsItem = {
+  gymId: number;
+  branchId: number;
+  sourceBranchId: number;
+  trainersSaved: number;
+  error?: string;
+};
+
+export interface YoactivTrainerDirectorySyncResult {
+  branchCount: number;
+  branchesSucceeded: number;
+  branchesFailed: number;
+  trainersSaved: number;
+  details: YoactivTrainerDirectorySyncResultDetailsItem[];
+}
+
+export interface ClientServiceCard {
+  packageId: number;
+  packageName: string;
+  serviceName: string;
+  amountInr: number;
+  duration: string;
+  startDate: string;
+}
+
+export interface ClientProfileSummary {
+  /** @nullable */
+  countryCode: string | null;
+  /** @nullable */
+  gender: string | null;
+  /** @nullable */
+  age: number | null;
+  /** @nullable */
+  dateOfBirth: string | null;
+  /** @nullable */
+  attendanceId: string | null;
+  /** @nullable */
+  rfIdCard: string | null;
+  /** @nullable */
+  clubId: string | null;
+  /** @nullable */
+  fitnessGoal: string | null;
+  /** @nullable */
+  smsConsent: boolean | null;
+  /** @nullable */
+  emailConsent: boolean | null;
+  /** @nullable */
+  whatsappConsent: boolean | null;
+  /** @nullable */
+  pushConsent: boolean | null;
+  serviceCard: ClientServiceCard | null;
+}
+
+export type ClientDirectoryRowSource = typeof ClientDirectoryRowSource[keyof typeof ClientDirectoryRowSource];
+
+
+export const ClientDirectoryRowSource = {
+  directory: 'directory',
+  sales_profile: 'sales_profile',
+} as const;
+
+export interface ClientDirectoryRow {
+  clientKey: string;
+  branchId: number;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  memberId: number | null;
+  name: string;
+  mobile: string;
+  email: string;
+  status: string;
+  /** @nullable */
+  photoUrl: string | null;
+  source: ClientDirectoryRowSource;
+  memberships: YoactivDirectoryMembership[];
+  profile: ClientProfileSummary | null;
+  archived: boolean;
+  deleted: boolean;
+  groupIds: number[];
+}
+
+export interface ClientDirectoryState {
+  clientKey: string;
+  archived: boolean;
+  deleted: boolean;
+}
+
+export interface ClientStateInput {
+  archived: boolean;
+  deleted: boolean;
+}
+
+export type ClientGroupKind = typeof ClientGroupKind[keyof typeof ClientGroupKind];
+
+
+export const ClientGroupKind = {
+  custom: 'custom',
+  mailer: 'mailer',
+} as const;
+
+export interface ClientGroup {
+  id: number;
+  branchId: number;
+  name: string;
+  kind: ClientGroupKind;
+  memberCount: number;
+  createdAt: string;
+}
+
+export type ClientGroupInputKind = typeof ClientGroupInputKind[keyof typeof ClientGroupInputKind];
+
+
+export const ClientGroupInputKind = {
+  custom: 'custom',
+  mailer: 'mailer',
+} as const;
+
+export interface ClientGroupInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  kind: ClientGroupInputKind;
+}
+
+export interface ClientGroupMembersInput {
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  clientKeys: string[];
+}
+
+export type ClientCallLogOutcome = typeof ClientCallLogOutcome[keyof typeof ClientCallLogOutcome];
+
+
+export const ClientCallLogOutcome = {
+  connected: 'connected',
+  no_answer: 'no_answer',
+  callback: 'callback',
+  voicemail: 'voicemail',
+  other: 'other',
+} as const;
+
+export interface ClientCallLog {
+  id: number;
+  clientKey: string;
+  outcome: ClientCallLogOutcome;
+  note: string;
+  createdAt: string;
+  staffName: string;
+}
+
+export type ClientCallLogInputOutcome = typeof ClientCallLogInputOutcome[keyof typeof ClientCallLogInputOutcome];
+
+
+export const ClientCallLogInputOutcome = {
+  connected: 'connected',
+  no_answer: 'no_answer',
+  callback: 'callback',
+  voicemail: 'voicemail',
+  other: 'other',
+} as const;
+
+export interface ClientCallLogInput {
+  outcome: ClientCallLogInputOutcome;
+  /** @maxLength 2000 */
+  note: string;
+}
+
+export type ClientRenewalBucket = typeof ClientRenewalBucket[keyof typeof ClientRenewalBucket];
+
+
+export const ClientRenewalBucket = {
+  all: 'all',
+  active: 'active',
+  expiring_today: 'expiring_today',
+  expiring_1_7: 'expiring_1_7',
+  expiring_8_15: 'expiring_8_15',
+  expiring_16_30: 'expiring_16_30',
+  expired: 'expired',
+  renewed: 'renewed',
+  missing_expiry: 'missing_expiry',
+  overdue_followup: 'overdue_followup',
+} as const;
+
+export type ClientRenewalStatus = typeof ClientRenewalStatus[keyof typeof ClientRenewalStatus];
+
+
+export const ClientRenewalStatus = {
+  active: 'active',
+  expiring_today: 'expiring_today',
+  expiring_1_7: 'expiring_1_7',
+  expiring_8_15: 'expiring_8_15',
+  expiring_16_30: 'expiring_16_30',
+  expired: 'expired',
+  renewed: 'renewed',
+  missing_expiry: 'missing_expiry',
+} as const;
+
+export interface ClientRenewalMembership {
+  sourceBillId: string;
+  planName: string;
+  serviceName: string;
+  status: string;
+  /** @nullable */
+  startDate: string | null;
+  /** @nullable */
+  expiryDate: string | null;
+  /** @nullable */
+  amountInr: number | null;
+  /** @nullable */
+  discountInr: number | null;
+  /** @nullable */
+  invoiceDate: string | null;
+  /** @nullable */
+  sessionsTotal: number | null;
+  /** @nullable */
+  sessionsUsed: number | null;
+}
+
+/**
+ * @nullable
+ */
+export type ClientRenewalRowLastFollowupOutcome = typeof ClientRenewalRowLastFollowupOutcome[keyof typeof ClientRenewalRowLastFollowupOutcome] | null;
+
+
+export const ClientRenewalRowLastFollowupOutcome = {
+  called_interested: 'called_interested',
+  called_not_interested: 'called_not_interested',
+  will_renew_later: 'will_renew_later',
+  payment_pending: 'payment_pending',
+  follow_up_required: 'follow_up_required',
+  no_response: 'no_response',
+  renewed: 'renewed',
+  not_renewing: 'not_renewing',
+} as const;
+
+export type ClientRenewalRowPaymentStatus = typeof ClientRenewalRowPaymentStatus[keyof typeof ClientRenewalRowPaymentStatus];
+
+
+export const ClientRenewalRowPaymentStatus = {
+  none: 'none',
+  creating: 'creating',
+  pending: 'pending',
+  paid: 'paid',
+  failed: 'failed',
+} as const;
+
+export interface ClientRenewalRow {
+  clientKey: string;
+  gymId: number;
+  gymName: string;
+  /** @nullable */
+  yoactivBranchId: number | null;
+  /** @nullable */
+  memberId: number | null;
+  name: string;
+  mobile: string;
+  email: string;
+  membership: ClientRenewalMembership;
+  membershipCount: number;
+  /** @nullable */
+  daysRemaining: number | null;
+  renewalStatus: ClientRenewalStatus;
+  /** @nullable */
+  previousMembershipAmount: number | null;
+  /** @nullable */
+  assignedEmployee: string | null;
+  /** @nullable */
+  lastFollowupAt: string | null;
+  /** @nullable */
+  nextFollowupAt: string | null;
+  /** @nullable */
+  lastFollowupOutcome: ClientRenewalRowLastFollowupOutcome;
+  paymentStatus: ClientRenewalRowPaymentStatus;
+  /** @nullable */
+  paymentMode: string | null;
+  /** @nullable */
+  paymentReference: string | null;
+  /** @nullable */
+  paymentUrl: string | null;
+  overdueFollowup: boolean;
+}
+
+export interface ClientRenewalBranchOption {
+  gymId: number;
+  gymName: string;
+  area: string;
+  /** @nullable */
+  yoactivBranchId: number | null;
+  membershipDataAvailable: boolean;
+  clientCount: number;
+}
+
+export interface ClientRenewalEmployeePerformance {
+  employeeName: string;
+  renewals: number;
+  revenueInr: number;
+}
+
+export interface ClientRenewalBranchPerformance {
+  gymId: number;
+  gymName: string;
+  totalDue: number;
+  successfulRenewals: number;
+  conversionPercent: number;
+  pendingRenewals: number;
+  expiredClients: number;
+  revenueInr: number;
+  employeePerformance: ClientRenewalEmployeePerformance[];
+}
+
+export interface ClientRenewalUnmappedSourceBranch {
+  branchId: number;
+  clientRows: number;
+  membershipTerms: number;
+}
+
+export interface ClientRenewalSummary {
+  totalClients: number;
+  activeMemberships: number;
+  dueToday: number;
+  dueTomorrow: number;
+  due7Days: number;
+  due15Days: number;
+  due30Days: number;
+  expiredMemberships: number;
+  recentlyExpired: number;
+  renewedClients: number;
+  pendingRenewalAmountInr: number;
+  totalRenewalRevenueInr: number;
+  overdueFollowups: number;
+  missingExpiryDates: number;
+}
+
+export interface ClientRenewalsResponse {
+  rows: ClientRenewalRow[];
+  total: number;
+  /** Sum of membership amounts across every row matching the filter (all pages). */
+  totalAmountInr: number;
+  /** Matching rows whose membership amount is not recorded. */
+  rowsWithoutAmount: number;
+  page: number;
+  pageSize: number;
+  summary: ClientRenewalSummary;
+  branches: ClientRenewalBranchOption[];
+  branchPerformance: ClientRenewalBranchPerformance[];
+  unmappedSourceBranches: ClientRenewalUnmappedSourceBranch[];
+}
+
+export type ClientRenewalFollowupOutcome = typeof ClientRenewalFollowupOutcome[keyof typeof ClientRenewalFollowupOutcome];
+
+
+export const ClientRenewalFollowupOutcome = {
+  called_interested: 'called_interested',
+  called_not_interested: 'called_not_interested',
+  will_renew_later: 'will_renew_later',
+  payment_pending: 'payment_pending',
+  follow_up_required: 'follow_up_required',
+  no_response: 'no_response',
+  renewed: 'renewed',
+  not_renewing: 'not_renewing',
+} as const;
+
+export interface ClientRenewalFollowup {
+  id: number;
+  gymId: number;
+  clientKey: string;
+  /** @nullable */
+  memberId: number | null;
+  sourceBillId: string;
+  outcome: ClientRenewalFollowupOutcome;
+  note: string;
+  /** @nullable */
+  nextFollowupAt: string | null;
+  createdAt: string;
+  employeeName: string;
+}
+
+export type ClientRenewalFollowupInputOutcome = typeof ClientRenewalFollowupInputOutcome[keyof typeof ClientRenewalFollowupInputOutcome];
+
+
+export const ClientRenewalFollowupInputOutcome = {
+  called_interested: 'called_interested',
+  called_not_interested: 'called_not_interested',
+  will_renew_later: 'will_renew_later',
+  payment_pending: 'payment_pending',
+  follow_up_required: 'follow_up_required',
+  no_response: 'no_response',
+  renewed: 'renewed',
+  not_renewing: 'not_renewing',
+} as const;
+
+export interface ClientRenewalFollowupInput {
+  outcome: ClientRenewalFollowupInputOutcome;
+  /** @maxLength 2000 */
+  note: string;
+  /** @nullable */
+  nextFollowupAt?: string | null;
+}
+
+export interface ClientRenewalCheckoutInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  packageId: string;
+  /** @maxLength 80 */
+  couponCode?: string;
+  /** @maxLength 1000 */
+  remarks?: string;
+}
+
+export type ClientRenewalCheckoutStatus = typeof ClientRenewalCheckoutStatus[keyof typeof ClientRenewalCheckoutStatus];
+
+
+export const ClientRenewalCheckoutStatus = {
+  pending: 'pending',
+} as const;
+
+export type ClientRenewalCheckoutPaymentMode = typeof ClientRenewalCheckoutPaymentMode[keyof typeof ClientRenewalCheckoutPaymentMode];
+
+
+export const ClientRenewalCheckoutPaymentMode = {
+  yoactiv_hosted: 'yoactiv_hosted',
+  airpay_hosted: 'airpay_hosted',
+} as const;
+
+export interface ClientRenewalCheckout {
+  renewalId: number;
+  packageBookingId: number;
+  status: ClientRenewalCheckoutStatus;
+  planName: string;
+  durationDays: number;
+  startDate: string;
+  expiryDate: string;
+  listedPriceInr: number;
+  discountInr: number;
+  amountInr: number;
+  paymentMode: ClientRenewalCheckoutPaymentMode;
+  paymentReference: string;
+  paymentUrl: string;
+}
+
+export interface ClientRenewalPlan {
+  packageId: string;
+  name: string;
+  serviceName: string;
+  listedPriceInr: number;
+  durationDays: number;
+}
+
+export type MemberDirectoryWorkbookMembership = YoactivDirectoryMembership & {
+  memberId: number;
+};
+
+export type YoactivWorkbookMember = YoactivDirectoryMember & {
+  /** @minimum 1 */
+  branchId: number;
+};
+
+export interface MemberDirectoryWorkbook {
+  members: YoactivWorkbookMember[];
+  memberships: MemberDirectoryWorkbookMembership[];
+}
+
+export interface MemberDirectoryBranchInput {
+  /** @minimum 1 */
+  branchId: number;
+}
+
+export interface MemberDirectoryImportMember {
+  /** @minimum 1 */
+  branchId: number;
+  /** @minimum 1 */
+  memberId: number;
+  /** @maxLength 160 */
+  name?: string;
+  /** @maxLength 40 */
+  mobile?: string;
+  /** @maxLength 254 */
+  email?: string;
+  /** @maxLength 80 */
+  status?: string;
+  /** @maxLength 2000 */
+  photoUrl?: string;
+}
+
+export type MemberDirectoryImportMembershipStatus = typeof MemberDirectoryImportMembershipStatus[keyof typeof MemberDirectoryImportMembershipStatus];
+
+
+export const MemberDirectoryImportMembershipStatus = {
+  active: 'active',
+  paused: 'paused',
+  expired: 'expired',
+} as const;
+
+export interface MemberDirectoryImportMembership {
+  /** @minimum 1 */
+  branchId: number;
+  /** @minimum 1 */
+  memberId: number;
+  /** @maxLength 160 */
+  branchName?: string;
+  /** @maxLength 160 */
+  serviceName?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  planName: string;
+  status?: MemberDirectoryImportMembershipStatus;
+  /** @nullable */
+  startDate?: string | null;
+  /** @nullable */
+  expiryDate?: string | null;
+  /** @nullable */
+  sessionsTotal?: number | null;
+  /** @nullable */
+  sessionsUsed?: number | null;
+  /** @maxLength 120 */
+  billId?: string;
+  /** @nullable */
+  invoiceDate?: string | null;
+  /** @nullable */
+  amountInr?: number | null;
+  /** @nullable */
+  discountInr?: number | null;
+}
+
+export interface MemberDirectoryImportInput {
+  /** @minimum 1 */
+  branchId: number;
+  /** @maxItems 20000 */
+  members: MemberDirectoryImportMember[];
+  /** @maxItems 100000 */
+  memberships: MemberDirectoryImportMembership[];
+}
+
+export interface MemberDirectoryRefreshResult {
+  memberCount: number;
+  detailsRefreshed: number;
+  detailsFailed: number;
+}
+
+export interface MemberDirectoryImportResult {
+  ok: boolean;
+  importedMembers: number;
+  importedMemberships: number;
+}
+
+/**
+ * @nullable
+ */
+export type AdminStaffSalesSettingsRowDiscountType = typeof AdminStaffSalesSettingsRowDiscountType[keyof typeof AdminStaffSalesSettingsRowDiscountType] | null;
+
+
+export const AdminStaffSalesSettingsRowDiscountType = {
+  percent: 'percent',
+  amount: 'amount',
+} as const;
+
+export interface AdminStaffSalesSettingsRow {
+  id: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  username: string | null;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  gymName: string | null;
+  /** @nullable */
+  staffCategory: string | null;
+  isActive: boolean;
+  /** @nullable */
+  archivedAt: string | null;
+  /** @nullable */
+  employeeCode: string | null;
+  suggestedEmployeeCode: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  incentiveRatePct: number | null;
+  /** @nullable */
+  discountType?: AdminStaffSalesSettingsRowDiscountType;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  discountValue?: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  targetInr: number | null;
+  paidSalesInr: number;
+  /** @nullable */
+  estimatedIncentiveInr: number | null;
+}
+
+export interface AdminStaffSalesSettingsResponse {
+  /** @pattern ^[0-9]{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  staff: AdminStaffSalesSettingsRow[];
+}
+
+/**
+ * @nullable
+ */
+export type StaffSalesSettingsUpdateDiscountType = typeof StaffSalesSettingsUpdateDiscountType[keyof typeof StaffSalesSettingsUpdateDiscountType] | null;
+
+
+export const StaffSalesSettingsUpdateDiscountType = {
+  percent: 'percent',
+  amount: 'amount',
+} as const;
+
+export interface StaffSalesSettingsUpdate {
+  /**
+     * @minLength 3
+     * @maxLength 24
+     */
+  employeeCode: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  incentiveRatePct?: number | null;
+  /** @nullable */
+  discountType?: StaffSalesSettingsUpdateDiscountType;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  discountValue?: number | null;
+  /** @pattern ^[0-9]{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  targetInr: number | null;
+}
+
+export interface StaffLeaveRequestInput {
+  leaveDate: string;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export type StaffLeaveReviewInputStatus = typeof StaffLeaveReviewInputStatus[keyof typeof StaffLeaveReviewInputStatus];
+
+
+export const StaffLeaveReviewInputStatus = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface StaffLeaveReviewInput {
+  status: StaffLeaveReviewInputStatus;
+  /** @maxLength 1000 */
+  reviewerNote?: string;
+}
+
+export type StaffLeaveRequestStatus = typeof StaffLeaveRequestStatus[keyof typeof StaffLeaveRequestStatus];
+
+
+export const StaffLeaveRequestStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface StaffLeaveRequest {
+  id: number;
+  staffId: number;
+  staffName: string;
+  /** @nullable */
+  staffCategory: string | null;
+  /** @nullable */
+  gymId: number | null;
+  /** @nullable */
+  gymName: string | null;
+  leaveDate: string;
+  reason: string;
+  status: StaffLeaveRequestStatus;
+  /** @nullable */
+  reviewerNote: string | null;
+  /** @nullable */
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface StaffLeaveRequestResponse {
+  request: StaffLeaveRequest;
+}
+
+export interface StaffLeaveRequestsResponse {
+  requests: StaffLeaveRequest[];
+}
+
+export interface CentralPanelLeaveRequestsResponse {
+  requests: StaffLeaveRequest[];
+}
+
 /**
  * Invalid input, attempted seed relabelling or 500-review limit reached
  */
@@ -2868,6 +6784,369 @@ export type ReviewUnauthorizedResponse = ReviewError;
  * Review not found
  */
 export type ReviewNotFoundResponse = ReviewError;
+
+export type ListClientsParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+includeDeleted?: boolean;
+};
+
+export type ListClientRenewalsParams = {
+/**
+ * @minimum 1
+ */
+gymId?: number;
+/**
+ * @maxLength 120
+ */
+search?: string;
+status?: ClientRenewalBucket;
+view?: ListClientRenewalsView;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+pageSize?: number;
+};
+
+export type ListClientRenewalsView = typeof ListClientRenewalsView[keyof typeof ListClientRenewalsView];
+
+
+export const ListClientRenewalsView = {
+  current: 'current',
+  history: 'history',
+} as const;
+
+export type ExportClientRenewalsParams = {
+/**
+ * @minimum 1
+ */
+gymId?: number;
+/**
+ * @maxLength 120
+ */
+search?: string;
+status?: ClientRenewalBucket;
+view?: ExportClientRenewalsView;
+};
+
+export type ExportClientRenewalsView = typeof ExportClientRenewalsView[keyof typeof ExportClientRenewalsView];
+
+
+export const ExportClientRenewalsView = {
+  current: 'current',
+  history: 'history',
+} as const;
+
+export type ListClientRenewalFollowupsParams = {
+/**
+ * @maxLength 120
+ */
+sourceBillId?: string;
+};
+
+export type CreateClientRenewalFollowupParams = {
+/**
+ * @maxLength 120
+ */
+sourceBillId?: string;
+};
+
+export type CreateClientRenewalCheckoutParams = {
+/**
+ * @maxLength 120
+ */
+sourceBillId: string;
+};
+
+export type UpdateClientStateParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type ListClientGroupsParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type CreateClientGroupParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type AddClientsToGroupParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type ListClientCallLogsParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type CreateClientCallLogParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type ListAdminYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+};
+
+export type ListPartnerYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+};
+
+export type ListStaffYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type GetAdminYoactivMemberDetailParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+/**
+ * @minimum 1
+ */
+memberId?: number;
+mobile?: string;
+};
+
+export type GetPartnerYoactivMemberDetailParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+/**
+ * @minimum 1
+ */
+memberId?: number;
+mobile?: string;
+};
+
+export type GetStaffYoactivMemberDetailParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+/**
+ * @minimum 1
+ */
+memberId?: number;
+mobile?: string;
+};
+
+export type ListStaffYoactivTrainersParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type SetStaffYoactivTrainerPhotoBody = {
+  /** @minimum 1 */
+  branchId: number;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  imageUrl: string;
+};
+
+export type RemoveStaffYoactivTrainerPhotoParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+};
+
+export type ExportAdminYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+};
+
+export type ExportPartnerYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId: number;
+};
+
+export type ExportStaffYoactivMembersParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+};
+
+export type SearchBiometricMembersParams = {
+/**
+ * @minLength 2
+ * @maxLength 100
+ */
+search: string;
+};
+
+export type SearchBiometricStaffParams = {
+/**
+ * @minimum 1
+ */
+deviceId: number;
+/**
+ * @minLength 2
+ * @maxLength 100
+ */
+search: string;
+};
+
+export type ListBiometricStaffEventsParams = {
+/**
+ * @minimum 1
+ */
+deviceId: number;
+/**
+ * When true, return only unmapped punches; otherwise return mapped staff punches.
+ */
+unmappedOnly?: boolean;
+from?: string;
+to?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListBiometricDevicesParams = {
+/**
+ * When true, return only devices with no import cutoff and no recorded all-history approval. A missing record does not establish whether an older device was approved before approval logging began.
+ */
+unknownApprovalHistory?: boolean;
+/**
+ * When provided, return only devices assigned to this branch.
+ * @minimum 1
+ */
+branchId?: number;
+/**
+ * Case-insensitive substring search across registered device names and serial numbers.
+ * @maxLength 100
+ */
+search?: string;
+};
+
+export type ListBiometricCutoffHistoryParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+/**
+ * Comma-separated registered device IDs
+ */
+deviceIds?: string;
+/**
+ * First change date in Asia/Kolkata
+ */
+from?: string;
+/**
+ * Last change date in Asia/Kolkata
+ */
+to?: string;
+};
+
+export type ListBiometricAllHistoryApprovalsParams = {
+/**
+ * @minimum 1
+ */
+branchId?: number;
+/**
+ * Comma-separated registered device IDs
+ */
+deviceIds?: string;
+/**
+ * First approval date in Asia/Kolkata
+ */
+from?: string;
+/**
+ * Last approval date in Asia/Kolkata
+ */
+to?: string;
+};
+
+export type ListBiometricEventsParams = {
+gymId?: number;
+deviceId?: number;
+memberCode?: string;
+from?: string;
+to?: string;
+page?: number;
+};
+
+export type GetBiometricReconciliationParams = {
+/**
+ * @minimum 1
+ */
+gymId?: number;
+from: string;
+to: string;
+};
+
+export type ListBiometricOverlapReviewsParams = {
+/**
+ * @minimum 1
+ */
+gymId?: number;
+from: string;
+to: string;
+};
+
+export type ListManagedCoachProfiles200 = {
+  trainers: ManagedCoachIdentity[];
+};
+
+export type SetStaffOnlineCoach200 = {
+  enabled: boolean;
+  permissions: string[];
+};
+
+export type ListAdminStaffSalesSettingsParams = {
+/**
+ * @pattern ^[0-9]{4}-(0[1-9]|1[0-2])$
+ */
+month?: string;
+};
+
+export type UpdateAdminStaffSalesSettings200 = {
+  ok: boolean;
+};
 
 export type ListCoachCategoriesParams = {
 /**
@@ -3132,6 +7411,14 @@ export const GetAvailableCouponsKind = {
   pt: 'pt',
 } as const;
 
+export type GetStaffSalesDashboardParams = {
+/**
+ * Optional same-branch staff ID to view (requires sales.staff_overview permission)
+ * @minimum 1
+ */
+staffId?: number;
+};
+
 export type GetPackageBookingParams = {
 /**
  * Purchase access token — lets a guest poll their own purchase without signing in
@@ -3142,6 +7429,17 @@ token?: string;
 export type ApplyReferralCodeBody = {
   /** @minLength 4 */
   code: string;
+};
+
+export type ListAdminIconicRewardsReferralsParams = {
+status?: string;
+reviewStatus?: string;
+branchId?: number;
+query?: string;
+};
+
+export type ExportAdminIconicRewardsReportParams = {
+branchId?: number;
 };
 
 export type ListTrainersParams = {
@@ -3207,6 +7505,7 @@ gymId: number;
 
 export type GetNetworkCoachOverviewParams = {
 categoryId?: string;
+subcategoryId?: string;
 /**
  * @minimum 1
  */
@@ -3244,5 +7543,247 @@ export type CreateAdminNetworkCoachSlots201 = {
 
 export type DeleteAdminNetworkCoachPlan200 = {
   ok: boolean;
+};
+
+export type ListCentralPanelLeaveRequestsParams = {
+status?: ListCentralPanelLeaveRequestsStatus;
+};
+
+export type ListCentralPanelLeaveRequestsStatus = typeof ListCentralPanelLeaveRequestsStatus[keyof typeof ListCentralPanelLeaveRequestsStatus];
+
+
+export const ListCentralPanelLeaveRequestsStatus = {
+  all: 'all',
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export type GetCentralPanelRevenueParams = {
+range?: GetCentralPanelRevenueRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelRevenueRange = typeof GetCentralPanelRevenueRange[keyof typeof GetCentralPanelRevenueRange];
+
+
+export const GetCentralPanelRevenueRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type GetCentralPanelLeadsParams = {
+range?: GetCentralPanelLeadsRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelLeadsRange = typeof GetCentralPanelLeadsRange[keyof typeof GetCentralPanelLeadsRange];
+
+
+export const GetCentralPanelLeadsRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type GetCentralPanelClientsParams = {
+range?: GetCentralPanelClientsRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelClientsRange = typeof GetCentralPanelClientsRange[keyof typeof GetCentralPanelClientsRange];
+
+
+export const GetCentralPanelClientsRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type GetCentralPanelCheckInsParams = {
+range?: GetCentralPanelCheckInsRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelCheckInsRange = typeof GetCentralPanelCheckInsRange[keyof typeof GetCentralPanelCheckInsRange];
+
+
+export const GetCentralPanelCheckInsRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type GetCentralPanelSupportParams = {
+range?: GetCentralPanelSupportRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelSupportRange = typeof GetCentralPanelSupportRange[keyof typeof GetCentralPanelSupportRange];
+
+
+export const GetCentralPanelSupportRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type GetCentralPanelFeedbackParams = {
+range?: GetCentralPanelFeedbackRange;
+/**
+ * @maxLength 120
+ */
+city?: string;
+/**
+ * @minimum 1
+ */
+gymId?: number;
+};
+
+export type GetCentralPanelFeedbackRange = typeof GetCentralPanelFeedbackRange[keyof typeof GetCentralPanelFeedbackRange];
+
+
+export const GetCentralPanelFeedbackRange = {
+  today: 'today',
+  week: 'week',
+  month: 'month',
+  all_time: 'all_time',
+} as const;
+
+export type SearchManualInvoiceCustomersParams = {
+/**
+ * @maxLength 120
+ */
+q?: string;
+};
+
+export type GetMemberBillInvoiceDocumentParams = {
+/**
+ * @minLength 1
+ */
+token: string;
+};
+
+export type GetPartnerBranchWorkforceParams = {
+/**
+ * @minimum 1
+ */
+gymId: number;
+};
+
+export type CreatePartnerBranchWorkforceMemberParams = {
+/**
+ * @minimum 1
+ */
+gymId: number;
+};
+
+export type UpdatePartnerBranchWorkforceMemberParams = {
+/**
+ * @minimum 1
+ */
+gymId: number;
+};
+
+export type ArchivePartnerBranchWorkforceMemberParams = {
+/**
+ * @minimum 1
+ */
+gymId: number;
+};
+
+export type ArchivePartnerBranchWorkforceMember200 = {
+  ok: true;
+};
+
+export type ResetPartnerBranchWorkforcePassword200 = {
+  ok: true;
+};
+
+export type GetPartnerBranchTrainerRosterParams = {
+/**
+ * @minimum 1
+ */
+gymId: number;
+};
+
+export type ListStaffMemberProfileActionsParams = {
+/**
+ * @pattern ^[+0-9 ()-]{10,20}$
+ */
+mobile: string;
+};
+
+export type ListPartnerMemberProfileActionsParams = {
+/**
+ * @pattern ^[+0-9 ()-]{10,20}$
+ */
+mobile: string;
+};
+
+export type ListHrmsRecordsParams = {
+module: ListHrmsRecordsModule;
+};
+
+export type ListHrmsRecordsModule = typeof ListHrmsRecordsModule[keyof typeof ListHrmsRecordsModule];
+
+
+export const ListHrmsRecordsModule = {
+  onboarding: 'onboarding',
+  shifts: 'shifts',
+  payroll: 'payroll',
+  salary: 'salary',
+  performance: 'performance',
+  probation: 'probation',
+  training: 'training',
+  grievance: 'grievance',
+  exit: 'exit',
+  self_service: 'self_service',
+} as const;
+
+export type ListHrmsAttendanceParams = {
+from?: string;
+to?: string;
 };
 

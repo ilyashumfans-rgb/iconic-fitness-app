@@ -14,6 +14,10 @@ export interface PackageBookingCreated {
   amountInr: number;
   /** Wallet points actually applied (₹) */
   redeemedInr?: number;
+  /** Separate Iconic Rewards points reserved for this membership */
+  iconicRewardsPointsRedeemed?: number;
+  /** Discount from Iconic Rewards points (₹) */
+  iconicRewardsDiscountInr?: number;
   paymentUrl: string;
   /** Access token for guest status polling (only returned to the purchase creator) */
   token?: string;

@@ -236,22 +236,23 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
       assert.equal(lastTicketUserId, "setup41");
       assert.deepEqual((await pool.query("SELECT * FROM fitness_setup WHERE user_id=$1", [uid])).rows[0], { ...canonicalSetup, required_for_onboarding: false });
     });
-    await t.test("ambiguous and disabled existing identities retain required setup and never provision", async () => {
+    await t.test("duplicate numbers pick the oldest account; disabled identities never provision", async () => {
       const beforeCreates = createCount, beforeTickets = ticketCount;
       const a = await addMember("ambiguous42_a", "9000000042");
       await addMember("ambiguous42_b", "+91 9000000042");
       await pool.query("INSERT INTO fitness_setup(user_id,required_for_onboarding,current_step) VALUES($1,true,3)", [a]);
       let c = await request("9000000042");
       const result = await service.verify(c.challengeId, c.code);
-      assert.ok("continuationToken" in result);
-      assert.equal((await pool.query("SELECT required_for_onboarding FROM fitness_setup WHERE user_id=$1", [a])).rows[0].required_for_onboarding, true);
+      assert.ok("ticket" in result);
+      assert.equal(lastTicketUserId, "ambiguous42_a");
+      assert.equal((await pool.query("SELECT required_for_onboarding FROM fitness_setup WHERE user_id=$1", [a])).rows[0].required_for_onboarding, false);
       const disabledId = await addMember("disabled43", "9000000043");
       await pool.query("INSERT INTO fitness_setup(user_id,required_for_onboarding,current_step) VALUES($1,true,2)", [disabledId]);
       identities.get("disabled43")!.disabled = true;
       c = await request("9000000043");
       await assert.rejects(service.verify(c.challengeId, c.code), status(403));
       assert.equal((await pool.query("SELECT required_for_onboarding FROM fitness_setup WHERE user_id=$1", [disabledId])).rows[0].required_for_onboarding, true);
-      assert.equal(createCount, beforeCreates); assert.equal(ticketCount, beforeTickets);
+      assert.equal(createCount, beforeCreates); assert.equal(ticketCount, beforeTickets + 1);
     });
     await t.test("Clerk creation failure consumes OTP; a fresh OTP retries without a duplicate identity", async () => {
       const c = await request("9000000044"), beforeCreates = createCount;
@@ -355,17 +356,18 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
       assert.equal((await pool.query("SELECT * FROM whatsapp_phone_links WHERE phone='919000000051'")).rowCount, 0);
       assert.equal((await pool.query("SELECT phone FROM whatsapp_phone_links WHERE user_id=$1", [uid])).rows[0].phone, "919000000097");
     });
-    await t.test("legacy duplicates and unlinked profiles receive account-proof continuations; staff and admin members can sign in", async () => {
+    await t.test("legacy duplicates and unlinked profiles sign straight in; staff and admin members can sign in", async () => {
       await addMember("dup1", "9000000007"); await addMember("dup2", "+91 9000000007");
       let c = await request("9000000007");
-      let continuation = await service.verify(c.challengeId, c.code);
-      assert.ok("continuationToken" in continuation);
-      assert.equal(continuation.requiresAccountSignIn, true);
-      await pool.query("INSERT INTO users(mobile,email) VALUES('9000000008','unlinked@example.test')");
+      assert.ok("ticket" in await service.verify(c.challengeId, c.code));
+      assert.equal(lastTicketUserId, "dup1");
+      assert.equal((await pool.query("SELECT clerk_user_id FROM whatsapp_phone_links WHERE phone='919000000007'")).rows[0].clerk_user_id, "dup1");
+      const unlinkedId = (await pool.query("INSERT INTO users(mobile,email,name) VALUES('9000000008','unlinked@example.test','Saved member') RETURNING id")).rows[0].id;
       c = await request("9000000008");
-      continuation = await service.verify(c.challengeId, c.code);
-      assert.ok("continuationToken" in continuation);
-      assert.equal(continuation.requiresAccountSignIn, true);
+      assert.ok("ticket" in await service.verify(c.challengeId, c.code));
+      const claimed = (await pool.query("SELECT clerk_user_id,name,email FROM users WHERE id=$1", [unlinkedId])).rows[0];
+      assert.equal(claimed.clerk_user_id, lastTicketUserId);
+      assert.equal(claimed.name, "Saved member"); assert.equal(claimed.email, "unlinked@example.test");
       await addMember("staff1", "9000000009");
       await pool.query("INSERT INTO staff(email) VALUES('staff1@example.test')");
       c = await request("9000000009");
@@ -424,10 +426,8 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
       await pool.query("UPDATE users SET name='First untouched' WHERE id=$1", [firstId]);
       await pool.query("UPDATE users SET name='Second untouched' WHERE id=$1", [secondId]);
       const before = (await pool.query("SELECT id,clerk_user_id,mobile,email,name FROM users WHERE id=ANY($1::int[]) ORDER BY id", [[firstId, secondId]])).rows;
-      const challenge = await request("9000000025");
-      const verified = await service.verify(challenge.challengeId, challenge.code);
+      const verified = await legacyContinuation("9000000025");
       assert.ok("continuationToken" in verified);
-      assert.equal(verified.requiresAccountSignIn, true);
       identity("wrong25");
       await assert.rejects(service.complete(verified.continuationToken!, "wrong25"), status(409));
       assert.equal((await pool.query("SELECT consumed_at FROM whatsapp_otp_continuations WHERE phone='919000000025'")).rows[0].consumed_at, null);
@@ -458,8 +458,7 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
         "INSERT INTO users(mobile,email,name) VALUES('+91 9000000026','other26@example.test','Other') RETURNING id",
       )).rows[0].id as number;
       identity("owner26", { email: "owner26@example.test", emails: ["owner26@example.test"] });
-      const challenge = await request("9000000026");
-      const verified = await service.verify(challenge.challengeId, challenge.code);
+      const verified = await legacyContinuation("9000000026");
       assert.ok("continuationToken" in verified);
       const completed = await service.complete(verified.continuationToken!, "owner26");
       assert.equal(completed.isNewUser, false);
@@ -471,8 +470,7 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
       await addMember("member27", "9000000027");
       await addMember("staff27", "+91 9000000027");
       await pool.query("INSERT INTO staff(email) VALUES('staff27@example.test')");
-      const challenge = await request("9000000027");
-      const verified = await service.verify(challenge.challengeId, challenge.code);
+      const verified = await legacyContinuation("9000000027");
       assert.ok("continuationToken" in verified);
       const staff = await service.complete(verified.continuationToken!, "staff27");
       assert.equal(staff.isNewUser, false);
@@ -483,8 +481,7 @@ test("Postgres OTP lifecycle, concurrency, matching and signup", { skip: !proces
       await pool.query(`INSERT INTO users(mobile,email) VALUES
         ('9000000028','shared28@example.test'),('+91 9000000028','shared28@example.test')`);
       identity("shared28", { email: "shared28@example.test", emails: ["shared28@example.test"] });
-      const challenge = await request("9000000028");
-      const verified = await service.verify(challenge.challengeId, challenge.code);
+      const verified = await legacyContinuation("9000000028");
       assert.ok("continuationToken" in verified);
       await assert.rejects(service.complete(verified.continuationToken!, "shared28"), status(409));
       assert.equal((await pool.query("SELECT * FROM whatsapp_phone_links WHERE phone='919000000028'")).rowCount, 0);

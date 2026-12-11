@@ -5,6 +5,8 @@ import {
   PermissionGate,
 } from "@/components/staff/StaffLayout";
 import { staffApi } from "@/lib/staffApi";
+import { PhysicalAssessmentPanel } from "@/components/staff/PhysicalAssessmentPanel";
+import { PtConversionsCard } from "@/components/staff/PtConversionsCard";
 import {
   Loader2,
   Phone,
@@ -53,6 +55,7 @@ type Target = {
 type Alert = { kind: string; message: string };
 
 type SummaryResponse = {
+  branchName: string;
   month: string;
   summary: Summary;
   target: Target;
@@ -91,11 +94,11 @@ function rupees(n: number): string {
 }
 
 function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
+  return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 7);
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 function digits10(mobile: string): string {
@@ -727,7 +730,7 @@ function PtDashboardInner() {
   const target = data?.target;
 
   return (
-    <StaffLayout title="PT Training Dashboard">
+    <StaffLayout title="PT — Personal Trainer Dashboard">
       <div className="space-y-6">
         {err ? (
           <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center justify-between">
@@ -738,8 +741,20 @@ function PtDashboardInner() {
           </div>
         ) : null}
 
+        <PtConversionsCard onChanged={refreshAll} />
+
+        <PhysicalAssessmentPanel />
+
         {/* Month picker */}
         <StaffCard className="p-3 flex flex-wrap items-center gap-3">
+          <div className="mr-auto">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Assigned branch
+            </div>
+            <div data-testid="text-pt-branch" className="text-sm font-bold text-slate-900">
+              {data?.branchName ?? "Loading branch…"}
+            </div>
+          </div>
           <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Month
           </label>

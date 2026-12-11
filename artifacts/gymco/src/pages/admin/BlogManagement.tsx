@@ -45,7 +45,9 @@ const EMPTY: FormState = {
   isPublished: true,
 };
 
-export default function AdminBlogManagement() {
+export default function AdminBlogManagement({
+  embedded = false,
+}: { embedded?: boolean; params?: import("wouter").RouteComponentProps["params"] } = {}) {
   const [rows, setRows] = useState<Post[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -117,8 +119,8 @@ export default function AdminBlogManagement() {
     }
   };
 
-  return (
-    <AdminLayout title="Blog Posts">
+  const content = (
+    <>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <BookOpen className="h-4 w-4" />
@@ -356,6 +358,7 @@ export default function AdminBlogManagement() {
           </div>
         </div>
       )}
-    </AdminLayout>
+    </>
   );
+  return embedded ? content : <AdminLayout title="Blog Posts">{content}</AdminLayout>;
 }

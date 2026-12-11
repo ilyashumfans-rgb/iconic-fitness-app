@@ -13,7 +13,6 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import {
-  Image,
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
@@ -29,6 +28,7 @@ import { AppleSsoButton } from "@/components/AppleSsoButton";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { WhatsappOtpForm } from "@/components/WhatsappOtpForm";
+import { AppBrandMark } from "@/components/AppBrandMark";
 import { useColors } from "@/hooks/useColors";
 import { useGuest } from "@/hooks/useGuest";
 import { ThemeContext } from "@/hooks/useTheme";
@@ -537,11 +537,7 @@ function SignInContent() {
           bounces={false}
         >
           {/* Brand logo — top, centered */}
-          <Image
-            source={require("@/assets/images/auth-logo-mark.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <AppBrandMark style={styles.logo} />
 
           {/* Auth form — anchored to the bottom */}
           <View style={styles.form}>

@@ -13,6 +13,12 @@ export interface NetworkCoachPlan {
   name: string;
   /** @minimum 1 */
   duration: number;
+  /**
+     * Display-only session count; does not limit bookings.
+     * @minimum 1
+     * @maximum 1000000
+     */
+  sessionCount?: number | null;
   durationUnit: NetworkCoachPlanDurationUnit;
   /** @minimum 1 */
   priceInr: number;

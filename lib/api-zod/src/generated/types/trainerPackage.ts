@@ -18,4 +18,8 @@ export interface TrainerPackage {
   description?: string;
   /** Admin-set display image URL (empty when unset) */
   imageUrl?: string;
+  /** CRM desk-bill floor per unit after discount (local plans only) */
+  minPriceInr?: number | null;
+  /** CRM desk-bill fee ceiling per unit (local plans only) */
+  maxPriceInr?: number | null;
 }

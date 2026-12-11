@@ -2,13 +2,18 @@ import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { db, appSettingsTable, branchReviewsTable } from "@workspace/db";
 
+export const MAX_REVIEW_COUNT = 200_000;
+export const reviewRating = z.number().min(1).max(5)
+  .refine(value => Math.abs(value * 10 - Math.round(value * 10)) < 1e-8,
+    "Rating must use at most one decimal place");
+
 export const reviewInput = z.object({
   reviewerName: z.string().trim().min(1).max(100),
   branchName: z.string().trim().max(150).default(""),
   trainerId: z.string().trim().min(1).max(100).nullable().optional(),
   gymId: z.number().int().positive().max(2147483647).nullable().optional(),
   reviewText: z.string().trim().min(1).max(2000),
-  rating: z.number().int().min(1).max(5),
+  rating: reviewRating,
   isSample: z.boolean(),
   isPublished: z.boolean(),
   sortOrder: z.number().int().min(-2147483648).max(2147483647),
@@ -57,11 +62,21 @@ export const sampleReviews = samples.map(([branchName, quote], i) => ({
 }));
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-export async function seedReviewsInTransaction(tx: Transaction) {
+export async function lockReviewCount(tx: Transaction) {
   await tx.execute(reviewLock);
+  const [count] = await tx.select({ value: sql<number>`count(*)::int` }).from(branchReviewsTable);
+  return count.value;
+}
+
+export async function seedReviewsInTransaction(tx: Transaction) {
+  const count = await lockReviewCount(tx);
   const [marker] = await tx.select().from(appSettingsTable).where(eq(appSettingsTable.key, reviewSeedMarker));
   if (marker) return;
-  await tx.insert(branchReviewsTable).values(sampleReviews).onConflictDoNothing({ target: branchReviewsTable.seedKey });
+  const availableSlots = Math.max(0, MAX_REVIEW_COUNT - count);
+  if (availableSlots) {
+    await tx.insert(branchReviewsTable).values(sampleReviews.slice(0, availableSlots))
+      .onConflictDoNothing({ target: branchReviewsTable.seedKey });
+  }
   await tx.insert(appSettingsTable).values({ key: reviewSeedMarker, value: "seeded" });
 }
 
@@ -76,4 +91,11 @@ export function canChangeSampleFlag(seedKey: string | null, isSample: boolean) {
 export function publicReview(row: typeof branchReviewsTable.$inferSelect) {
   const { seedKey: _internal, authorUserId, ...review } = row;
   return { ...review, isMemberReview: authorUserId !== null };
+}
+
+/** Public presentation only: retain the true sample flag in admin/database.
+ * Existing installed clients use this flag to render the sample badge.
+ */
+export function displayedReview(row: typeof branchReviewsTable.$inferSelect) {
+  return { ...publicReview(row), isSample: false };
 }

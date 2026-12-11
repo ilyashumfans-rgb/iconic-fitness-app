@@ -11,6 +11,7 @@ import { NewTicketForm } from "@/components/tickets/NewTicketForm";
 import { TicketThread } from "@/components/tickets/TicketThread";
 import { StatusBadge, PriorityBadge } from "@/components/tickets/TicketBadges";
 import { LifeBuoy, Plus, ArrowLeft } from "lucide-react";
+import { SupportAssistant } from "@/components/tickets/SupportAssistant";
 
 function useQueryTicketId(): number | null {
   const [location] = useLocation();
@@ -113,6 +114,8 @@ export default function Support() {
           {err}
         </div>
       )}
+
+      {!creating && openId == null && <SupportAssistant onTicket={() => load()} />}
 
       {creating ? (
         <div className="rounded-2xl border border-lime-100 bg-white p-5 shadow-sm">

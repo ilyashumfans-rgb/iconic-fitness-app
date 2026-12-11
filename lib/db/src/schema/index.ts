@@ -1,3 +1,11 @@
+export * from "./gyms";
+export * from "./staff";
+export * from "./biometric-devices";
+export * from "./biometric-staff";
+export * from "./memberDirectory";
+export * from "./leads";
+export * from "./enquiryCallTasks";
+export * from "./yoactivTrainerDirectory";
 import {
   pgTable,
   serial,
@@ -11,9 +19,20 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { gymsTable } from "./gyms";
 export * from "./branchReviews";
 export * from "./whatsappOtp";
+export * from "./staffWhatsappOtp";
 export * from "./networkCoach";
+export * from "./manualInvoices";
+export * from "./clientRenewals";
+export * from "./invoiceDocuments";
+export * from "./branchSalesTargets";
+export * from "./staffSalesTargets";
+export * from "./iconicRewards";
+export * from "./gtOnboarding";
+export * from "./staffLeaveRequests";
+export * from "./hrms";
 
 export const usersTable = pgTable(
   "users",
@@ -135,6 +154,15 @@ export const messagingConfigTable = pgTable("messaging_config", {
   whatsappFrom: text("whatsapp_from").notNull().default(""),
   smsEnabled: boolean("sms_enabled").notNull().default(false),
   whatsappEnabled: boolean("whatsapp_enabled").notNull().default(false),
+  billingEmailFrom: text("billing_email_from")
+    .notNull()
+    .default(""),
+  billingWhatsappContentSid: text("billing_whatsapp_content_sid")
+    .notNull()
+    .default(""),
+  w4uInvoiceTemplateName: text("w4u_invoice_template_name")
+    .notNull()
+    .default(""),
   leadWelcomeTemplate: text("lead_welcome_template")
     .notNull()
     .default(
@@ -199,43 +227,6 @@ export const appSettingsTable = pgTable("app_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
-
-export const gymsTable = pgTable("gyms", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull(),
-  city: text("city").notNull(),
-  area: text("area").notNull(),
-  address: text("address").notNull(),
-  heroImage: text("hero_image").notNull(),
-  videoUrl: text("video_url"),
-  logoUrl: text("logo_url").notNull().default(""),
-  rating: real("rating").notNull(),
-  reviewsCount: integer("reviews_count").notNull(),
-  priceFrom: integer("price_from").notNull(),
-  categories: text("categories").array().notNull().default([]),
-  amenities: text("amenities").array().notNull().default([]),
-  distanceKm: real("distance_km").notNull(),
-  isPremium: boolean("is_premium").notNull().default(false),
-  openNow: boolean("open_now").notNull().default(true),
-  about: text("about").notNull(),
-  gallery: text("gallery").array().notNull().default([]),
-  hours: text("hours").notNull(),
-  lat: real("lat").notNull(),
-  lng: real("lng").notNull(),
-  featured: boolean("featured").notNull().default(false),
-  isVerified: boolean("is_verified").notNull().default(false),
-  ownerPartnerId: integer("owner_partner_id"),
-  payoutPerVisitInr: integer("payout_per_visit_inr").notNull().default(0),
-  payoutTaxPct: integer("payout_tax_pct").notNull().default(18),
-  // Maps this branch to its YoActiv Branch_Id so branch-scoped trainer
-  // rosters and PT-package pricing can be pulled from the right branch.
-  yoactivBranchId: integer("yoactiv_branch_id"),
-  // Some gyms bill personal training through a separate dedicated YoActiv
-  // "PT Sales" branch. When set, PT packages and PT payments use this branch;
-  // memberships keep using yoactivBranchId.
-  yoactivPtBranchId: integer("yoactiv_pt_branch_id"),
 });
 
 // Paid personal-training session bookings made from the mobile app.
@@ -566,20 +557,33 @@ export const ptTrialFeedbackTable = pgTable(
   (t) => [uniqueIndex("pt_trial_feedback_user_session_unique").on(t.userId, t.sessionNo)],
 );
 
-// Paid membership-package purchases (YoActiv hosted Razorpay), mirroring
-// trainer_bookings: pending row + token, redirect landing flips the status.
+// Paid membership-package purchases. Electronic City uses this local purchase
+// record with Airpay instead of sending the customer to YoActiv.
 export const packageBookingsTable = pgTable("package_bookings", {
   id: serial("id").primaryKey(),
   token: text("token").notNull().unique(),
   userId: integer("user_id"),
+  // Set only when an authenticated staff member starts this enrollment.
+  enrolledByStaffId: integer("enrolled_by_staff_id"),
+  // Separate incentive attribution for paid self-service purchases. This does
+  // not make a member-started purchase a staff-owned enrollment.
+  incentiveStaffId: integer("incentive_staff_id"),
   gymId: integer("gym_id").notNull(),
   gymName: text("gym_name").notNull().default(""),
   branchId: integer("branch_id").notNull().default(0),
   memberName: text("member_name").notNull().default(""),
   mobile: text("mobile").notNull().default(""),
+  email: text("email").notNull().default(""),
+  gender: text("gender").notNull().default(""),
+  billingAddress: text("billing_address").notNull().default(""),
+  billingCity: text("billing_city").notNull().default(""),
+  billingPincode: text("billing_pincode").notNull().default(""),
   packageName: text("package_name").notNull().default(""),
   serviceName: text("service_name").notNull().default(""),
   amountInr: integer("amount_inr").notNull().default(0),
+  // Snapshot of the selected YoActiv plan duration for trustworthy expiry
+  // dates on staff rosters. Legacy bookings remain null / unavailable.
+  durationDays: integer("duration_days"),
   // Wallet points applied to this purchase (₹). amountInr is the amount
   // actually charged after the discount; points are debited at paid-flip.
   redeemPointsInr: integer("redeem_points_inr").notNull().default(0),
@@ -589,13 +593,21 @@ export const packageBookingsTable = pgTable("package_bookings", {
   couponId: integer("coupon_id").notNull().default(0),
   couponCode: text("coupon_code").notNull().default(""),
   couponDiscountInr: integer("coupon_discount_inr").notNull().default(0),
+  iconicRewardPointsRedeemed: integer("iconic_reward_points_redeemed").notNull().default(0),
+  iconicRewardDiscountInr: integer("iconic_reward_discount_inr").notNull().default(0),
   startDate: text("start_date").notNull().default(""),
   status: text("status").notNull().default("pending"), // pending | paid | failed
+  airpayOrderRef: text("airpay_order_ref").notNull().default(""),
+  airpayTxnId: text("airpay_txn_id").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
   paidAt: timestamp("paid_at", { withTimezone: true }),
-});
+}, (t) => [
+  uniqueIndex("package_bookings_airpay_order_ref_unique")
+    .on(t.airpayOrderRef)
+    .where(sql`${t.airpayOrderRef} <> ''`),
+]);
 
 // Agency portal accounts. Each agency user is a read-only login scoped to a set
 // of branches (gymIds) that an admin assigns. They can only view GX class
@@ -753,8 +765,19 @@ export const membershipsTable = pgTable("memberships", {
   badge: text("badge").notNull(),
   popular: boolean("popular").notNull().default(false),
   imageUrl: text("image_url").notNull().default(""),
+  showOnline: boolean("show_online").notNull().default(true),
+  crmGymIds: integer("crm_gym_ids").array().notNull().default([]),
   // 0 = uncategorized; references package_categories.id (plain int, no FK — repo convention)
   categoryId: integer("category_id").notNull().default(0),
+  packageType: text("package_type").notNull().default("membership"),
+  catalogCategory: text("catalog_category").notNull().default(""),
+  serviceName: text("service_name").notNull().default(""),
+  durationLabel: text("duration_label").notNull().default(""),
+  sessionCount: integer("session_count"),
+  // Optional CRM price floor/ceiling: desk bills cannot sell a line below the
+  // minimum (after discount) or set a fee above the maximum.
+  minPriceInr: integer("min_price_inr"),
+  maxPriceInr: integer("max_price_inr"),
 });
 
 // Admin-managed grouping for annual packages shown on the app's Packages tab.
@@ -1079,6 +1102,13 @@ export const partnersTable = pgTable("partners", {
   city: text("city").notNull(),
   notes: text("notes").notNull().default(""),
   avatarUrl: text("avatar_url").notNull().default(""),
+  accessPermissions: text("access_permissions")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  accessPermissionsConfigured: boolean("access_permissions_configured")
+    .notNull()
+    .default(false),
   // kind = "gym" → gym operator (default), "vendor" → store seller,
   // "both"   → can sign in to both the partner portal and the vendor portal.
   kind: text("kind").notNull().default("gym"),
@@ -1088,28 +1118,6 @@ export const partnersTable = pgTable("partners", {
     .array()
     .notNull()
     .default(sql`'{}'::integer[]`),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
-export const staffTable = pgTable("staff", {
-  journeyGymIds: integer("journey_gym_ids").array().notNull().default([]),
-  journeyRole: text("journey_role"),
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  username: text("username").unique(),
-  gymId: integer("gym_id").references(() => gymsTable.id, {
-    onDelete: "restrict",
-  }),
-  yoactivStaffId: text("yoactiv_staff_id").unique(),
-  passwordHash: text("password_hash").notNull(),
-  isActive: boolean("is_active").notNull().default(true),
-  permissions: text("permissions")
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -1184,39 +1192,6 @@ export const areasTable = pgTable("areas", {
     .defaultNow(),
 });
 
-export const leadsTable = pgTable("leads", {
-  id: serial("id").primaryKey(),
-  kind: text("kind").notNull().default("class"),
-  name: text("name").notNull(),
-  phone: text("phone").notNull(),
-  email: text("email").notNull().default(""),
-  city: text("city").notNull().default(""),
-  classId: integer("class_id"),
-  gymId: integer("gym_id"),
-  planId: integer("plan_id"),
-  className: text("class_name").notNull().default(""),
-  gymName: text("gym_name").notNull().default(""),
-  planName: text("plan_name").notNull().default(""),
-  planPriceInr: integer("plan_price_inr").notNull().default(0),
-  preferredDate: text("preferred_date").notNull().default(""),
-  preferredTime: text("preferred_time").notNull().default(""),
-  message: text("message").notNull().default(""),
-  source: text("source").notNull().default("web"),
-  status: text("status").notNull().default("new"),
-  assignedTo: text("assigned_to").notNull().default(""),
-  notes: text("notes").notNull().default(""),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-}, (t) => [
-  // Admin/partner lead lists sort by newest and filter by branch (gym).
-  index("leads_created_at_idx").on(t.createdAt),
-  index("leads_gym_id_idx").on(t.gymId),
-]);
-
 export const partnerLoginTokensTable = pgTable("partner_login_tokens", {
   id: serial("id").primaryKey(),
   token: text("token").notNull().unique(),
@@ -1246,6 +1221,13 @@ export const partnerStaffTable = pgTable("partner_staff", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+  adminPermissions: text("admin_permissions")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  adminPermissionsConfigured: boolean("admin_permissions_configured")
+    .notNull()
+    .default(false),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

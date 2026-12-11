@@ -11,7 +11,8 @@ import { journeyInScope, journeyScopeWhere, type JourneyScope as Scope } from ".
 import { saveConfirmedJourneyBranch } from "../lib/memberJourneyBranchLink";
 import { clerkClient } from "@clerk/express";
 import { trustedMobileSyncIdentity } from "../lib/fitnessJourney";
-import { fetchYoactivMemberByMobile, pickPrimaryMembership, normalizeMobile } from "../lib/yoactiv";
+import { pickPrimaryMembership, normalizeMobile } from "../lib/yoactiv";
+import { fetchMemberSyncProfile } from "../lib/memberSyncProfile";
 import { chartLabels, completedJourneyStages, journeyPlanDay, healthHistorySchema, journeyActionSchema, journeyStage, nextThirtyDays, permittedAction } from "../lib/memberJourneyPolicy";
 
 const router = Router();
@@ -111,7 +112,7 @@ router.get("/member-journey/mine", requireUser, wrap(async (req, res) => {
     if (receipt) {
       const { rows: [user] } = await pool.query("SELECT mobile FROM users WHERE id=$1", [req.userId]);
       if (normalizeMobile(user?.mobile) === receipt.mobile) {
-        const profile = await fetchYoactivMemberByMobile(receipt.mobile, { requireComplete: true });
+        const profile = await fetchMemberSyncProfile(receipt.mobile, { requireComplete: true });
         const primary = profile && profile.memberId === receipt.memberId ? pickPrimaryMembership(profile) : null;
         if (primary?.status === "active") await saveConfirmedJourneyBranch(req.userId!, primary.branchId, receipt.mobile);
       }

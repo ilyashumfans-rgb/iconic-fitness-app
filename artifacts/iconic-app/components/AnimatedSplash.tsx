@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, useWindowDimensions } from "react-native";
 
-const SPLASH_DURATION_MS = 4000;
+const SPLASH_DURATION_MS = 600;
 
 /**
- * Four-second anniversary launch animation. A timer, rather than the
+ * Brief anniversary launch animation. A timer, rather than the
  * animation callback, guarantees dismissal even with reduced motion.
  */
 export function AnimatedSplash({ onFinish }: { onFinish: () => void }) {

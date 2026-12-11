@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { StaffLayout } from "@/components/staff/StaffLayout";
+import { PermissionGate, StaffLayout } from "@/components/staff/StaffLayout";
 import { PartnerLayout } from "@/components/partner/PartnerLayout";
 import { MemberJourneyWorkspace } from "@/components/MemberJourneyWorkspace";
 import { agencyApi } from "@/lib/agencyApi";
 
 export function StaffMemberJourney() {
-  return <StaffLayout title="Member Journey"><MemberJourneyWorkspace portal="staff" /></StaffLayout>;
+  return (
+    <PermissionGate anyPerms={["journey.view", "journey.manage"]}>
+      <StaffLayout title="Member Journey"><MemberJourneyWorkspace portal="staff" /></StaffLayout>
+    </PermissionGate>
+  );
 }
 export function PartnerMemberJourney() {
   return <PartnerLayout title="Member Journey"><MemberJourneyWorkspace portal="partner" /></PartnerLayout>;

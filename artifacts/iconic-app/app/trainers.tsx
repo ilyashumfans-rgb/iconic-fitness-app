@@ -72,7 +72,8 @@ export default function TrainersScreen() {
       queryKey: getListCoachCategoriesQueryKey(catParams),
     },
   });
-  const categories = useMemo(() => liveQuery.data ?? [], [liveQuery.data]);
+  // Top cards are root categories only; subcategories show inside their parent.
+  const categories = useMemo(() => (liveQuery.data ?? []).filter((c) => !c.parentId), [liveQuery.data]);
   const branchLabel = selectedGym?.name ?? membershipQuery.data?.branchName ?? "";
   const openCategory = (id: string) =>
     router.push({ pathname: "/coach-category/[id]", params: { id, gymId: String(gymId), gymName: branchLabel } });
@@ -184,6 +185,25 @@ export default function TrainersScreen() {
         </Pressable>
       )}
 
+      <Pressable
+        onPress={() => openCategory("all")}
+        accessibilityRole="button"
+        accessibilityLabel="This branch coach"
+        accessibilityHint="Browse all coaches at this branch"
+        testID="button-all-coaches"
+        style={({ pressed }) => ({
+          alignSelf: "flex-end", flexDirection: "row", alignItems: "center",
+          gap: 6, minHeight: 44, borderRadius: 999,
+          paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12,
+          backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+        })}
+      >
+        <Feather name="users" size={15} color={colors.primaryForeground} />
+        <AppText weight="700" size={12} color={colors.primaryForeground}>
+          This branch coach
+        </AppText>
+      </Pressable>
       <AppText weight="700" size={15} style={{ marginBottom: 10 }} accessibilityRole="header">
         Find your kind of coach
       </AppText>
@@ -195,7 +215,7 @@ export default function TrainersScreen() {
         <EmptyState
           icon="grid"
           title="Coach categories coming soon"
-          message="This branch hasn't listed its coaching categories yet. You can still browse every coach below."
+          message="This branch hasn't listed its coaching categories yet. Tap This branch coach above to browse its coaches."
         />
       ) : (
         <View style={{ gap: 12 }}>
@@ -204,30 +224,6 @@ export default function TrainersScreen() {
           ))}
         </View>
       )}
-      {/* Branch-wide coach browsing belongs after the coaching categories. */}
-      <Pressable
-        onPress={() => openCategory("all")}
-        accessibilityRole="button"
-        accessibilityLabel="Browse all coaches at this branch"
-        testID="button-all-coaches"
-        style={{ marginTop: 16 }}
-      >
-        {({ pressed }) => (
-          <View
-            style={{
-              flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52,
-              backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 14,
-              opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.985 : 1 }],
-            }}
-          >
-            <Feather name="users" size={17} color={colors.primaryForeground} />
-            <AppText weight="700" size={14} color={colors.primaryForeground} style={{ flex: 1 }}>
-              Browse all coaches at this branch
-            </AppText>
-            <Feather name="arrow-right" size={17} color={colors.primaryForeground} />
-          </View>
-        )}
-      </Pressable>
     </Screen>
   );
 }

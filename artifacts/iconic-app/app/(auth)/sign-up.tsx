@@ -10,7 +10,6 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,6 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "@/components/AppText";
+import { AppBrandMark } from "@/components/AppBrandMark";
 import { AppleSsoButton } from "@/components/AppleSsoButton";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
@@ -224,11 +224,7 @@ function LegacySignUpScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Image
-          source={require("@/assets/images/auth-logo-mark.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <AppBrandMark style={styles.logo} />
 
         {stage === "form" ? (
           <>

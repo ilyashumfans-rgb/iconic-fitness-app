@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { eligiblePtTrainers, PtCheckoutError, requirePtHomeGym, selectPtTrainer } from "./ptTrainerPolicy";
+import { mappedPtTrainers } from "./ptTrainerDirectories";
+import { yoactivPeopleDirectoryBranchId } from "./yoactivBranchNames";
 
 const staff = { id: 7, gymId: 2, isActive: true, permissions: ["pt.manage"], yoactivStaffId: "yo-7" };
 const live = [{ id: "yo-7", name: "Authoritative name" }];
@@ -35,6 +37,32 @@ test("active account home branch is mandatory and authoritative", () => {
   requirePtHomeGym(2, 2);
   rejects(() => requirePtHomeGym(null, 2), 403);
   rejects(() => requirePtHomeGym(3, 2), 403);
+});
+
+test("Brookefield PT Sales uses its paired physical-studio trainer directory", async () => {
+  const requestedBranches: number[] = [];
+  const roster = await mappedPtTrainers(
+    7727,
+    7728,
+    async (branchId) => {
+      requestedBranches.push(branchId);
+      return [{ id: "trainer-1", name: "Brookefield Trainer" }];
+    },
+    yoactivPeopleDirectoryBranchId,
+  );
+
+  assert.deepEqual(requestedBranches, [7727]);
+  assert.deepEqual(roster, [{ id: "trainer-1", name: "Brookefield Trainer" }]);
+});
+
+test("mapped trainer roster fails as a whole when any required directory fails", async () => {
+  await assert.rejects(
+    mappedPtTrainers(100, 200, async (branchId) => {
+      if (branchId === 200) throw new Error("upstream unavailable");
+      return [{ id: "trainer-1", name: "Partial result" }];
+    }),
+    /Trainer directory lookup failed/,
+  );
 });
 
 // No provider or database calls: guard the route ordering and existing money

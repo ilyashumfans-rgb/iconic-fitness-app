@@ -20,6 +20,12 @@ export interface NetworkCoachPlanInput {
      * @maximum 3650
      */
   duration: number;
+  /**
+     * Display-only session count. Null clears it; omission preserves it.
+     * @minimum 1
+     * @maximum 1000000
+     */
+  sessionCount?: number | null;
   durationUnit: NetworkCoachPlanInputDurationUnit;
   /**
      * @minimum 1

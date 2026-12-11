@@ -50,11 +50,6 @@ export function ReviewSection() {
   return (
     <View style={styles.section}>
       <SectionHeader title="Member reviews" />
-      {reviews.some((review) => review.isSample) ? (
-        <AppText muted size={13} style={styles.note}>
-          Illustrative sample feedback, not verified customer reviews.
-        </AppText>
-      ) : null}
       {reviewsQuery.isError ? (
         <Card>
           <AppText weight="600" accessibilityRole="alert">
@@ -89,13 +84,6 @@ export function ReviewSection() {
         <View style={styles.cards}>
           {visibleReviews.map((review) => (
             <Card key={review.id}>
-              {review.isSample ? (
-                <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
-                  <AppText size={11} weight="700" color={colors.secondaryForeground}>
-                    SAMPLE REVIEW
-                  </AppText>
-                </View>
-              ) : null}
               <AppText weight="700" size={16}>{review.reviewerName}</AppText>
               <AppText muted size={13} style={styles.detail}>{review.branchName}</AppText>
               <View
@@ -127,7 +115,6 @@ export function ReviewSection() {
 
 const styles = StyleSheet.create({
   section: { marginBottom: 28 },
-  note: { marginBottom: 16 },
   cards: { gap: 12 },
   detail: { marginTop: 4 },
   badge: { alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 6, marginBottom: 12 },

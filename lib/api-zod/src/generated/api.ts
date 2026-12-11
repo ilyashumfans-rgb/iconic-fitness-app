@@ -8,11 +8,2474 @@
 import * as zod from 'zod';
 
 
+export const ListNewJoinerGtAssignmentsParams = zod.object({
+  "portal": zod.enum(['partner', 'staff'])
+})
+
+export const ListNewJoinerGtAssignmentsResponse = zod.object({
+  "members": zod.array(zod.object({
+  "source": zod.enum(['bill', 'booking', 'profile']),
+  "sourceId": zod.number(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "amountInr": zod.number(),
+  "joinedAt": zod.coerce.date(),
+  "trainerId": zod.number().nullable(),
+  "trainerName": zod.string().nullable(),
+  "trainerCategory": zod.union([zod.literal('general_trainer'),zod.literal('pt_trainer'),zod.literal('self_experts'),zod.literal(null)]).nullable(),
+  "assignedAt": zod.coerce.date().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "version": zod.number(),
+  "memberLinked": zod.boolean()
+})),
+  "trainers": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "category": zod.enum(['general_trainer', 'pt_trainer', 'self_experts'])
+}))
+})
+
+
+export const AssignNewJoinerGtParams = zod.object({
+  "portal": zod.enum(['partner', 'staff'])
+})
+
+
+
+export const assignNewJoinerGtBodyVersionMin = 0;
+
+
+
+export const AssignNewJoinerGtBody = zod.object({
+  "source": zod.enum(['bill', 'booking', 'profile']),
+  "sourceId": zod.number().min(1),
+  "trainerId": zod.number().min(1),
+  "version": zod.number().min(assignNewJoinerGtBodyVersionMin)
+})
+
+export const AssignNewJoinerGtResponse = zod.object({
+  "members": zod.array(zod.object({
+  "source": zod.enum(['bill', 'booking', 'profile']),
+  "sourceId": zod.number(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "amountInr": zod.number(),
+  "joinedAt": zod.coerce.date(),
+  "trainerId": zod.number().nullable(),
+  "trainerName": zod.string().nullable(),
+  "trainerCategory": zod.union([zod.literal('general_trainer'),zod.literal('pt_trainer'),zod.literal('self_experts'),zod.literal(null)]).nullable(),
+  "assignedAt": zod.coerce.date().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "version": zod.number(),
+  "memberLinked": zod.boolean()
+})),
+  "trainers": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "category": zod.enum(['general_trainer', 'pt_trainer', 'self_experts'])
+}))
+})
+
+
+export const ApproveNewJoinerGtParams = zod.object({
+  "portal": zod.enum(['partner', 'staff'])
+})
+
+
+
+
+
+export const ApproveNewJoinerGtBody = zod.object({
+  "source": zod.enum(['bill', 'booking', 'profile']),
+  "sourceId": zod.number().min(1),
+  "version": zod.number().min(1)
+})
+
+export const ApproveNewJoinerGtResponse = zod.object({
+  "members": zod.array(zod.object({
+  "source": zod.enum(['bill', 'booking', 'profile']),
+  "sourceId": zod.number(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "amountInr": zod.number(),
+  "joinedAt": zod.coerce.date(),
+  "trainerId": zod.number().nullable(),
+  "trainerName": zod.string().nullable(),
+  "trainerCategory": zod.union([zod.literal('general_trainer'),zod.literal('pt_trainer'),zod.literal('self_experts'),zod.literal(null)]).nullable(),
+  "assignedAt": zod.coerce.date().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "version": zod.number(),
+  "memberLinked": zod.boolean()
+})),
+  "trainers": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "category": zod.enum(['general_trainer', 'pt_trainer', 'self_experts'])
+}))
+})
+
+
+/**
+ * @summary Outstanding saved member bills separated into membership and PT
+ */
+export const getPartnerPendingBillBalancesResponseMembershipAmountInrMin = 0;
+
+export const getPartnerPendingBillBalancesResponseMembershipBillCountMin = 0;
+
+export const getPartnerPendingBillBalancesResponsePtAmountInrMin = 0;
+
+export const getPartnerPendingBillBalancesResponsePtBillCountMin = 0;
+
+
+
+export const GetPartnerPendingBillBalancesResponse = zod.object({
+  "membership": zod.object({
+  "amountInr": zod.number().min(getPartnerPendingBillBalancesResponseMembershipAmountInrMin),
+  "billCount": zod.number().min(getPartnerPendingBillBalancesResponseMembershipBillCountMin)
+}),
+  "pt": zod.object({
+  "amountInr": zod.number().min(getPartnerPendingBillBalancesResponsePtAmountInrMin),
+  "billCount": zod.number().min(getPartnerPendingBillBalancesResponsePtBillCountMin)
+})
+})
+
+
+export const matchStaffEnquiryByMobileBodyMobileRegExp = new RegExp('^[0-9]{10}$');
+
+
+export const MatchStaffEnquiryByMobileBody = zod.object({
+  "mobile": zod.string().regex(matchStaffEnquiryByMobileBodyMobileRegExp)
+})
+
+export const MatchStaffEnquiryByMobileResponse = zod.object({
+  "match": zod.union([zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "countryCode": zod.string(),
+  "gender": zod.union([zod.literal('Male'),zod.literal('Female'),zod.literal(null)]).nullable(),
+  "locality": zod.string(),
+  "salesRep": zod.string()
+}),zod.null()])
+})
+
+
+export const requestStaffWhatsappOtpBodyMobileMax = 40;
+
+
+
+export const RequestStaffWhatsappOtpBody = zod.object({
+  "mobile": zod.string().min(1).max(requestStaffWhatsappOtpBodyMobileMax)
+})
+
+export const RequestStaffWhatsappOtpResponse = zod.object({
+  "challengeId": zod.string().uuid(),
+  "expiresInSeconds": zod.number(),
+  "resendAfterSeconds": zod.number(),
+  "message": zod.string()
+})
+
+
+export const verifyStaffWhatsappOtpBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyStaffWhatsappOtpBody = zod.object({
+  "challengeId": zod.string().uuid(),
+  "code": zod.string().regex(verifyStaffWhatsappOtpBodyCodeRegExp)
+})
+
+export const VerifyStaffWhatsappOtpResponse = zod.object({
+  "id": zod.number(),
+  "email": zod.string(),
+  "name": zod.string(),
+  "permissions": zod.array(zod.string()),
+  "gymId": zod.number().nullable(),
+  "staffCategory": zod.string().nullable()
+})
+
+
+export const matchPartnerEnquiryByMobileBodyMobileRegExp = new RegExp('^[0-9]{10}$');
+
+
+export const MatchPartnerEnquiryByMobileBody = zod.object({
+  "mobile": zod.string().regex(matchPartnerEnquiryByMobileBodyMobileRegExp)
+})
+
+export const MatchPartnerEnquiryByMobileResponse = zod.object({
+  "match": zod.union([zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "countryCode": zod.string(),
+  "gender": zod.union([zod.literal('Male'),zod.literal('Female'),zod.literal(null)]).nullable(),
+  "locality": zod.string(),
+  "salesRep": zod.string()
+}),zod.null()])
+})
+
+
+export const lookupPartnerMemberAcrossBranchesBodyMobileRegExp = new RegExp('^[0-9]{10}$');
+
+
+export const LookupPartnerMemberAcrossBranchesBody = zod.object({
+  "mobile": zod.string().regex(lookupPartnerMemberAcrossBranchesBodyMobileRegExp)
+})
+
+export const lookupPartnerMemberAcrossBranchesResponseMatchesMax = 64;
+
+
+
+export const LookupPartnerMemberAcrossBranchesResponse = zod.object({
+  "matches": zod.array(zod.object({
+  "kind": zod.enum(['member', 'enquiry']),
+  "name": zod.string(),
+  "branchName": zod.string(),
+  "followedBy": zod.string(),
+  "gymId": zod.number().nullable(),
+  "leadId": zod.number().nullable()
+})).max(lookupPartnerMemberAcrossBranchesResponseMatchesMax),
+  "yoactivLookupUnavailable": zod.boolean()
+})
+
+
+
+export const listClientsQueryIncludeDeletedDefault = false;
+
+export const ListClientsQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional(),
+  "includeDeleted": zod.boolean().default(listClientsQueryIncludeDeletedDefault)
+})
+
+
+
+
+export const ListClientsResponseItem = zod.object({
+  "clientKey": zod.string(),
+  "branchId": zod.number(),
+  "gymId": zod.number().nullable(),
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "source": zod.enum(['directory', 'sales_profile']),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+})),
+  "profile": zod.union([zod.object({
+  "countryCode": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "age": zod.number().nullable(),
+  "dateOfBirth": zod.string().nullable(),
+  "attendanceId": zod.string().nullable(),
+  "rfIdCard": zod.string().nullable(),
+  "clubId": zod.string().nullable(),
+  "fitnessGoal": zod.string().nullable(),
+  "smsConsent": zod.boolean().nullable(),
+  "emailConsent": zod.boolean().nullable(),
+  "whatsappConsent": zod.boolean().nullable(),
+  "pushConsent": zod.boolean().nullable(),
+  "serviceCard": zod.union([zod.object({
+  "packageId": zod.number(),
+  "packageName": zod.string(),
+  "serviceName": zod.string(),
+  "amountInr": zod.number(),
+  "duration": zod.string(),
+  "startDate": zod.string()
+}),zod.null()])
+}),zod.null()]),
+  "archived": zod.boolean(),
+  "deleted": zod.boolean(),
+  "groupIds": zod.array(zod.number().min(1))
+})
+export const ListClientsResponse = zod.array(ListClientsResponseItem)
+
+
+
+export const listClientRenewalsQuerySearchMax = 120;
+
+export const listClientRenewalsQueryViewDefault = `current`;
+export const listClientRenewalsQueryPageDefault = 1;
+
+export const listClientRenewalsQueryPageSizeDefault = 50;
+export const listClientRenewalsQueryPageSizeMax = 200;
+
+
+
+export const ListClientRenewalsQueryParams = zod.object({
+  "gymId": zod.number().min(1).optional(),
+  "search": zod.string().max(listClientRenewalsQuerySearchMax).optional(),
+  "status": zod.enum(['all', 'active', 'expiring_today', 'expiring_1_7', 'expiring_8_15', 'expiring_16_30', 'expired', 'renewed', 'missing_expiry', 'overdue_followup']).optional(),
+  "view": zod.enum(['current', 'history']).default(listClientRenewalsQueryViewDefault),
+  "page": zod.number().min(1).default(listClientRenewalsQueryPageDefault),
+  "pageSize": zod.number().min(1).max(listClientRenewalsQueryPageSizeMax).default(listClientRenewalsQueryPageSizeDefault)
+})
+
+export const ListClientRenewalsResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "clientKey": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "yoactivBranchId": zod.number().nullable(),
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "membership": zod.object({
+  "sourceBillId": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.string(),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable(),
+  "invoiceDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable()
+}),
+  "membershipCount": zod.number(),
+  "daysRemaining": zod.number().nullable(),
+  "renewalStatus": zod.enum(['active', 'expiring_today', 'expiring_1_7', 'expiring_8_15', 'expiring_16_30', 'expired', 'renewed', 'missing_expiry']),
+  "previousMembershipAmount": zod.number().nullable(),
+  "assignedEmployee": zod.string().nullable(),
+  "lastFollowupAt": zod.date().nullable(),
+  "nextFollowupAt": zod.string().nullable(),
+  "lastFollowupOutcome": zod.union([zod.literal('called_interested'),zod.literal('called_not_interested'),zod.literal('will_renew_later'),zod.literal('payment_pending'),zod.literal('follow_up_required'),zod.literal('no_response'),zod.literal('renewed'),zod.literal('not_renewing'),zod.literal(null)]).nullable(),
+  "paymentStatus": zod.enum(['none', 'creating', 'pending', 'paid', 'failed']),
+  "paymentMode": zod.string().nullable(),
+  "paymentReference": zod.string().nullable(),
+  "paymentUrl": zod.string().url().nullable(),
+  "overdueFollowup": zod.boolean()
+})),
+  "total": zod.number(),
+  "totalAmountInr": zod.number().describe('Sum of membership amounts across every row matching the filter (all pages).'),
+  "rowsWithoutAmount": zod.number().describe('Matching rows whose membership amount is not recorded.'),
+  "page": zod.number(),
+  "pageSize": zod.number(),
+  "summary": zod.object({
+  "totalClients": zod.number(),
+  "activeMemberships": zod.number(),
+  "dueToday": zod.number(),
+  "dueTomorrow": zod.number(),
+  "due7Days": zod.number(),
+  "due15Days": zod.number(),
+  "due30Days": zod.number(),
+  "expiredMemberships": zod.number(),
+  "recentlyExpired": zod.number(),
+  "renewedClients": zod.number(),
+  "pendingRenewalAmountInr": zod.number(),
+  "totalRenewalRevenueInr": zod.number(),
+  "overdueFollowups": zod.number(),
+  "missingExpiryDates": zod.number()
+}),
+  "branches": zod.array(zod.object({
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "area": zod.string(),
+  "yoactivBranchId": zod.number().nullable(),
+  "membershipDataAvailable": zod.boolean(),
+  "clientCount": zod.number()
+})),
+  "branchPerformance": zod.array(zod.object({
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "totalDue": zod.number(),
+  "successfulRenewals": zod.number(),
+  "conversionPercent": zod.number(),
+  "pendingRenewals": zod.number(),
+  "expiredClients": zod.number(),
+  "revenueInr": zod.number(),
+  "employeePerformance": zod.array(zod.object({
+  "employeeName": zod.string(),
+  "renewals": zod.number(),
+  "revenueInr": zod.number()
+}))
+})),
+  "unmappedSourceBranches": zod.array(zod.object({
+  "branchId": zod.number(),
+  "clientRows": zod.number(),
+  "membershipTerms": zod.number()
+}))
+})
+
+
+
+export const exportClientRenewalsQuerySearchMax = 120;
+
+export const exportClientRenewalsQueryViewDefault = `current`;
+
+export const ExportClientRenewalsQueryParams = zod.object({
+  "gymId": zod.number().min(1).optional(),
+  "search": zod.string().max(exportClientRenewalsQuerySearchMax).optional(),
+  "status": zod.enum(['all', 'active', 'expiring_today', 'expiring_1_7', 'expiring_8_15', 'expiring_16_30', 'expired', 'renewed', 'missing_expiry', 'overdue_followup']).optional(),
+  "view": zod.enum(['current', 'history']).default(exportClientRenewalsQueryViewDefault)
+})
+
+export const ExportClientRenewalsResponseItem = zod.object({
+  "clientKey": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "yoactivBranchId": zod.number().nullable(),
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "membership": zod.object({
+  "sourceBillId": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.string(),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable(),
+  "invoiceDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable()
+}),
+  "membershipCount": zod.number(),
+  "daysRemaining": zod.number().nullable(),
+  "renewalStatus": zod.enum(['active', 'expiring_today', 'expiring_1_7', 'expiring_8_15', 'expiring_16_30', 'expired', 'renewed', 'missing_expiry']),
+  "previousMembershipAmount": zod.number().nullable(),
+  "assignedEmployee": zod.string().nullable(),
+  "lastFollowupAt": zod.date().nullable(),
+  "nextFollowupAt": zod.string().nullable(),
+  "lastFollowupOutcome": zod.union([zod.literal('called_interested'),zod.literal('called_not_interested'),zod.literal('will_renew_later'),zod.literal('payment_pending'),zod.literal('follow_up_required'),zod.literal('no_response'),zod.literal('renewed'),zod.literal('not_renewing'),zod.literal(null)]).nullable(),
+  "paymentStatus": zod.enum(['none', 'creating', 'pending', 'paid', 'failed']),
+  "paymentMode": zod.string().nullable(),
+  "paymentReference": zod.string().nullable(),
+  "paymentUrl": zod.string().url().nullable(),
+  "overdueFollowup": zod.boolean()
+})
+export const ExportClientRenewalsResponse = zod.array(ExportClientRenewalsResponseItem)
+
+
+
+
+
+export const ListClientRenewalPlansParams = zod.object({
+  "portal": zod.enum(['admin', 'staff', 'partner']),
+  "gymId": zod.coerce.number().min(1)
+})
+
+export const ListClientRenewalPlansResponseItem = zod.object({
+  "packageId": zod.string(),
+  "name": zod.string(),
+  "serviceName": zod.string(),
+  "listedPriceInr": zod.number(),
+  "durationDays": zod.number()
+})
+export const ListClientRenewalPlansResponse = zod.array(ListClientRenewalPlansResponseItem)
+
+
+
+export const listClientRenewalHistoryPathClientKeyMax = 180;
+
+
+
+export const ListClientRenewalHistoryParams = zod.object({
+  "portal": zod.enum(['admin', 'staff', 'partner']),
+  "gymId": zod.coerce.number().min(1),
+  "clientKey": zod.coerce.string().min(1).max(listClientRenewalHistoryPathClientKeyMax)
+})
+
+export const ListClientRenewalHistoryResponseItem = zod.object({
+  "clientKey": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "yoactivBranchId": zod.number().nullable(),
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "membership": zod.object({
+  "sourceBillId": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.string(),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable(),
+  "invoiceDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable()
+}),
+  "membershipCount": zod.number(),
+  "daysRemaining": zod.number().nullable(),
+  "renewalStatus": zod.enum(['active', 'expiring_today', 'expiring_1_7', 'expiring_8_15', 'expiring_16_30', 'expired', 'renewed', 'missing_expiry']),
+  "previousMembershipAmount": zod.number().nullable(),
+  "assignedEmployee": zod.string().nullable(),
+  "lastFollowupAt": zod.coerce.date().nullable(),
+  "nextFollowupAt": zod.string().nullable(),
+  "lastFollowupOutcome": zod.union([zod.literal('called_interested'),zod.literal('called_not_interested'),zod.literal('will_renew_later'),zod.literal('payment_pending'),zod.literal('follow_up_required'),zod.literal('no_response'),zod.literal('renewed'),zod.literal('not_renewing'),zod.literal(null)]).nullable(),
+  "paymentStatus": zod.enum(['none', 'creating', 'pending', 'paid', 'failed']),
+  "paymentMode": zod.string().nullable(),
+  "paymentReference": zod.string().nullable(),
+  "paymentUrl": zod.string().url().nullable(),
+  "overdueFollowup": zod.boolean()
+})
+export const ListClientRenewalHistoryResponse = zod.array(ListClientRenewalHistoryResponseItem)
+
+
+export const listClientRenewalFollowupsQuerySourceBillIdMax = 120;
+
+
+
+export const ListClientRenewalFollowupsQueryParams = zod.object({
+  "sourceBillId": zod.string().max(listClientRenewalFollowupsQuerySourceBillIdMax).optional()
+})
+
+export const ListClientRenewalFollowupsResponseItem = zod.object({
+  "id": zod.number(),
+  "gymId": zod.number(),
+  "clientKey": zod.string(),
+  "memberId": zod.number().nullable(),
+  "sourceBillId": zod.string(),
+  "outcome": zod.enum(['called_interested', 'called_not_interested', 'will_renew_later', 'payment_pending', 'follow_up_required', 'no_response', 'renewed', 'not_renewing']),
+  "note": zod.string(),
+  "nextFollowupAt": zod.string().nullable(),
+  "createdAt": zod.date(),
+  "employeeName": zod.string()
+})
+export const ListClientRenewalFollowupsResponse = zod.array(ListClientRenewalFollowupsResponseItem)
+
+
+export const createClientRenewalFollowupQuerySourceBillIdMax = 120;
+
+
+
+export const CreateClientRenewalFollowupQueryParams = zod.object({
+  "sourceBillId": zod.string().max(createClientRenewalFollowupQuerySourceBillIdMax).optional()
+})
+
+export const createClientRenewalFollowupBodyNoteMax = 2000;
+
+
+
+export const CreateClientRenewalFollowupBody = zod.object({
+  "outcome": zod.enum(['called_interested', 'called_not_interested', 'will_renew_later', 'payment_pending', 'follow_up_required', 'no_response', 'renewed', 'not_renewing']),
+  "note": zod.string().max(createClientRenewalFollowupBodyNoteMax),
+  "nextFollowupAt": zod.string().nullish()
+})
+
+
+export const createClientRenewalCheckoutQuerySourceBillIdMax = 120;
+
+
+
+export const CreateClientRenewalCheckoutQueryParams = zod.object({
+  "sourceBillId": zod.string().max(createClientRenewalCheckoutQuerySourceBillIdMax)
+})
+
+export const createClientRenewalCheckoutBodyPackageIdMax = 80;
+
+export const createClientRenewalCheckoutBodyCouponCodeMax = 80;
+
+export const createClientRenewalCheckoutBodyRemarksMax = 1000;
+
+
+
+export const CreateClientRenewalCheckoutBody = zod.object({
+  "packageId": zod.string().min(1).max(createClientRenewalCheckoutBodyPackageIdMax),
+  "couponCode": zod.string().max(createClientRenewalCheckoutBodyCouponCodeMax).optional(),
+  "remarks": zod.string().max(createClientRenewalCheckoutBodyRemarksMax).optional()
+})
+
+
+
+
+
+export const UpdateClientStateQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const UpdateClientStateBody = zod.object({
+  "archived": zod.boolean(),
+  "deleted": zod.boolean()
+})
+
+export const UpdateClientStateResponse = zod.object({
+  "clientKey": zod.string(),
+  "archived": zod.boolean(),
+  "deleted": zod.boolean()
+})
+
+
+
+
+
+export const ListClientGroupsQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const ListClientGroupsResponseItem = zod.object({
+  "id": zod.number(),
+  "branchId": zod.number(),
+  "name": zod.string(),
+  "kind": zod.enum(['custom', 'mailer']),
+  "memberCount": zod.number(),
+  "createdAt": zod.date()
+})
+export const ListClientGroupsResponse = zod.array(ListClientGroupsResponseItem)
+
+
+
+
+
+export const CreateClientGroupQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const createClientGroupBodyNameMax = 100;
+
+
+
+export const CreateClientGroupBody = zod.object({
+  "name": zod.string().min(1).max(createClientGroupBodyNameMax),
+  "kind": zod.enum(['custom', 'mailer'])
+})
+
+
+
+
+
+export const AddClientsToGroupQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const addClientsToGroupBodyClientKeysItemMax = 180;
+
+export const addClientsToGroupBodyClientKeysMax = 500;
+
+
+
+export const AddClientsToGroupBody = zod.object({
+  "clientKeys": zod.array(zod.string().min(1).max(addClientsToGroupBodyClientKeysItemMax)).min(1).max(addClientsToGroupBodyClientKeysMax)
+})
+
+export const AddClientsToGroupResponse = zod.object({
+  "id": zod.number(),
+  "branchId": zod.number(),
+  "name": zod.string(),
+  "kind": zod.enum(['custom', 'mailer']),
+  "memberCount": zod.number(),
+  "createdAt": zod.date()
+})
+
+
+
+
+
+export const ListClientCallLogsQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const ListClientCallLogsResponseItem = zod.object({
+  "id": zod.number(),
+  "clientKey": zod.string(),
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string(),
+  "createdAt": zod.date(),
+  "staffName": zod.string()
+})
+export const ListClientCallLogsResponse = zod.array(ListClientCallLogsResponseItem)
+
+
+
+
+
+export const CreateClientCallLogQueryParams = zod.object({
+  "branchId": zod.number().min(1).optional()
+})
+
+export const createClientCallLogBodyNoteMax = 2000;
+
+
+
+export const CreateClientCallLogBody = zod.object({
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string().max(createClientCallLogBodyNoteMax)
+})
+
+
+export const ListAdminYoactivBranchesResponseItem = zod.object({
+  "branchId": zod.number(),
+  "gymId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "gymLabel": zod.string().nullable(),
+  "ptBranchId": zod.number().nullable()
+})
+export const ListAdminYoactivBranchesResponse = zod.array(ListAdminYoactivBranchesResponseItem)
+
+
+export const ListPartnerYoactivBranchesResponseItem = zod.object({
+  "branchId": zod.number(),
+  "gymId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "gymLabel": zod.string().nullable(),
+  "ptBranchId": zod.number().nullable()
+})
+export const ListPartnerYoactivBranchesResponse = zod.array(ListPartnerYoactivBranchesResponseItem)
+
+
+export const ListStaffYoactivBranchesResponseItem = zod.object({
+  "branchId": zod.number(),
+  "gymId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "gymLabel": zod.string().nullable(),
+  "ptBranchId": zod.number().nullable()
+})
+export const ListStaffYoactivBranchesResponse = zod.array(ListStaffYoactivBranchesResponseItem)
+
+
+export const ListStaffLocalMembersResponseItem = zod.object({
+  "gymId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "lastActivityAt": zod.coerce.date().nullable()
+})
+export const ListStaffLocalMembersResponse = zod.array(ListStaffLocalMembersResponseItem)
+
+
+
+
+
+export const ListAdminYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1)
+})
+
+export const ListAdminYoactivMembersResponseItem = zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+})
+export const ListAdminYoactivMembersResponse = zod.array(ListAdminYoactivMembersResponseItem)
+
+
+
+
+
+export const ListPartnerYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1)
+})
+
+export const ListPartnerYoactivMembersResponseItem = zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+})
+export const ListPartnerYoactivMembersResponse = zod.array(ListPartnerYoactivMembersResponseItem)
+
+
+
+
+
+export const ListStaffYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional()
+})
+
+export const ListStaffYoactivMembersResponseItem = zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+})
+export const ListStaffYoactivMembersResponse = zod.array(ListStaffYoactivMembersResponseItem)
+
+
+
+
+
+
+export const GetAdminYoactivMemberDetailQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional(),
+  "memberId": zod.coerce.number().min(1).optional(),
+  "mobile": zod.coerce.string().optional()
+})
+
+export const GetAdminYoactivMemberDetailResponse = zod.object({
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}))
+})
+
+
+
+
+
+
+export const GetPartnerYoactivMemberDetailQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1),
+  "memberId": zod.coerce.number().min(1).optional(),
+  "mobile": zod.coerce.string().optional()
+})
+
+export const GetPartnerYoactivMemberDetailResponse = zod.object({
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}))
+})
+
+
+
+
+
+
+export const GetStaffYoactivMemberDetailQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional(),
+  "memberId": zod.coerce.number().min(1).optional(),
+  "mobile": zod.coerce.string().optional()
+})
+
+export const GetStaffYoactivMemberDetailResponse = zod.object({
+  "memberId": zod.number().nullable(),
+  "name": zod.string(),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}))
+})
+
+
+
+
+
+export const ListStaffYoactivTrainersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional()
+})
+
+export const ListStaffYoactivTrainersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "photoUrl": zod.string().nullable(),
+  "sourceBranchId": zod.number().optional()
+})
+export const ListStaffYoactivTrainersResponse = zod.array(ListStaffYoactivTrainersResponseItem)
+
+
+
+
+
+export const SetStaffYoactivTrainerPhotoParams = zod.object({
+  "trainerId": zod.coerce.string().min(1)
+})
+
+
+export const setStaffYoactivTrainerPhotoBodyImageUrlMax = 2000;
+
+
+
+export const SetStaffYoactivTrainerPhotoBody = zod.object({
+  "branchId": zod.number().min(1),
+  "imageUrl": zod.string().min(1).max(setStaffYoactivTrainerPhotoBodyImageUrlMax)
+})
+
+export const SetStaffYoactivTrainerPhotoResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+
+
+
+export const RemoveStaffYoactivTrainerPhotoParams = zod.object({
+  "trainerId": zod.coerce.string().min(1)
+})
+
+
+
+
+export const RemoveStaffYoactivTrainerPhotoQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1)
+})
+
+export const RemoveStaffYoactivTrainerPhotoResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+
+
+
+export const RefreshAdminYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1)
+})
+
+export const RefreshAdminYoactivMembersResponse = zod.object({
+  "memberCount": zod.number(),
+  "detailsRefreshed": zod.number(),
+  "detailsFailed": zod.number()
+})
+
+
+export const SyncAdminYoactivTrainerDirectoryResponse = zod.object({
+  "branchCount": zod.number(),
+  "branchesSucceeded": zod.number(),
+  "branchesFailed": zod.number(),
+  "trainersSaved": zod.number(),
+  "details": zod.array(zod.object({
+  "gymId": zod.number(),
+  "branchId": zod.number(),
+  "sourceBranchId": zod.number(),
+  "trainersSaved": zod.number(),
+  "error": zod.string().optional()
+}))
+})
+
+
+
+
+
+export const RefreshPartnerYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1)
+})
+
+export const RefreshPartnerYoactivMembersResponse = zod.object({
+  "memberCount": zod.number(),
+  "detailsRefreshed": zod.number(),
+  "detailsFailed": zod.number()
+})
+
+
+
+
+
+export const RefreshStaffYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1)
+})
+
+export const RefreshStaffYoactivMembersResponse = zod.object({
+  "memberCount": zod.number(),
+  "detailsRefreshed": zod.number(),
+  "detailsFailed": zod.number()
+})
+
+
+
+
+
+export const ExportAdminYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1)
+})
+
+
+
+
+export const ExportAdminYoactivMembersResponse = zod.object({
+  "members": zod.array(zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+}).and(zod.object({
+  "branchId": zod.number().min(1)
+}))),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}).and(zod.object({
+  "memberId": zod.number()
+})))
+})
+
+
+
+
+
+export const ExportPartnerYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1)
+})
+
+
+
+
+export const ExportPartnerYoactivMembersResponse = zod.object({
+  "members": zod.array(zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+}).and(zod.object({
+  "branchId": zod.number().min(1)
+}))),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}).and(zod.object({
+  "memberId": zod.number()
+})))
+})
+
+
+
+
+
+export const ExportStaffYoactivMembersQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional()
+})
+
+
+
+
+export const ExportStaffYoactivMembersResponse = zod.object({
+  "members": zod.array(zod.object({
+  "memberId": zod.number(),
+  "name": zod.string(),
+  "mobile": zod.string(),
+  "email": zod.string(),
+  "status": zod.string(),
+  "photoUrl": zod.string().nullable()
+}).and(zod.object({
+  "branchId": zod.number().min(1)
+}))),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number(),
+  "branchName": zod.string(),
+  "planName": zod.string(),
+  "serviceName": zod.string(),
+  "status": zod.enum(['active', 'paused', 'expired']),
+  "startDate": zod.string().nullable(),
+  "expiryDate": zod.string().nullable(),
+  "sessionsTotal": zod.number().nullable(),
+  "sessionsUsed": zod.number().nullable(),
+  "billId": zod.string(),
+  "invoiceDate": zod.string().nullable(),
+  "amountInr": zod.number().nullable(),
+  "discountInr": zod.number().nullable()
+}).and(zod.object({
+  "memberId": zod.number()
+})))
+})
+
+
+
+
+
+export const importAdminYoactivMembersBodyMembersItemNameMax = 160;
+
+export const importAdminYoactivMembersBodyMembersItemMobileMax = 40;
+
+export const importAdminYoactivMembersBodyMembersItemEmailMax = 254;
+
+export const importAdminYoactivMembersBodyMembersItemStatusMax = 80;
+
+export const importAdminYoactivMembersBodyMembersItemPhotoUrlMax = 2000;
+
+export const importAdminYoactivMembersBodyMembersMax = 20000;
+
+
+
+export const importAdminYoactivMembersBodyMembershipsItemBranchNameMax = 160;
+
+export const importAdminYoactivMembersBodyMembershipsItemServiceNameMax = 160;
+
+export const importAdminYoactivMembersBodyMembershipsItemPlanNameMax = 160;
+
+export const importAdminYoactivMembersBodyMembershipsItemBillIdMax = 120;
+
+export const importAdminYoactivMembersBodyMembershipsMax = 100000;
+
+
+
+export const ImportAdminYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1),
+  "members": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "name": zod.string().max(importAdminYoactivMembersBodyMembersItemNameMax).optional(),
+  "mobile": zod.string().max(importAdminYoactivMembersBodyMembersItemMobileMax).optional(),
+  "email": zod.string().max(importAdminYoactivMembersBodyMembersItemEmailMax).optional(),
+  "status": zod.string().max(importAdminYoactivMembersBodyMembersItemStatusMax).optional(),
+  "photoUrl": zod.string().max(importAdminYoactivMembersBodyMembersItemPhotoUrlMax).optional()
+})).max(importAdminYoactivMembersBodyMembersMax),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "branchName": zod.string().max(importAdminYoactivMembersBodyMembershipsItemBranchNameMax).optional(),
+  "serviceName": zod.string().max(importAdminYoactivMembersBodyMembershipsItemServiceNameMax).optional(),
+  "planName": zod.string().min(1).max(importAdminYoactivMembersBodyMembershipsItemPlanNameMax),
+  "status": zod.enum(['active', 'paused', 'expired']).optional(),
+  "startDate": zod.string().nullish(),
+  "expiryDate": zod.string().nullish(),
+  "sessionsTotal": zod.number().nullish(),
+  "sessionsUsed": zod.number().nullish(),
+  "billId": zod.string().max(importAdminYoactivMembersBodyMembershipsItemBillIdMax).optional(),
+  "invoiceDate": zod.string().nullish(),
+  "amountInr": zod.number().nullish(),
+  "discountInr": zod.number().nullish()
+})).max(importAdminYoactivMembersBodyMembershipsMax)
+})
+
+export const ImportAdminYoactivMembersResponse = zod.object({
+  "ok": zod.boolean(),
+  "importedMembers": zod.number(),
+  "importedMemberships": zod.number()
+})
+
+
+
+
+
+export const importPartnerYoactivMembersBodyMembersItemNameMax = 160;
+
+export const importPartnerYoactivMembersBodyMembersItemMobileMax = 40;
+
+export const importPartnerYoactivMembersBodyMembersItemEmailMax = 254;
+
+export const importPartnerYoactivMembersBodyMembersItemStatusMax = 80;
+
+export const importPartnerYoactivMembersBodyMembersItemPhotoUrlMax = 2000;
+
+export const importPartnerYoactivMembersBodyMembersMax = 20000;
+
+
+
+export const importPartnerYoactivMembersBodyMembershipsItemBranchNameMax = 160;
+
+export const importPartnerYoactivMembersBodyMembershipsItemServiceNameMax = 160;
+
+export const importPartnerYoactivMembersBodyMembershipsItemPlanNameMax = 160;
+
+export const importPartnerYoactivMembersBodyMembershipsItemBillIdMax = 120;
+
+export const importPartnerYoactivMembersBodyMembershipsMax = 100000;
+
+
+
+export const ImportPartnerYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1),
+  "members": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "name": zod.string().max(importPartnerYoactivMembersBodyMembersItemNameMax).optional(),
+  "mobile": zod.string().max(importPartnerYoactivMembersBodyMembersItemMobileMax).optional(),
+  "email": zod.string().max(importPartnerYoactivMembersBodyMembersItemEmailMax).optional(),
+  "status": zod.string().max(importPartnerYoactivMembersBodyMembersItemStatusMax).optional(),
+  "photoUrl": zod.string().max(importPartnerYoactivMembersBodyMembersItemPhotoUrlMax).optional()
+})).max(importPartnerYoactivMembersBodyMembersMax),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "branchName": zod.string().max(importPartnerYoactivMembersBodyMembershipsItemBranchNameMax).optional(),
+  "serviceName": zod.string().max(importPartnerYoactivMembersBodyMembershipsItemServiceNameMax).optional(),
+  "planName": zod.string().min(1).max(importPartnerYoactivMembersBodyMembershipsItemPlanNameMax),
+  "status": zod.enum(['active', 'paused', 'expired']).optional(),
+  "startDate": zod.string().nullish(),
+  "expiryDate": zod.string().nullish(),
+  "sessionsTotal": zod.number().nullish(),
+  "sessionsUsed": zod.number().nullish(),
+  "billId": zod.string().max(importPartnerYoactivMembersBodyMembershipsItemBillIdMax).optional(),
+  "invoiceDate": zod.string().nullish(),
+  "amountInr": zod.number().nullish(),
+  "discountInr": zod.number().nullish()
+})).max(importPartnerYoactivMembersBodyMembershipsMax)
+})
+
+export const ImportPartnerYoactivMembersResponse = zod.object({
+  "ok": zod.boolean(),
+  "importedMembers": zod.number(),
+  "importedMemberships": zod.number()
+})
+
+
+
+
+
+export const importStaffYoactivMembersBodyMembersItemNameMax = 160;
+
+export const importStaffYoactivMembersBodyMembersItemMobileMax = 40;
+
+export const importStaffYoactivMembersBodyMembersItemEmailMax = 254;
+
+export const importStaffYoactivMembersBodyMembersItemStatusMax = 80;
+
+export const importStaffYoactivMembersBodyMembersItemPhotoUrlMax = 2000;
+
+export const importStaffYoactivMembersBodyMembersMax = 20000;
+
+
+
+export const importStaffYoactivMembersBodyMembershipsItemBranchNameMax = 160;
+
+export const importStaffYoactivMembersBodyMembershipsItemServiceNameMax = 160;
+
+export const importStaffYoactivMembersBodyMembershipsItemPlanNameMax = 160;
+
+export const importStaffYoactivMembersBodyMembershipsItemBillIdMax = 120;
+
+export const importStaffYoactivMembersBodyMembershipsMax = 100000;
+
+
+
+export const ImportStaffYoactivMembersBody = zod.object({
+  "branchId": zod.number().min(1),
+  "members": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "name": zod.string().max(importStaffYoactivMembersBodyMembersItemNameMax).optional(),
+  "mobile": zod.string().max(importStaffYoactivMembersBodyMembersItemMobileMax).optional(),
+  "email": zod.string().max(importStaffYoactivMembersBodyMembersItemEmailMax).optional(),
+  "status": zod.string().max(importStaffYoactivMembersBodyMembersItemStatusMax).optional(),
+  "photoUrl": zod.string().max(importStaffYoactivMembersBodyMembersItemPhotoUrlMax).optional()
+})).max(importStaffYoactivMembersBodyMembersMax),
+  "memberships": zod.array(zod.object({
+  "branchId": zod.number().min(1),
+  "memberId": zod.number().min(1),
+  "branchName": zod.string().max(importStaffYoactivMembersBodyMembershipsItemBranchNameMax).optional(),
+  "serviceName": zod.string().max(importStaffYoactivMembersBodyMembershipsItemServiceNameMax).optional(),
+  "planName": zod.string().min(1).max(importStaffYoactivMembersBodyMembershipsItemPlanNameMax),
+  "status": zod.enum(['active', 'paused', 'expired']).optional(),
+  "startDate": zod.string().nullish(),
+  "expiryDate": zod.string().nullish(),
+  "sessionsTotal": zod.number().nullish(),
+  "sessionsUsed": zod.number().nullish(),
+  "billId": zod.string().max(importStaffYoactivMembersBodyMembershipsItemBillIdMax).optional(),
+  "invoiceDate": zod.string().nullish(),
+  "amountInr": zod.number().nullish(),
+  "discountInr": zod.number().nullish()
+})).max(importStaffYoactivMembersBodyMembershipsMax)
+})
+
+export const ImportStaffYoactivMembersResponse = zod.object({
+  "ok": zod.boolean(),
+  "importedMembers": zod.number(),
+  "importedMemberships": zod.number()
+})
+
+
+export const ListBiometricMappingsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListBiometricMappingsResponseItem = zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "gymId": zod.number(),
+  "memberCode": zod.string(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "memberReference": zod.string(),
+  "validFrom": zod.string(),
+  "validTo": zod.string().nullable(),
+  "createdBy": zod.number(),
+  "endedBy": zod.number().nullable()
+})
+export const ListBiometricMappingsResponse = zod.array(ListBiometricMappingsResponseItem)
+
+
+export const SaveBiometricMappingParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const saveBiometricMappingBodyMemberCodeMax = 64;
+
+
+
+export const SaveBiometricMappingBody = zod.object({
+  "memberCode": zod.string().min(1).max(saveBiometricMappingBodyMemberCodeMax),
+  "userId": zod.number().nullable(),
+  "expectedMappingId": zod.number().nullable()
+})
+
+export const SaveBiometricMappingResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const searchBiometricMembersQuerySearchMin = 2;
+export const searchBiometricMembersQuerySearchMax = 100;
+
+
+
+export const SearchBiometricMembersQueryParams = zod.object({
+  "search": zod.string().min(searchBiometricMembersQuerySearchMin).max(searchBiometricMembersQuerySearchMax)
+})
+
+export const SearchBiometricMembersResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "memberReference": zod.string()
+})
+export const SearchBiometricMembersResponse = zod.array(SearchBiometricMembersResponseItem)
+
+
+
+export const searchBiometricStaffQuerySearchMin = 2;
+export const searchBiometricStaffQuerySearchMax = 100;
+
+
+
+export const SearchBiometricStaffQueryParams = zod.object({
+  "deviceId": zod.coerce.number().min(1),
+  "search": zod.coerce.string().min(searchBiometricStaffQuerySearchMin).max(searchBiometricStaffQuerySearchMax)
+})
+
+export const SearchBiometricStaffResponseItem = zod.object({
+  "id": zod.number().describe('Local staff table ID used for biometric mapping'),
+  "name": zod.string(),
+  "externalStaffId": zod.string().nullable(),
+  "staffCategory": zod.string().nullable()
+})
+export const SearchBiometricStaffResponse = zod.array(SearchBiometricStaffResponseItem)
+
+
+export const ListBiometricStaffMappingsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListBiometricStaffMappingsResponseItem = zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "gymId": zod.number(),
+  "deviceCode": zod.string(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "validFrom": zod.coerce.date(),
+  "validTo": zod.coerce.date().nullable(),
+  "createdBy": zod.number(),
+  "endedBy": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListBiometricStaffMappingsResponse = zod.array(ListBiometricStaffMappingsResponseItem)
+
+
+export const SaveBiometricStaffMappingParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const saveBiometricStaffMappingBodyDeviceCodeMax = 64;
+
+
+
+
+
+export const SaveBiometricStaffMappingBody = zod.object({
+  "deviceCode": zod.string().min(1).max(saveBiometricStaffMappingBodyDeviceCodeMax),
+  "staffId": zod.number().min(1).nullable(),
+  "expectedMappingId": zod.number().min(1).nullable(),
+  "effectiveAt": zod.coerce.date()
+})
+
+export const SaveBiometricStaffMappingResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+export const ListBiometricStaffMappingAuditParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListBiometricStaffMappingAuditResponseItem = zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "deviceCode": zod.string(),
+  "action": zod.enum(['created', 'changed', 'deactivated']),
+  "actorAdminId": zod.number(),
+  "actorAdminName": zod.string(),
+  "previousStaffId": zod.number().nullable(),
+  "previousStaffName": zod.string().nullable(),
+  "newStaffId": zod.number().nullable(),
+  "newStaffName": zod.string().nullable(),
+  "effectiveAt": zod.coerce.date(),
+  "recordedAt": zod.coerce.date()
+})
+export const ListBiometricStaffMappingAuditResponse = zod.array(ListBiometricStaffMappingAuditResponseItem)
+
+
+export const PreviewBiometricStaffImportParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const previewBiometricStaffImportBodyRowsItemDeviceCodeMax = 64;
+
+export const previewBiometricStaffImportBodyRowsItemStaffIdMax = 64;
+
+export const previewBiometricStaffImportBodyRowsItemEffectiveAtMax = 64;
+
+export const previewBiometricStaffImportBodyRowsMax = 500;
+
+
+
+export const PreviewBiometricStaffImportBody = zod.object({
+  "rows": zod.array(zod.object({
+  "rowNumber": zod.number().min(1),
+  "deviceCode": zod.string().max(previewBiometricStaffImportBodyRowsItemDeviceCodeMax),
+  "staffId": zod.string().max(previewBiometricStaffImportBodyRowsItemStaffIdMax).describe('Local staff table ID'),
+  "effectiveAt": zod.string().max(previewBiometricStaffImportBodyRowsItemEffectiveAtMax).describe('ISO 8601 timestamp with timezone')
+})).max(previewBiometricStaffImportBodyRowsMax)
+})
+
+export const PreviewBiometricStaffImportResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "rowNumber": zod.number(),
+  "deviceCode": zod.string(),
+  "staffId": zod.number().nullable(),
+  "staffName": zod.string().nullable(),
+  "effectiveAt": zod.coerce.date().nullable(),
+  "expectedMappingId": zod.number().nullable(),
+  "status": zod.enum(['ready', 'invalid', 'conflict']),
+  "message": zod.string().nullable()
+})),
+  "readyCount": zod.number(),
+  "errorCount": zod.number(),
+  "canImport": zod.boolean()
+})
+
+
+export const CommitBiometricStaffImportParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const commitBiometricStaffImportBodyRowsItemDeviceCodeMax = 64;
+
+
+
+export const commitBiometricStaffImportBodyRowsMax = 500;
+
+
+
+export const CommitBiometricStaffImportBody = zod.object({
+  "rows": zod.array(zod.object({
+  "rowNumber": zod.number().min(1),
+  "deviceCode": zod.string().min(1).max(commitBiometricStaffImportBodyRowsItemDeviceCodeMax),
+  "staffId": zod.number().min(1),
+  "effectiveAt": zod.coerce.date(),
+  "expectedMappingId": zod.number().min(1).nullable()
+})).min(1).max(commitBiometricStaffImportBodyRowsMax)
+})
+
+export const CommitBiometricStaffImportResponse = zod.object({
+  "created": zod.number(),
+  "changed": zod.number(),
+  "mappings": zod.array(zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "gymId": zod.number(),
+  "deviceCode": zod.string(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "validFrom": zod.coerce.date(),
+  "validTo": zod.coerce.date().nullable(),
+  "createdBy": zod.number(),
+  "endedBy": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+
+export const listBiometricStaffEventsQueryUnmappedOnlyDefault = false;
+export const listBiometricStaffEventsQueryPageDefault = 1;
+
+
+
+export const ListBiometricStaffEventsQueryParams = zod.object({
+  "deviceId": zod.coerce.number().min(1),
+  "unmappedOnly": zod.coerce.boolean().default(listBiometricStaffEventsQueryUnmappedOnlyDefault).describe('When true, return only unmapped punches; otherwise return mapped staff punches.'),
+  "from": zod.date().optional(),
+  "to": zod.date().optional(),
+  "page": zod.coerce.number().min(1).default(listBiometricStaffEventsQueryPageDefault)
+})
+
+export const ListBiometricStaffEventsResponse = zod.object({
+  "events": zod.array(zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "gymId": zod.number(),
+  "deviceCode": zod.string(),
+  "occurredAt": zod.coerce.date(),
+  "receivedAt": zod.coerce.date(),
+  "direction": zod.string(),
+  "punchCode": zod.string(),
+  "verificationMethod": zod.string().nullable(),
+  "mappingId": zod.number().nullable(),
+  "staffId": zod.number().nullable(),
+  "staffName": zod.string().nullable(),
+  "isUnmapped": zod.boolean()
+})),
+  "page": zod.number(),
+  "hasMore": zod.boolean(),
+  "totalUnmapped": zod.number()
+})
+
+
+
+export const listBiometricDevicesQuerySearchMax = 100;
+
+
+
+export const ListBiometricDevicesQueryParams = zod.object({
+  "unknownApprovalHistory": zod.coerce.boolean().optional().describe('When true, return only devices with no import cutoff and no recorded all-history approval. A missing record does not establish whether an older device was approved before approval logging began.'),
+  "branchId": zod.coerce.number().min(1).optional().describe('When provided, return only devices assigned to this branch.'),
+  "search": zod.coerce.string().max(listBiometricDevicesQuerySearchMax).optional().describe('Case-insensitive substring search across registered device names and serial numbers.')
+})
+
+export const listBiometricDevicesResponseDevicesItemIgnoredPunchCountMin = 0;
+
+export const listBiometricDevicesResponseDevicesItemPunchCountMin = 0;
+
+
+
+export const ListBiometricDevicesResponse = zod.object({
+  "devices": zod.array(zod.object({
+  "id": zod.number(),
+  "serialNumber": zod.string(),
+  "gymId": zod.number(),
+  "name": zod.string(),
+  "model": zod.string(),
+  "direction": zod.enum(['device', 'in', 'out']),
+  "importFromDate": zod.coerce.date().nullable(),
+  "hasAllHistoryApproval": zod.boolean().describe('Whether a saved administrator approval exists for importing all queued dates. A missing record does not establish whether an older device was approved before approval logging began; unknown-history filtering also excludes devices with an import cutoff.'),
+  "ignoredPunchCount": zod.number().min(listBiometricDevicesResponseDevicesItemIgnoredPunchCountMin),
+  "earliestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "latestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "enabled": zod.boolean(),
+  "staffAttendanceEnabled": zod.boolean().describe('Route unknown punches on this device to the separate unmapped staff review queue.'),
+  "lastSeenAt": zod.string().nullable(),
+  "lastPunchAt": zod.coerce.date().nullable().describe('Most recent delivered attendance punch; distinct from connector contact.'),
+  "punchCount": zod.number().min(listBiometricDevicesResponseDevicesItemPunchCountMin),
+  "createdAt": zod.string(),
+  "status": zod.enum(['awaiting_connection', 'receiving', 'offline', 'disabled'])
+})),
+  "branches": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}))
+})
+
+
+export const createBiometricDeviceBodySerialNumberMax = 64;
+
+
+export const createBiometricDeviceBodyNameMax = 100;
+
+
+
+export const CreateBiometricDeviceBody = zod.object({
+  "serialNumber": zod.string().min(1).max(createBiometricDeviceBodySerialNumberMax),
+  "gymId": zod.number().min(1),
+  "name": zod.string().min(1).max(createBiometricDeviceBodyNameMax),
+  "model": zod.enum(['F18', 'X990', 'AiFace-Mars']),
+  "direction": zod.enum(['device', 'in', 'out']),
+  "importFromDate": zod.coerce.date().nullable(),
+  "allHistoryConfirmed": zod.boolean().describe('Administrator confirms that all queued history may be imported when no first-import date is selected; the approval is recorded with the administrator and time.'),
+  "verifiedOnSite": zod.literal(true).describe('Administrator confirms the terminal serial and assigned branch were checked on site.'),
+  "staffAttendanceEnabled": zod.boolean().describe('Route unknown punches on this device to the separate unmapped staff review queue.')
+})
+
+
+export const UpdateBiometricDeviceParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateBiometricDeviceBodyNameMax = 100;
+
+
+
+export const UpdateBiometricDeviceBody = zod.object({
+  "name": zod.string().min(1).max(updateBiometricDeviceBodyNameMax),
+  "direction": zod.enum(['device', 'in', 'out']),
+  "enabled": zod.boolean(),
+  "importFromDate": zod.coerce.date().nullable(),
+  "staffAttendanceEnabled": zod.boolean()
+})
+
+export const updateBiometricDeviceResponseIgnoredPunchCountMin = 0;
+
+export const updateBiometricDeviceResponsePunchCountMin = 0;
+
+
+
+export const UpdateBiometricDeviceResponse = zod.object({
+  "id": zod.number(),
+  "serialNumber": zod.string(),
+  "gymId": zod.number(),
+  "name": zod.string(),
+  "model": zod.string(),
+  "direction": zod.enum(['device', 'in', 'out']),
+  "importFromDate": zod.coerce.date().nullable(),
+  "hasAllHistoryApproval": zod.boolean().describe('Whether a saved administrator approval exists for importing all queued dates. A missing record does not establish whether an older device was approved before approval logging began; unknown-history filtering also excludes devices with an import cutoff.'),
+  "ignoredPunchCount": zod.number().min(updateBiometricDeviceResponseIgnoredPunchCountMin),
+  "earliestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "latestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "enabled": zod.boolean(),
+  "staffAttendanceEnabled": zod.boolean().describe('Route unknown punches on this device to the separate unmapped staff review queue.'),
+  "lastSeenAt": zod.string().nullable(),
+  "lastPunchAt": zod.coerce.date().nullable().describe('Most recent delivered attendance punch; distinct from connector contact.'),
+  "punchCount": zod.number().min(updateBiometricDeviceResponsePunchCountMin),
+  "createdAt": zod.string(),
+  "status": zod.enum(['awaiting_connection', 'receiving', 'offline', 'disabled'])
+})
+
+
+export const ListBiometricDeviceCutoffHistoryParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListBiometricDeviceCutoffHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "branchName": zod.string(),
+  "previousImportFromDate": zod.coerce.date().nullable(),
+  "importFromDate": zod.coerce.date().nullable(),
+  "changedByAdminId": zod.number(),
+  "changedByAdminName": zod.string(),
+  "changedAt": zod.coerce.date()
+})
+export const ListBiometricDeviceCutoffHistoryResponse = zod.array(ListBiometricDeviceCutoffHistoryResponseItem)
+
+
+
+
+
+export const ListBiometricCutoffHistoryQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional(),
+  "deviceIds": zod.coerce.string().optional().describe('Comma-separated registered device IDs'),
+  "from": zod.date().optional().describe('First change date in Asia\/Kolkata'),
+  "to": zod.date().optional().describe('Last change date in Asia\/Kolkata')
+})
+
+export const ListBiometricCutoffHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "deviceName": zod.string(),
+  "serialNumber": zod.string(),
+  "branchName": zod.string(),
+  "previousImportFromDate": zod.coerce.date().nullable(),
+  "importFromDate": zod.coerce.date().nullable(),
+  "changedByAdminId": zod.number(),
+  "changedByAdminName": zod.string(),
+  "changedAt": zod.coerce.date()
+})
+export const ListBiometricCutoffHistoryResponse = zod.array(ListBiometricCutoffHistoryResponseItem)
+
+
+
+
+
+export const ListBiometricAllHistoryApprovalsQueryParams = zod.object({
+  "branchId": zod.coerce.number().min(1).optional(),
+  "deviceIds": zod.coerce.string().optional().describe('Comma-separated registered device IDs'),
+  "from": zod.date().optional().describe('First approval date in Asia\/Kolkata'),
+  "to": zod.date().optional().describe('Last approval date in Asia\/Kolkata')
+})
+
+export const ListBiometricAllHistoryApprovalsResponseItem = zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "deviceName": zod.string(),
+  "serialNumber": zod.string(),
+  "branchName": zod.string(),
+  "approvedByAdminId": zod.number(),
+  "approvedByAdminName": zod.string(),
+  "approvedAt": zod.coerce.date()
+})
+export const ListBiometricAllHistoryApprovalsResponse = zod.array(ListBiometricAllHistoryApprovalsResponseItem)
+
+
+export const RotateBiometricDeviceKeyParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const rotateBiometricDeviceKeyResponseDeviceIgnoredPunchCountMin = 0;
+
+export const rotateBiometricDeviceKeyResponseDevicePunchCountMin = 0;
+
+
+
+export const RotateBiometricDeviceKeyResponse = zod.object({
+  "device": zod.object({
+  "id": zod.number(),
+  "serialNumber": zod.string(),
+  "gymId": zod.number(),
+  "name": zod.string(),
+  "model": zod.string(),
+  "direction": zod.enum(['device', 'in', 'out']),
+  "importFromDate": zod.coerce.date().nullable(),
+  "hasAllHistoryApproval": zod.boolean().describe('Whether a saved administrator approval exists for importing all queued dates. A missing record does not establish whether an older device was approved before approval logging began; unknown-history filtering also excludes devices with an import cutoff.'),
+  "ignoredPunchCount": zod.number().min(rotateBiometricDeviceKeyResponseDeviceIgnoredPunchCountMin),
+  "earliestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "latestIgnoredPunchDate": zod.coerce.date().nullable(),
+  "enabled": zod.boolean(),
+  "staffAttendanceEnabled": zod.boolean().describe('Route unknown punches on this device to the separate unmapped staff review queue.'),
+  "lastSeenAt": zod.string().nullable(),
+  "lastPunchAt": zod.coerce.date().nullable().describe('Most recent delivered attendance punch; distinct from connector contact.'),
+  "punchCount": zod.number().min(rotateBiometricDeviceKeyResponseDevicePunchCountMin),
+  "createdAt": zod.string(),
+  "status": zod.enum(['awaiting_connection', 'receiving', 'offline', 'disabled'])
+}),
+  "connectorKey": zod.string(),
+  "ingestPath": zod.string()
+})
+
+
+export const listBiometricEventsQueryPageDefault = 1;
+
+export const ListBiometricEventsQueryParams = zod.object({
+  "gymId": zod.coerce.number().optional(),
+  "deviceId": zod.coerce.number().optional(),
+  "memberCode": zod.coerce.string().optional(),
+  "from": zod.date().optional(),
+  "to": zod.date().optional(),
+  "page": zod.coerce.number().default(listBiometricEventsQueryPageDefault)
+})
+
+export const ListBiometricEventsResponse = zod.object({
+  "events": zod.array(zod.object({
+  "id": zod.number(),
+  "deviceId": zod.number(),
+  "gymId": zod.number(),
+  "memberCode": zod.string(),
+  "occurredAt": zod.string(),
+  "receivedAt": zod.string(),
+  "direction": zod.string(),
+  "punchCode": zod.string(),
+  "verificationMethod": zod.string().nullable(),
+  "mappingId": zod.number().nullish(),
+  "matchedUserId": zod.number().nullish(),
+  "matchedMemberName": zod.string().nullish(),
+  "matchedMemberReference": zod.string().nullish()
+})),
+  "page": zod.number(),
+  "hasMore": zod.boolean()
+})
+
+
+
+
+
+export const GetBiometricReconciliationQueryParams = zod.object({
+  "gymId": zod.coerce.number().min(1).optional(),
+  "from": zod.date(),
+  "to": zod.date()
+})
+
+export const getBiometricReconciliationResponseSummaryQrVisitsMin = 0;
+
+export const getBiometricReconciliationResponseSummaryQrCheckoutsMin = 0;
+
+export const getBiometricReconciliationResponseSummaryBiometricPunchesMin = 0;
+
+export const getBiometricReconciliationResponseSummaryBiometricInMin = 0;
+
+export const getBiometricReconciliationResponseSummaryBiometricOutMin = 0;
+
+export const getBiometricReconciliationResponseSummaryBiometricUnknownMin = 0;
+
+export const getBiometricReconciliationResponseSummaryMappedPunchesMin = 0;
+
+export const getBiometricReconciliationResponseSummaryUnresolvedPunchesMin = 0;
+
+export const getBiometricReconciliationResponseSummaryPossibleSameDayOverlapsMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneQrVisitsMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneQrCheckoutsMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneBiometricPunchesMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneBiometricInMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneBiometricOutMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneBiometricUnknownMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneMappedPunchesMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOneUnresolvedPunchesMin = 0;
+
+export const getBiometricReconciliationResponseByDayItemOnePossibleSameDayOverlapsMin = 0;
+
+
+export const getBiometricReconciliationResponsePossibleOverlapsItemQrCheckoutsMin = 0;
+
+
+export const getBiometricReconciliationResponsePossibleOverlapsItemBiometricInMin = 0;
+
+export const getBiometricReconciliationResponsePossibleOverlapsItemBiometricOutMin = 0;
+
+export const getBiometricReconciliationResponsePossibleOverlapsItemBiometricUnknownMin = 0;
+
+
+export const getBiometricReconciliationResponseUnresolvedRecordsItemPunchInsMin = 0;
+
+export const getBiometricReconciliationResponseUnresolvedRecordsItemPunchOutsMin = 0;
+
+export const getBiometricReconciliationResponseUnresolvedRecordsItemPunchUnknownMin = 0;
+
+
+
+export const GetBiometricReconciliationResponse = zod.object({
+  "from": zod.coerce.date(),
+  "to": zod.coerce.date(),
+  "summary": zod.object({
+  "qrVisits": zod.number().min(getBiometricReconciliationResponseSummaryQrVisitsMin),
+  "qrCheckouts": zod.number().min(getBiometricReconciliationResponseSummaryQrCheckoutsMin),
+  "biometricPunches": zod.number().min(getBiometricReconciliationResponseSummaryBiometricPunchesMin),
+  "biometricIn": zod.number().min(getBiometricReconciliationResponseSummaryBiometricInMin),
+  "biometricOut": zod.number().min(getBiometricReconciliationResponseSummaryBiometricOutMin),
+  "biometricUnknown": zod.number().min(getBiometricReconciliationResponseSummaryBiometricUnknownMin),
+  "mappedPunches": zod.number().min(getBiometricReconciliationResponseSummaryMappedPunchesMin),
+  "unresolvedPunches": zod.number().min(getBiometricReconciliationResponseSummaryUnresolvedPunchesMin),
+  "possibleSameDayOverlaps": zod.number().min(getBiometricReconciliationResponseSummaryPossibleSameDayOverlapsMin).describe('Mapped member-days with both QR and biometric activity; candidates are not merged.')
+}),
+  "byDay": zod.array(zod.object({
+  "qrVisits": zod.number().min(getBiometricReconciliationResponseByDayItemOneQrVisitsMin),
+  "qrCheckouts": zod.number().min(getBiometricReconciliationResponseByDayItemOneQrCheckoutsMin),
+  "biometricPunches": zod.number().min(getBiometricReconciliationResponseByDayItemOneBiometricPunchesMin),
+  "biometricIn": zod.number().min(getBiometricReconciliationResponseByDayItemOneBiometricInMin),
+  "biometricOut": zod.number().min(getBiometricReconciliationResponseByDayItemOneBiometricOutMin),
+  "biometricUnknown": zod.number().min(getBiometricReconciliationResponseByDayItemOneBiometricUnknownMin),
+  "mappedPunches": zod.number().min(getBiometricReconciliationResponseByDayItemOneMappedPunchesMin),
+  "unresolvedPunches": zod.number().min(getBiometricReconciliationResponseByDayItemOneUnresolvedPunchesMin),
+  "possibleSameDayOverlaps": zod.number().min(getBiometricReconciliationResponseByDayItemOnePossibleSameDayOverlapsMin).describe('Mapped member-days with both QR and biometric activity; candidates are not merged.')
+}).and(zod.object({
+  "date": zod.coerce.date(),
+  "gymId": zod.number(),
+  "branchName": zod.string()
+}))),
+  "possibleOverlaps": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "memberReference": zod.string().nullable(),
+  "qrVisits": zod.number().min(1),
+  "qrCheckouts": zod.number().min(getBiometricReconciliationResponsePossibleOverlapsItemQrCheckoutsMin),
+  "firstQrCheckinAt": zod.coerce.date(),
+  "lastQrCheckinAt": zod.coerce.date(),
+  "biometricPunches": zod.number().min(1),
+  "biometricIn": zod.number().min(getBiometricReconciliationResponsePossibleOverlapsItemBiometricInMin),
+  "biometricOut": zod.number().min(getBiometricReconciliationResponsePossibleOverlapsItemBiometricOutMin),
+  "biometricUnknown": zod.number().min(getBiometricReconciliationResponsePossibleOverlapsItemBiometricUnknownMin),
+  "firstBiometricPunchAt": zod.coerce.date(),
+  "lastBiometricPunchAt": zod.coerce.date(),
+  "reviewHistory": zod.array(zod.object({
+  "id": zod.number(),
+  "gymId": zod.number(),
+  "date": zod.coerce.date(),
+  "userId": zod.number(),
+  "decision": zod.enum(['duplicate', 'separate', 'follow_up']),
+  "note": zod.string(),
+  "reviewedByAdminId": zod.number(),
+  "reviewedByAdminName": zod.string(),
+  "reviewedAt": zod.coerce.date()
+}))
+})),
+  "possibleOverlapsTruncated": zod.boolean(),
+  "unresolvedRecords": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "deviceId": zod.number(),
+  "deviceName": zod.string(),
+  "serialNumber": zod.string(),
+  "memberCode": zod.string(),
+  "punches": zod.number().min(1),
+  "punchIns": zod.number().min(getBiometricReconciliationResponseUnresolvedRecordsItemPunchInsMin),
+  "punchOuts": zod.number().min(getBiometricReconciliationResponseUnresolvedRecordsItemPunchOutsMin),
+  "punchUnknown": zod.number().min(getBiometricReconciliationResponseUnresolvedRecordsItemPunchUnknownMin),
+  "lastPunchAt": zod.coerce.date()
+})),
+  "unresolvedRecordsTruncated": zod.boolean()
+})
+
+
+/**
+ * @summary Export append-only attendance overlap review decisions
+ */
+
+
+
+export const ListBiometricOverlapReviewsQueryParams = zod.object({
+  "gymId": zod.coerce.number().min(1).optional(),
+  "from": zod.date(),
+  "to": zod.date()
+})
+
+export const ListBiometricOverlapReviewsResponseItem = zod.object({
+  "id": zod.number(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "date": zod.coerce.date(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "memberReference": zod.string().nullable(),
+  "decision": zod.enum(['duplicate', 'separate', 'follow_up']),
+  "note": zod.string(),
+  "reviewedByAdminId": zod.number(),
+  "reviewedByAdminName": zod.string(),
+  "reviewedAt": zod.coerce.date()
+})
+export const ListBiometricOverlapReviewsResponse = zod.array(ListBiometricOverlapReviewsResponseItem)
+
+
+/**
+ * @summary Record an administrator's decision about a possible attendance overlap
+ */
+
+
+export const createBiometricOverlapReviewBodyNoteDefault = ``;
+export const createBiometricOverlapReviewBodyNoteMax = 1000;
+
+
+
+export const CreateBiometricOverlapReviewBody = zod.object({
+  "gymId": zod.number().min(1),
+  "date": zod.coerce.date(),
+  "userId": zod.number().min(1),
+  "decision": zod.enum(['duplicate', 'separate', 'follow_up']),
+  "note": zod.string().max(createBiometricOverlapReviewBodyNoteMax).default(createBiometricOverlapReviewBodyNoteDefault)
+})
+
+
+/**
+ * Authenticated connector protocol, not a native ADMS endpoint. Authorization Bearer device key required. Empty events is a heartbeat.
+ */
+export const ingestBiometricEventsBodyEventsItemMemberCodeMax = 64;
+
+export const ingestBiometricEventsBodyEventsItemPunchCodeMax = 20;
+
+export const ingestBiometricEventsBodyEventsItemVerificationMethodMax = 40;
+
+export const ingestBiometricEventsBodyEventsMax = 500;
+
+
+
+export const IngestBiometricEventsBody = zod.object({
+  "serialNumber": zod.string(),
+  "events": zod.array(zod.object({
+  "memberCode": zod.string().min(1).max(ingestBiometricEventsBodyEventsItemMemberCodeMax),
+  "occurredAt": zod.coerce.date(),
+  "punchCode": zod.string().min(1).max(ingestBiometricEventsBodyEventsItemPunchCodeMax),
+  "verificationMethod": zod.string().max(ingestBiometricEventsBodyEventsItemVerificationMethodMax).optional()
+})).max(ingestBiometricEventsBodyEventsMax)
+})
+
+export const IngestBiometricEventsResponse = zod.object({
+  "accepted": zod.number(),
+  "duplicates": zod.number(),
+  "ignored": zod.number().describe('Records earlier than the device\'s configured import date.')
+})
+
+
+/**
+ * @summary List active staff marked Online coach, without an upstream roster lookup
+ */
+export const ListManagedCoachProfilesResponse = zod.object({
+  "trainers": zod.array(zod.object({
+  "id": zod.string(),
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "linkedToYoactiv": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Enable or revoke coach profile management without changing other staff permissions
+ */
+
+
+
+export const SetStaffOnlineCoachParams = zod.object({
+  "staffId": zod.coerce.number().min(1)
+})
+
+export const SetStaffOnlineCoachBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const SetStaffOnlineCoachResponse = zod.object({
+  "enabled": zod.boolean(),
+  "permissions": zod.array(zod.string())
+})
+
+
+
+
+
+export const GetManagedCoachProfileParams = zod.object({
+  "staffId": zod.coerce.number().min(1)
+})
+
+export const getManagedCoachProfileResponseTwoProfileCoverPhotoUrlMax = 2000;
+
+export const getManagedCoachProfileResponseTwoProfilePhotoUrlMax = 2000;
+
+export const getManagedCoachProfileResponseTwoProfileBioMax = 5000;
+
+export const getManagedCoachProfileResponseTwoProfileQualificationsItemMax = 200;
+
+export const getManagedCoachProfileResponseTwoProfileQualificationsMax = 30;
+
+export const getManagedCoachProfileResponseTwoProfileSpecialtiesItemMax = 100;
+
+export const getManagedCoachProfileResponseTwoProfileSpecialtiesMax = 20;
+
+export const getManagedCoachProfileResponseTwoProfileInterestsItemMax = 100;
+
+export const getManagedCoachProfileResponseTwoProfileInterestsMax = 20;
+
+export const getManagedCoachProfileResponseTwoProfileCertificatesItemTitleMax = 200;
+
+export const getManagedCoachProfileResponseTwoProfileCertificatesItemUrlMax = 2000;
+
+export const getManagedCoachProfileResponseTwoProfileCertificatesMax = 20;
+
+
+
+export const GetManagedCoachProfileResponse = zod.object({
+  "id": zod.string(),
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "linkedToYoactiv": zod.boolean()
+}).and(zod.object({
+  "profile": zod.object({
+  "coverPhotoUrl": zod.string().max(getManagedCoachProfileResponseTwoProfileCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(getManagedCoachProfileResponseTwoProfilePhotoUrlMax),
+  "bio": zod.string().max(getManagedCoachProfileResponseTwoProfileBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(getManagedCoachProfileResponseTwoProfileQualificationsItemMax)).max(getManagedCoachProfileResponseTwoProfileQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(getManagedCoachProfileResponseTwoProfileSpecialtiesItemMax)).max(getManagedCoachProfileResponseTwoProfileSpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(getManagedCoachProfileResponseTwoProfileInterestsItemMax)).max(getManagedCoachProfileResponseTwoProfileInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(getManagedCoachProfileResponseTwoProfileCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(getManagedCoachProfileResponseTwoProfileCertificatesItemUrlMax)
+})).max(getManagedCoachProfileResponseTwoProfileCertificatesMax)
+})
+}))
+
+
+
+
+
+export const UpdateManagedCoachProfileParams = zod.object({
+  "staffId": zod.coerce.number().min(1)
+})
+
+export const updateManagedCoachProfileBodyCoverPhotoUrlMax = 2000;
+
+export const updateManagedCoachProfileBodyPhotoUrlMax = 2000;
+
+export const updateManagedCoachProfileBodyBioMax = 5000;
+
+export const updateManagedCoachProfileBodyQualificationsItemMax = 200;
+
+export const updateManagedCoachProfileBodyQualificationsMax = 30;
+
+export const updateManagedCoachProfileBodySpecialtiesItemMax = 100;
+
+export const updateManagedCoachProfileBodySpecialtiesMax = 20;
+
+export const updateManagedCoachProfileBodyInterestsItemMax = 100;
+
+export const updateManagedCoachProfileBodyInterestsMax = 20;
+
+export const updateManagedCoachProfileBodyCertificatesItemTitleMax = 200;
+
+export const updateManagedCoachProfileBodyCertificatesItemUrlMax = 2000;
+
+export const updateManagedCoachProfileBodyCertificatesMax = 20;
+
+
+
+export const UpdateManagedCoachProfileBody = zod.object({
+  "coverPhotoUrl": zod.string().max(updateManagedCoachProfileBodyCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(updateManagedCoachProfileBodyPhotoUrlMax),
+  "bio": zod.string().max(updateManagedCoachProfileBodyBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(updateManagedCoachProfileBodyQualificationsItemMax)).max(updateManagedCoachProfileBodyQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(updateManagedCoachProfileBodySpecialtiesItemMax)).max(updateManagedCoachProfileBodySpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(updateManagedCoachProfileBodyInterestsItemMax)).max(updateManagedCoachProfileBodyInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(updateManagedCoachProfileBodyCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(updateManagedCoachProfileBodyCertificatesItemUrlMax)
+})).max(updateManagedCoachProfileBodyCertificatesMax)
+})
+
+export const updateManagedCoachProfileResponseTwoProfileCoverPhotoUrlMax = 2000;
+
+export const updateManagedCoachProfileResponseTwoProfilePhotoUrlMax = 2000;
+
+export const updateManagedCoachProfileResponseTwoProfileBioMax = 5000;
+
+export const updateManagedCoachProfileResponseTwoProfileQualificationsItemMax = 200;
+
+export const updateManagedCoachProfileResponseTwoProfileQualificationsMax = 30;
+
+export const updateManagedCoachProfileResponseTwoProfileSpecialtiesItemMax = 100;
+
+export const updateManagedCoachProfileResponseTwoProfileSpecialtiesMax = 20;
+
+export const updateManagedCoachProfileResponseTwoProfileInterestsItemMax = 100;
+
+export const updateManagedCoachProfileResponseTwoProfileInterestsMax = 20;
+
+export const updateManagedCoachProfileResponseTwoProfileCertificatesItemTitleMax = 200;
+
+export const updateManagedCoachProfileResponseTwoProfileCertificatesItemUrlMax = 2000;
+
+export const updateManagedCoachProfileResponseTwoProfileCertificatesMax = 20;
+
+
+
+export const UpdateManagedCoachProfileResponse = zod.object({
+  "id": zod.string(),
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "linkedToYoactiv": zod.boolean()
+}).and(zod.object({
+  "profile": zod.object({
+  "coverPhotoUrl": zod.string().max(updateManagedCoachProfileResponseTwoProfileCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(updateManagedCoachProfileResponseTwoProfilePhotoUrlMax),
+  "bio": zod.string().max(updateManagedCoachProfileResponseTwoProfileBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(updateManagedCoachProfileResponseTwoProfileQualificationsItemMax)).max(updateManagedCoachProfileResponseTwoProfileQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(updateManagedCoachProfileResponseTwoProfileSpecialtiesItemMax)).max(updateManagedCoachProfileResponseTwoProfileSpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(updateManagedCoachProfileResponseTwoProfileInterestsItemMax)).max(updateManagedCoachProfileResponseTwoProfileInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(updateManagedCoachProfileResponseTwoProfileCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(updateManagedCoachProfileResponseTwoProfileCertificatesItemUrlMax)
+})).max(updateManagedCoachProfileResponseTwoProfileCertificatesMax)
+})
+}))
+
+
+/**
+ * @summary List staff, employee codes, monthly sales, targets, and individual incentive settings
+ */
+export const listAdminStaffSalesSettingsQueryMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
+
+
+export const ListAdminStaffSalesSettingsQueryParams = zod.object({
+  "month": zod.coerce.string().regex(listAdminStaffSalesSettingsQueryMonthRegExp).optional()
+})
+
+export const listAdminStaffSalesSettingsResponseMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
+export const listAdminStaffSalesSettingsResponseStaffItemIncentiveRatePctMin = 0;
+export const listAdminStaffSalesSettingsResponseStaffItemIncentiveRatePctMax = 100;
+
+export const listAdminStaffSalesSettingsResponseStaffItemDiscountValueMin = 0;
+
+
+
+
+export const ListAdminStaffSalesSettingsResponse = zod.object({
+  "month": zod.string().regex(listAdminStaffSalesSettingsResponseMonthRegExp),
+  "staff": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "username": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "staffCategory": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "employeeCode": zod.string().nullable(),
+  "suggestedEmployeeCode": zod.string(),
+  "incentiveRatePct": zod.number().min(listAdminStaffSalesSettingsResponseStaffItemIncentiveRatePctMin).max(listAdminStaffSalesSettingsResponseStaffItemIncentiveRatePctMax).nullable(),
+  "discountType": zod.union([zod.literal('percent'),zod.literal('amount'),zod.literal(null)]).nullish(),
+  "discountValue": zod.number().min(listAdminStaffSalesSettingsResponseStaffItemDiscountValueMin).nullish(),
+  "targetInr": zod.number().min(1).nullable(),
+  "paidSalesInr": zod.number(),
+  "estimatedIncentiveInr": zod.number().nullable()
+}))
+})
+
+
+/**
+ * @summary Save an employee code, monthly target, and individual incentive rate for one staff member
+ */
+
+
+
+export const UpdateAdminStaffSalesSettingsParams = zod.object({
+  "staffId": zod.coerce.number().min(1)
+})
+
+export const updateAdminStaffSalesSettingsBodyEmployeeCodeMin = 3;
+export const updateAdminStaffSalesSettingsBodyEmployeeCodeMax = 24;
+
+export const updateAdminStaffSalesSettingsBodyIncentiveRatePctMin = 0;
+export const updateAdminStaffSalesSettingsBodyIncentiveRatePctMax = 100;
+
+export const updateAdminStaffSalesSettingsBodyDiscountValueMin = 0;
+
+export const updateAdminStaffSalesSettingsBodyMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
+
+
+
+export const UpdateAdminStaffSalesSettingsBody = zod.object({
+  "employeeCode": zod.string().min(updateAdminStaffSalesSettingsBodyEmployeeCodeMin).max(updateAdminStaffSalesSettingsBodyEmployeeCodeMax),
+  "incentiveRatePct": zod.number().min(updateAdminStaffSalesSettingsBodyIncentiveRatePctMin).max(updateAdminStaffSalesSettingsBodyIncentiveRatePctMax).nullish(),
+  "discountType": zod.union([zod.literal('percent'),zod.literal('amount'),zod.literal(null)]).nullish(),
+  "discountValue": zod.number().min(updateAdminStaffSalesSettingsBodyDiscountValueMin).nullish(),
+  "month": zod.string().regex(updateAdminStaffSalesSettingsBodyMonthRegExp),
+  "targetInr": zod.number().min(1).nullable()
+})
+
+export const UpdateAdminStaffSalesSettingsResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Read the active staff session's own profile; requires Online coach access
+ */
+export const getOwnCoachProfileResponseTwoProfileCoverPhotoUrlMax = 2000;
+
+export const getOwnCoachProfileResponseTwoProfilePhotoUrlMax = 2000;
+
+export const getOwnCoachProfileResponseTwoProfileBioMax = 5000;
+
+export const getOwnCoachProfileResponseTwoProfileQualificationsItemMax = 200;
+
+export const getOwnCoachProfileResponseTwoProfileQualificationsMax = 30;
+
+export const getOwnCoachProfileResponseTwoProfileSpecialtiesItemMax = 100;
+
+export const getOwnCoachProfileResponseTwoProfileSpecialtiesMax = 20;
+
+export const getOwnCoachProfileResponseTwoProfileInterestsItemMax = 100;
+
+export const getOwnCoachProfileResponseTwoProfileInterestsMax = 20;
+
+export const getOwnCoachProfileResponseTwoProfileCertificatesItemTitleMax = 200;
+
+export const getOwnCoachProfileResponseTwoProfileCertificatesItemUrlMax = 2000;
+
+export const getOwnCoachProfileResponseTwoProfileCertificatesMax = 20;
+
+
+
+export const GetOwnCoachProfileResponse = zod.object({
+  "id": zod.string(),
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "linkedToYoactiv": zod.boolean()
+}).and(zod.object({
+  "profile": zod.object({
+  "coverPhotoUrl": zod.string().max(getOwnCoachProfileResponseTwoProfileCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(getOwnCoachProfileResponseTwoProfilePhotoUrlMax),
+  "bio": zod.string().max(getOwnCoachProfileResponseTwoProfileBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(getOwnCoachProfileResponseTwoProfileQualificationsItemMax)).max(getOwnCoachProfileResponseTwoProfileQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(getOwnCoachProfileResponseTwoProfileSpecialtiesItemMax)).max(getOwnCoachProfileResponseTwoProfileSpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(getOwnCoachProfileResponseTwoProfileInterestsItemMax)).max(getOwnCoachProfileResponseTwoProfileInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(getOwnCoachProfileResponseTwoProfileCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(getOwnCoachProfileResponseTwoProfileCertificatesItemUrlMax)
+})).max(getOwnCoachProfileResponseTwoProfileCertificatesMax)
+})
+}))
+
+
+/**
+ * @summary Save only the staff session's own coach profile
+ */
+export const updateOwnCoachProfileBodyCoverPhotoUrlMax = 2000;
+
+export const updateOwnCoachProfileBodyPhotoUrlMax = 2000;
+
+export const updateOwnCoachProfileBodyBioMax = 5000;
+
+export const updateOwnCoachProfileBodyQualificationsItemMax = 200;
+
+export const updateOwnCoachProfileBodyQualificationsMax = 30;
+
+export const updateOwnCoachProfileBodySpecialtiesItemMax = 100;
+
+export const updateOwnCoachProfileBodySpecialtiesMax = 20;
+
+export const updateOwnCoachProfileBodyInterestsItemMax = 100;
+
+export const updateOwnCoachProfileBodyInterestsMax = 20;
+
+export const updateOwnCoachProfileBodyCertificatesItemTitleMax = 200;
+
+export const updateOwnCoachProfileBodyCertificatesItemUrlMax = 2000;
+
+export const updateOwnCoachProfileBodyCertificatesMax = 20;
+
+
+
+export const UpdateOwnCoachProfileBody = zod.object({
+  "coverPhotoUrl": zod.string().max(updateOwnCoachProfileBodyCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(updateOwnCoachProfileBodyPhotoUrlMax),
+  "bio": zod.string().max(updateOwnCoachProfileBodyBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(updateOwnCoachProfileBodyQualificationsItemMax)).max(updateOwnCoachProfileBodyQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(updateOwnCoachProfileBodySpecialtiesItemMax)).max(updateOwnCoachProfileBodySpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(updateOwnCoachProfileBodyInterestsItemMax)).max(updateOwnCoachProfileBodyInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(updateOwnCoachProfileBodyCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(updateOwnCoachProfileBodyCertificatesItemUrlMax)
+})).max(updateOwnCoachProfileBodyCertificatesMax)
+})
+
+export const updateOwnCoachProfileResponseTwoProfileCoverPhotoUrlMax = 2000;
+
+export const updateOwnCoachProfileResponseTwoProfilePhotoUrlMax = 2000;
+
+export const updateOwnCoachProfileResponseTwoProfileBioMax = 5000;
+
+export const updateOwnCoachProfileResponseTwoProfileQualificationsItemMax = 200;
+
+export const updateOwnCoachProfileResponseTwoProfileQualificationsMax = 30;
+
+export const updateOwnCoachProfileResponseTwoProfileSpecialtiesItemMax = 100;
+
+export const updateOwnCoachProfileResponseTwoProfileSpecialtiesMax = 20;
+
+export const updateOwnCoachProfileResponseTwoProfileInterestsItemMax = 100;
+
+export const updateOwnCoachProfileResponseTwoProfileInterestsMax = 20;
+
+export const updateOwnCoachProfileResponseTwoProfileCertificatesItemTitleMax = 200;
+
+export const updateOwnCoachProfileResponseTwoProfileCertificatesItemUrlMax = 2000;
+
+export const updateOwnCoachProfileResponseTwoProfileCertificatesMax = 20;
+
+
+
+export const UpdateOwnCoachProfileResponse = zod.object({
+  "id": zod.string(),
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "linkedToYoactiv": zod.boolean()
+}).and(zod.object({
+  "profile": zod.object({
+  "coverPhotoUrl": zod.string().max(updateOwnCoachProfileResponseTwoProfileCoverPhotoUrlMax),
+  "photoUrl": zod.string().max(updateOwnCoachProfileResponseTwoProfilePhotoUrlMax),
+  "bio": zod.string().max(updateOwnCoachProfileResponseTwoProfileBioMax),
+  "qualifications": zod.array(zod.string().min(1).max(updateOwnCoachProfileResponseTwoProfileQualificationsItemMax)).max(updateOwnCoachProfileResponseTwoProfileQualificationsMax),
+  "specialties": zod.array(zod.string().min(1).max(updateOwnCoachProfileResponseTwoProfileSpecialtiesItemMax)).max(updateOwnCoachProfileResponseTwoProfileSpecialtiesMax),
+  "interests": zod.array(zod.string().min(1).max(updateOwnCoachProfileResponseTwoProfileInterestsItemMax)).max(updateOwnCoachProfileResponseTwoProfileInterestsMax),
+  "certificates": zod.array(zod.object({
+  "title": zod.string().min(1).max(updateOwnCoachProfileResponseTwoProfileCertificatesItemTitleMax),
+  "url": zod.string().min(1).max(updateOwnCoachProfileResponseTwoProfileCertificatesItemUrlMax)
+})).max(updateOwnCoachProfileResponseTwoProfileCertificatesMax)
+})
+}))
+
+
 export const ListAdminOnlineBillingResponseItem = zod.object({
   "id": zod.number(),
   "kind": zod.enum(['session', 'plan']),
   "description": zod.string(),
   "memberName": zod.string(),
+  "memberAvatarUrl": zod.string().nullable(),
   "trainerName": zod.string(),
   "branchName": zod.string(),
   "status": zod.string(),
@@ -40,6 +2503,7 @@ export const ListPartnerOnlineBillingResponseItem = zod.object({
   "kind": zod.enum(['session', 'plan']),
   "description": zod.string(),
   "memberName": zod.string(),
+  "memberAvatarUrl": zod.string().nullable(),
   "trainerName": zod.string(),
   "branchName": zod.string(),
   "status": zod.string(),
@@ -67,6 +2531,7 @@ export const ListMyOnlineBillingResponseItem = zod.object({
   "kind": zod.enum(['session', 'plan']),
   "description": zod.string(),
   "memberName": zod.string(),
+  "memberAvatarUrl": zod.string().nullable(),
   "trainerName": zod.string(),
   "branchName": zod.string(),
   "status": zod.string(),
@@ -150,6 +2615,8 @@ export const ListCoachCategoriesQueryParams = zod.object({
 })
 
 export const ListCoachCategoriesResponseItem = zod.object({
+  "hasSubcategories": zod.boolean().optional().describe('Requires choosing a published subcategory before browsing profiles'),
+  "parentId": zod.string().nullish(),
   "id": zod.string(),
   "title": zod.string(),
   "summary": zod.string(),
@@ -187,6 +2654,8 @@ export const ListCoachCategoryTrainersResponse = zod.array(ListCoachCategoryTrai
 
 
 export const ListAdminCoachCategoriesResponseItem = zod.object({
+  "hasSubcategories": zod.boolean().optional().describe('Requires choosing a published subcategory before browsing profiles'),
+  "parentId": zod.string().nullish(),
   "id": zod.string(),
   "title": zod.string(),
   "summary": zod.string(),
@@ -216,6 +2685,7 @@ export const createAdminCoachCategoryBodyImageUrlMax = 2000;
 
 
 export const CreateAdminCoachCategoryBody = zod.object({
+  "parentId": zod.string().nullish().describe('Parent category for a single-level subcategory; immutable after creation'),
   "title": zod.string().min(1).max(createAdminCoachCategoryBodyTitleMax),
   "summary": zod.string().max(createAdminCoachCategoryBodySummaryMax),
   "benefits": zod.array(zod.string().min(1).max(createAdminCoachCategoryBodyBenefitsItemMax)).max(createAdminCoachCategoryBodyBenefitsMax),
@@ -230,6 +2700,8 @@ export const ReorderAdminCoachCategoriesBody = zod.object({
 })
 
 export const ReorderAdminCoachCategoriesResponseItem = zod.object({
+  "hasSubcategories": zod.boolean().optional().describe('Requires choosing a published subcategory before browsing profiles'),
+  "parentId": zod.string().nullish(),
   "id": zod.string(),
   "title": zod.string(),
   "summary": zod.string(),
@@ -263,6 +2735,7 @@ export const updateAdminCoachCategoryBodyImageUrlMax = 2000;
 
 
 export const UpdateAdminCoachCategoryBody = zod.object({
+  "parentId": zod.string().nullish().describe('Parent category for a single-level subcategory; immutable after creation'),
   "title": zod.string().min(1).max(updateAdminCoachCategoryBodyTitleMax),
   "summary": zod.string().max(updateAdminCoachCategoryBodySummaryMax),
   "benefits": zod.array(zod.string().min(1).max(updateAdminCoachCategoryBodyBenefitsItemMax)).max(updateAdminCoachCategoryBodyBenefitsMax),
@@ -272,6 +2745,8 @@ export const UpdateAdminCoachCategoryBody = zod.object({
 })
 
 export const UpdateAdminCoachCategoryResponse = zod.object({
+  "hasSubcategories": zod.boolean().optional().describe('Requires choosing a published subcategory before browsing profiles'),
+  "parentId": zod.string().nullish(),
   "id": zod.string(),
   "title": zod.string(),
   "summary": zod.string(),
@@ -2380,7 +4855,12 @@ export const ListMembershipsResponseItem = zod.object({
   "badge": zod.string(),
   "popular": zod.boolean(),
   "imageUrl": zod.string().optional(),
-  "categoryId": zod.number().optional().describe('package_categories id; 0 = uncategorized')
+  "categoryId": zod.number().optional().describe('package_categories id; 0 = uncategorized'),
+  "packageType": zod.enum(['membership', 'personal_training', 'one_time_fee', 'group_class']),
+  "catalogCategory": zod.string(),
+  "serviceName": zod.string(),
+  "durationLabel": zod.string(),
+  "sessionCount": zod.number().nullable()
 })
 export const ListMembershipsResponse = zod.array(ListMembershipsResponseItem)
 
@@ -2484,6 +4964,8 @@ export const CreateMembershipRenewalResponse = zod.object({
   "status": zod.enum(['pending', 'paid', 'failed']),
   "amountInr": zod.number().describe('Amount payable after any points discount'),
   "redeemedInr": zod.number().optional().describe('Wallet points actually applied (₹)'),
+  "iconicRewardsPointsRedeemed": zod.number().optional().describe('Separate Iconic Rewards points reserved for this membership'),
+  "iconicRewardsDiscountInr": zod.number().optional().describe('Discount from Iconic Rewards points (₹)'),
   "paymentUrl": zod.string(),
   "token": zod.string().optional().describe('Access token for guest status polling (only returned to the purchase creator)')
 })
@@ -2617,6 +5099,26 @@ export const SetNotificationSoundResponse = zod.object({
 
 
 /**
+ * @summary Public — current in-app brand icon
+ */
+export const GetAppIconSettingsResponse = zod.object({
+  "iconUrl": zod.string().nullable()
+})
+
+
+/**
+ * @summary Admin — set or clear the in-app brand icon
+ */
+export const SetAppIconSettingsBody = zod.object({
+  "iconUrl": zod.string().nullable()
+})
+
+export const SetAppIconSettingsResponse = zod.object({
+  "iconUrl": zod.string().nullable()
+})
+
+
+/**
  * @summary List the member's notifications (newest first)
  */
 export const ListMyNotificationsResponseItem = zod.object({
@@ -2736,7 +5238,9 @@ export const ListTrainerPackagesResponseItem = zod.object({
   "duration": zod.string(),
   "pt": zod.boolean(),
   "description": zod.string().optional().describe('Admin-set display description (empty when unset)'),
-  "imageUrl": zod.string().optional().describe('Admin-set display image URL (empty when unset)')
+  "imageUrl": zod.string().optional().describe('Admin-set display image URL (empty when unset)'),
+  "minPriceInr": zod.number().nullish().describe('CRM desk-bill floor per unit after discount (local plans only)'),
+  "maxPriceInr": zod.number().nullish().describe('CRM desk-bill fee ceiling per unit (local plans only)')
 })
 export const ListTrainerPackagesResponse = zod.array(ListTrainerPackagesResponseItem)
 
@@ -3105,7 +5609,9 @@ export const ListMembershipPackagesResponseItem = zod.object({
   "duration": zod.string(),
   "pt": zod.boolean(),
   "description": zod.string().optional().describe('Admin-set display description (empty when unset)'),
-  "imageUrl": zod.string().optional().describe('Admin-set display image URL (empty when unset)')
+  "imageUrl": zod.string().optional().describe('Admin-set display image URL (empty when unset)'),
+  "minPriceInr": zod.number().nullish().describe('CRM desk-bill floor per unit after discount (local plans only)'),
+  "maxPriceInr": zod.number().nullish().describe('CRM desk-bill fee ceiling per unit (local plans only)')
 })
 export const ListMembershipPackagesResponse = zod.array(ListMembershipPackagesResponseItem)
 
@@ -3153,6 +5659,252 @@ export const GetAvailableCouponsResponse = zod.object({
 
 
 /**
+ * @summary List the signed-in staff member's gym and PT enrollments at their assigned branch
+ */
+export const ListStaffEnrollmentsResponseItem = zod.object({
+  "id": zod.number(),
+  "kind": zod.enum(['gym', 'pt']),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "packageName": zod.string(),
+  "amountInr": zod.number(),
+  "paymentStatus": zod.enum(['pending', 'paid', 'failed']),
+  "startDate": zod.string(),
+  "endDate": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListStaffEnrollmentsResponse = zod.array(ListStaffEnrollmentsResponseItem)
+
+
+/**
+ * @summary Assigned branch and its active enquiry staff
+ */
+export const GetStaffEnquiryOptionsResponse = zod.object({
+  "branches": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})),
+  "staff": zod.array(zod.object({
+  "value": zod.string(),
+  "name": zod.string()
+}))
+})
+
+
+
+export const findStaffEnquiryDuplicatesBodyCountryCodeRegExp = new RegExp('^\\+[1-9]\\d{0,3}$');
+export const findStaffEnquiryDuplicatesBodyPhoneMin = 7;
+export const findStaffEnquiryDuplicatesBodyPhoneMax = 30;
+
+export const findStaffEnquiryDuplicatesBodyEmailMax = 254;
+
+
+
+export const FindStaffEnquiryDuplicatesBody = zod.object({
+  "gymId": zod.number().min(1),
+  "countryCode": zod.string().regex(findStaffEnquiryDuplicatesBodyCountryCodeRegExp),
+  "phone": zod.string().min(findStaffEnquiryDuplicatesBodyPhoneMin).max(findStaffEnquiryDuplicatesBodyPhoneMax),
+  "email": zod.string().max(findStaffEnquiryDuplicatesBodyEmailMax)
+})
+
+export const FindStaffEnquiryDuplicatesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const FindStaffEnquiryDuplicatesResponse = zod.array(FindStaffEnquiryDuplicatesResponseItem)
+
+
+/**
+ * @summary Create an enquiry at the signed-in employee's assigned branch
+ */
+
+export const createStaffEnquiryBodyOneCountryCodeRegExp = new RegExp('^\\+[1-9]\\d{0,3}$');
+export const createStaffEnquiryBodyOnePhoneMin = 7;
+export const createStaffEnquiryBodyOnePhoneMax = 30;
+
+export const createStaffEnquiryBodyOneEmailMax = 254;
+
+export const createStaffEnquiryBodyTwoNameMin = 2;
+export const createStaffEnquiryBodyTwoNameMax = 120;
+
+export const createStaffEnquiryBodyTwoLocalityMax = 200;
+
+export const createStaffEnquiryBodyTwoEnquiryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createStaffEnquiryBodyTwoSourceMax = 100;
+
+export const createStaffEnquiryBodyTwoMessageMax = 250;
+
+
+
+export const CreateStaffEnquiryBody = zod.object({
+  "gymId": zod.number().min(1),
+  "countryCode": zod.string().regex(createStaffEnquiryBodyOneCountryCodeRegExp),
+  "phone": zod.string().min(createStaffEnquiryBodyOnePhoneMin).max(createStaffEnquiryBodyOnePhoneMax),
+  "email": zod.string().max(createStaffEnquiryBodyOneEmailMax)
+}).and(zod.object({
+  "requestId": zod.string().uuid(),
+  "duplicateConfirmed": zod.boolean().optional(),
+  "name": zod.string().min(createStaffEnquiryBodyTwoNameMin).max(createStaffEnquiryBodyTwoNameMax),
+  "gender": zod.enum(['male', 'female']),
+  "locality": zod.string().max(createStaffEnquiryBodyTwoLocalityMax),
+  "enquiryDate": zod.string().regex(createStaffEnquiryBodyTwoEnquiryDateRegExp),
+  "serviceName": zod.enum(['Membership', 'Personal Training', 'Group Classes', 'Other']),
+  "source": zod.string().min(1).max(createStaffEnquiryBodyTwoSourceMax),
+  "enquiryType": zod.enum(['Walk-in', 'Phone', 'Online', 'Referral']),
+  "trialType": zod.enum(['none', 'appointment', 'class', 'session']),
+  "assignee": zod.string().nullable(),
+  "followUpAt": zod.string().nullable(),
+  "callTag": zod.union([zod.literal('cold'),zod.literal('warm'),zod.literal('hot'),zod.literal(null)]).nullable(),
+  "message": zod.string().max(createStaffEnquiryBodyTwoMessageMax)
+}))
+
+export const CreateStaffEnquiryResponse = zod.object({
+  "id": zod.number()
+})
+
+
+/**
+ * @summary List staff accounts available for lead assignment
+ */
+export const ListStaffLeadAssigneesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "isActive": zod.boolean()
+})
+export const ListStaffLeadAssigneesResponse = zod.array(ListStaffLeadAssigneesResponseItem)
+
+
+/**
+ * @summary Get branch-scoped, staff-owned sales activity for the signed-in Sales expert
+ */
+
+
+
+export const GetStaffSalesDashboardQueryParams = zod.object({
+  "staffId": zod.coerce.number().min(1).optional().describe('Optional same-branch staff ID to view (requires sales.staff_overview permission)')
+})
+
+export const GetStaffSalesDashboardResponse = zod.object({
+  "branchName": zod.string(),
+  "month": zod.string(),
+  "viewingStaffId": zod.number().optional(),
+  "viewingStaffName": zod.string().optional(),
+  "branchStaff": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "staffCategory": zod.string()
+})).optional(),
+  "summary": zod.object({
+  "collectionsInr": zod.number(),
+  "paidMemberships": zod.number(),
+  "pendingPaymentsInr": zod.number(),
+  "pendingPayments": zod.number(),
+  "targetInr": zod.number().nullable(),
+  "clubTargetInr": zod.number().nullish().describe('Overall monthly target for the staff member\'s branch (club)'),
+  "renewalsDue": zod.number().nullable(),
+  "enquiries": zod.number(),
+  "followUpsDue": zod.number(),
+  "callTasksDue": zod.number().describe('Scheduled branch calls remaining today'),
+  "callTasksMissed": zod.number().describe('Scheduled branch calls whose time has passed without an attempt')
+}),
+  "recentCollections": zod.array(zod.object({
+  "id": zod.number(),
+  "memberName": zod.string(),
+  "packageName": zod.string(),
+  "amountInr": zod.number(),
+  "paidAt": zod.coerce.date(),
+  "invoiceNumber": zod.string().nullable(),
+  "invoiceStatus": zod.enum(['not_queued', 'pending', 'ready', 'failed']),
+  "emailDeliveryStatus": zod.enum(['not_queued', 'pending', 'sent', 'failed', 'skipped', 'needs_setup']),
+  "whatsappDeliveryStatus": zod.enum(['not_queued', 'pending', 'sent', 'failed', 'skipped', 'needs_setup'])
+})),
+  "recentDeskBills": zod.array(zod.object({
+  "id": zod.number(),
+  "memberName": zod.string(),
+  "item": zod.string(),
+  "amountInr": zod.number(),
+  "paidAt": zod.coerce.date().describe('Bill recorded date; desk bills do not store a separate paid timestamp'),
+  "paymentModes": zod.array(zod.object({
+  "mode": zod.string(),
+  "amountInr": zod.number()
+}))
+})),
+  "paymentCollections": zod.array(zod.object({
+  "kind": zod.enum(['booking', 'bill']),
+  "id": zod.number(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "branchName": zod.string(),
+  "packageName": zod.string(),
+  "paymentModes": zod.array(zod.string()),
+  "amountInr": zod.number(),
+  "paidAt": zod.coerce.date(),
+  "salesExecutive": zod.string(),
+  "incentiveInr": zod.number().nullable(),
+  "financeStatus": zod.enum(['pending', 'approved']),
+  "approvedBy": zod.string().nullable(),
+  "approvedAt": zod.coerce.date().nullable()
+})).describe('Latest paid online memberships and desk bills by this Sales expert, with Finance approval status'),
+  "recentEnquiries": zod.array(zod.object({
+  "id": zod.number(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "followUps": zod.array(zod.object({
+  "id": zod.number(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "status": zod.string(),
+  "followUpAt": zod.string(),
+  "callTag": zod.union([zod.literal('cold'),zod.literal('warm'),zod.literal('hot'),zod.literal(null)]).nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "callTaskAssignees": zod.array(zod.object({
+  "assignedTo": zod.string().nullable().describe('Null represents calls without an assignee'),
+  "due": zod.number().describe('Scheduled calls still to make today'),
+  "missed": zod.number().describe('Scheduled calls whose time has passed without an attempt')
+}))
+})
+
+
+/**
+ * @summary Retry failed invoice delivery for the signed-in Sales expert's paid membership
+ */
+export const RetryStaffSalesInvoiceParams = zod.object({
+  "bookingId": zod.coerce.number()
+})
+
+export const RetryStaffSalesInvoiceResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Get branch-scoped enrollment and PT activity for the signed-in General trainer
+ */
+export const GetStaffTrainerDashboardResponse = zod.object({
+  "branchName": zod.string(),
+  "today": zod.string(),
+  "summary": zod.object({
+  "ptMembers": zod.number(),
+  "ptSessionsToday": zod.number(),
+  "ptSessionsMonth": zod.number()
+})
+})
+
+
+/**
  * @summary Start a paid membership-package purchase; returns the hosted payment link
  */
 export const createPackageBookingBodyNameMin = 2;
@@ -3160,6 +5912,8 @@ export const createPackageBookingBodyNameMin = 2;
 export const createPackageBookingBodyMobileMin = 10;
 
 export const createPackageBookingBodyRedeemPointsMin = 0;
+
+export const createPackageBookingBodyIconicRewardPointsMin = 0;
 
 
 
@@ -3171,7 +5925,9 @@ export const CreatePackageBookingBody = zod.object({
   "email": zod.string().optional().describe('Optional email to enroll with — attached to the member record in the gym system'),
   "startDate": zod.string().describe('ISO date (YYYY-MM-DD)'),
   "redeemPoints": zod.number().min(createPackageBookingBodyRedeemPointsMin).optional().describe('Wallet points (₹) to apply as a discount — signed-in members only; clamped server-side'),
-  "couponCode": zod.string().optional().describe('Optional coupon code — validated and applied server-side')
+  "iconicRewardPoints": zod.number().min(createPackageBookingBodyIconicRewardPointsMin).optional().describe('Separate Iconic Rewards points to apply to a membership invoice — signed-in members only; 100 points = ₹10 and capped at 20%'),
+  "couponCode": zod.string().optional().describe('Optional coupon code — validated and applied server-side'),
+  "staffEnrollment": zod.boolean().optional().describe('When true, the server attributes this enrollment to the signed-in staff member after checking their assigned branch')
 })
 
 export const CreatePackageBookingResponse = zod.object({
@@ -3179,6 +5935,65 @@ export const CreatePackageBookingResponse = zod.object({
   "status": zod.enum(['pending', 'paid', 'failed']),
   "amountInr": zod.number().describe('Amount payable after any points discount'),
   "redeemedInr": zod.number().optional().describe('Wallet points actually applied (₹)'),
+  "iconicRewardsPointsRedeemed": zod.number().optional().describe('Separate Iconic Rewards points reserved for this membership'),
+  "iconicRewardsDiscountInr": zod.number().optional().describe('Discount from Iconic Rewards points (₹)'),
+  "paymentUrl": zod.string(),
+  "token": zod.string().optional().describe('Access token for guest status polling (only returned to the purchase creator)')
+})
+
+
+/**
+ * @summary Get the locally managed Electronic City membership plans
+ */
+export const GetElectronicCityMembershipPlansResponse = zod.object({
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "city": zod.string(),
+  "area": zod.string(),
+  "address": zod.string(),
+  "plans": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "serviceName": zod.string(),
+  "description": zod.string(),
+  "durationDays": zod.number(),
+  "amountInr": zod.number(),
+  "originalPriceInr": zod.number(),
+  "badge": zod.string(),
+  "popular": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Create a local Electronic City membership purchase and return its Airpay link
+ */
+export const createElectronicCityMembershipBookingBodyNameMin = 2;
+
+export const createElectronicCityMembershipBookingBodyMobileMin = 10;
+
+export const createElectronicCityMembershipBookingBodyIconicRewardPointsMin = 0;
+
+
+
+export const CreateElectronicCityMembershipBookingBody = zod.object({
+  "planId": zod.string(),
+  "name": zod.string().min(createElectronicCityMembershipBookingBodyNameMin),
+  "mobile": zod.string().min(createElectronicCityMembershipBookingBodyMobileMin),
+  "email": zod.string().email(),
+  "gender": zod.enum(['male', 'female', 'other']),
+  "startDate": zod.string().describe('ISO date (YYYY-MM-DD)'),
+  "couponCode": zod.string().optional().describe('Optional coupon code, validated server-side'),
+  "iconicRewardPoints": zod.number().min(createElectronicCityMembershipBookingBodyIconicRewardPointsMin).optional().describe('Separate Iconic Rewards points to apply — signed-in members only; capped at 20% of the post-coupon invoice')
+})
+
+export const CreateElectronicCityMembershipBookingResponse = zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['pending', 'paid', 'failed']),
+  "amountInr": zod.number().describe('Amount payable after any points discount'),
+  "redeemedInr": zod.number().optional().describe('Wallet points actually applied (₹)'),
+  "iconicRewardsPointsRedeemed": zod.number().optional().describe('Separate Iconic Rewards points reserved for this membership'),
+  "iconicRewardsDiscountInr": zod.number().optional().describe('Discount from Iconic Rewards points (₹)'),
   "paymentUrl": zod.string(),
   "token": zod.string().optional().describe('Access token for guest status polling (only returned to the purchase creator)')
 })
@@ -3189,7 +6004,7 @@ export const CreatePackageBookingResponse = zod.object({
  */
 export const ListMyPackageBookingsResponseItem = zod.object({
   "id": zod.number(),
-  "status": zod.enum(['pending', 'paid', 'failed']),
+  "status": zod.enum(['pending', 'paid', 'failed', 'refunded']),
   "amountInr": zod.number(),
   "packageName": zod.string(),
   "serviceName": zod.string(),
@@ -3213,7 +6028,7 @@ export const GetPackageBookingQueryParams = zod.object({
 
 export const GetPackageBookingResponse = zod.object({
   "id": zod.number(),
-  "status": zod.enum(['pending', 'paid', 'failed']),
+  "status": zod.enum(['pending', 'paid', 'failed', 'refunded']),
   "amountInr": zod.number(),
   "packageName": zod.string(),
   "serviceName": zod.string(),
@@ -3270,6 +6085,425 @@ export const ApplyReferralCodeResponse = zod.object({
   "kind": zod.enum(['cashback', 'referral', 'refund', 'debit', 'topup', 'credit', 'signup_bonus']),
   "createdAt": zod.coerce.date()
 }))
+})
+
+
+/**
+ * @summary Get the caller's separate Iconic Rewards balance and activity
+ */
+export const GetMyIconicRewardsResponse = zod.object({
+  "referralCode": zod.string(),
+  "shareLink": zod.string(),
+  "pointsAvailable": zod.number(),
+  "pointsPending": zod.number(),
+  "pointsEarned": zod.number(),
+  "pointsRedeemed": zod.number(),
+  "pointsExpired": zod.number(),
+  "pointsReserved": zod.number(),
+  "pointsDebt": zod.number(),
+  "qualifiedReferrals": zod.number(),
+  "totalReferrals": zod.number(),
+  "tier": zod.object({
+  "key": zod.enum(['member', 'silver', 'gold', 'platinum', 'iconic']),
+  "label": zod.string(),
+  "color": zod.string(),
+  "referralsRequired": zod.number()
+}),
+  "nextMilestoneCount": zod.number().nullable(),
+  "nextMilestoneTotalPoints": zod.number().nullable(),
+  "appliedReferralCode": zod.string().nullable(),
+  "referrals": zod.array(zod.object({
+  "id": zod.number(),
+  "referralCode": zod.string(),
+  "referredName": zod.string(),
+  "status": zod.enum(['registered', 'pending_validation', 'qualified', 'reversed']),
+  "reviewStatus": zod.enum(['pending', 'verified', 'flagged', 'cleared']),
+  "purchaseId": zod.number().nullish(),
+  "paymentStatus": zod.string(),
+  "branchName": zod.string(),
+  "amountInr": zod.number(),
+  "registeredAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullish(),
+  "eligibleAt": zod.coerce.date().nullish()
+})),
+  "expiring": zod.array(zod.object({
+  "points": zod.number(),
+  "expiresAt": zod.coerce.date()
+})),
+  "gifts": zod.array(zod.object({
+  "claimId": zod.number().nullable(),
+  "milestoneCount": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "inventory": zod.number(),
+  "costInr": zod.number(),
+  "status": zod.enum(['locked', 'unlocked', 'requested', 'ready', 'collected', 'cancelled', 'needs_review']),
+  "gymId": zod.number(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "readyAt": zod.coerce.date().nullable(),
+  "collectedAt": zod.coerce.date().nullable(),
+  "note": zod.string()
+})),
+  "transactions": zod.array(zod.object({
+  "id": zod.number(),
+  "kind": zod.string(),
+  "pointsDelta": zod.number(),
+  "note": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Register a new-customer referral before membership purchase
+ */
+export const applyIconicRewardsReferralCodeBodyCodeMin = 4;
+export const applyIconicRewardsReferralCodeBodyCodeMax = 24;
+
+
+
+export const ApplyIconicRewardsReferralCodeBody = zod.object({
+  "code": zod.string().min(applyIconicRewardsReferralCodeBodyCodeMin).max(applyIconicRewardsReferralCodeBodyCodeMax)
+})
+
+
+/**
+ * @summary Request an unlocked physical gift from a branch
+ */
+export const ClaimIconicRewardsGiftParams = zod.object({
+  "claimId": zod.coerce.number()
+})
+
+
+
+
+export const ClaimIconicRewardsGiftBody = zod.object({
+  "gymId": zod.number().min(1)
+})
+
+export const ClaimIconicRewardsGiftResponse = zod.object({
+  "claimId": zod.number().nullable(),
+  "milestoneCount": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "inventory": zod.number(),
+  "costInr": zod.number(),
+  "status": zod.enum(['locked', 'unlocked', 'requested', 'ready', 'collected', 'cancelled', 'needs_review']),
+  "gymId": zod.number(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "readyAt": zod.coerce.date().nullable(),
+  "collectedAt": zod.coerce.date().nullable(),
+  "note": zod.string()
+})
+
+
+/**
+ * @summary Get company, branch, tier, and member Iconic Rewards metrics
+ */
+export const GetAdminIconicRewardsOverviewResponse = zod.object({
+  "totals": zod.object({
+  "totalReferrals": zod.number(),
+  "successfulReferrals": zod.number(),
+  "conversionRate": zod.number(),
+  "collectionsInr": zod.number(),
+  "pointsIssued": zod.number(),
+  "pointsOutstanding": zod.number(),
+  "pointsRedeemed": zod.number(),
+  "pointsExpired": zod.number(),
+  "giftCostsInr": zod.number(),
+  "netAcquisitionCostInr": zod.number(),
+  "acquisitionCostPerReferralInr": zod.number()
+}),
+  "tiers": zod.object({
+  "silver": zod.number(),
+  "gold": zod.number(),
+  "platinum": zod.number(),
+  "iconic": zod.number()
+}),
+  "branches": zod.array(zod.object({
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "referrals": zod.number(),
+  "successful": zod.number(),
+  "collectionsInr": zod.number(),
+  "conversionRate": zod.number()
+})),
+  "leaderboard": zod.array(zod.object({
+  "userId": zod.number(),
+  "name": zod.string(),
+  "qualifiedReferrals": zod.number(),
+  "tier": zod.string()
+}))
+})
+
+
+/**
+ * @summary Review Iconic Rewards referrals and payment verification status
+ */
+export const ListAdminIconicRewardsReferralsQueryParams = zod.object({
+  "status": zod.coerce.string().optional(),
+  "reviewStatus": zod.coerce.string().optional(),
+  "branchId": zod.coerce.number().optional(),
+  "query": zod.coerce.string().optional()
+})
+
+export const ListAdminIconicRewardsReferralsResponseItem = zod.object({
+  "id": zod.number(),
+  "referrerUserId": zod.number(),
+  "referredUserId": zod.number(),
+  "referrerName": zod.string(),
+  "referredName": zod.string(),
+  "referralCode": zod.string(),
+  "status": zod.string(),
+  "reviewStatus": zod.string(),
+  "suspiciousReason": zod.string(),
+  "sourceType": zod.string(),
+  "purchaseId": zod.number(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "amountInr": zod.number(),
+  "paymentStatus": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "eligibleAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string()
+})
+export const ListAdminIconicRewardsReferralsResponse = zod.array(ListAdminIconicRewardsReferralsResponseItem)
+
+
+/**
+ * @summary Verify a paid membership or flag suspicious referral activity
+ */
+export const ReviewAdminIconicRewardsReferralParams = zod.object({
+  "referralId": zod.coerce.number()
+})
+
+export const reviewAdminIconicRewardsReferralBodyReasonMin = 8;
+export const reviewAdminIconicRewardsReferralBodyReasonMax = 500;
+
+
+
+export const ReviewAdminIconicRewardsReferralBody = zod.object({
+  "action": zod.enum(['verify', 'flag', 'clear']),
+  "reason": zod.string().min(reviewAdminIconicRewardsReferralBodyReasonMin).max(reviewAdminIconicRewardsReferralBodyReasonMax)
+})
+
+export const ReviewAdminIconicRewardsReferralResponse = zod.object({
+  "id": zod.number(),
+  "referrerUserId": zod.number(),
+  "referredUserId": zod.number(),
+  "referrerName": zod.string(),
+  "referredName": zod.string(),
+  "referralCode": zod.string(),
+  "status": zod.string(),
+  "reviewStatus": zod.string(),
+  "suspiciousReason": zod.string(),
+  "sourceType": zod.string(),
+  "purchaseId": zod.number(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "amountInr": zod.number(),
+  "paymentStatus": zod.string(),
+  "registeredAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "eligibleAt": zod.coerce.date().nullable(),
+  "reviewNote": zod.string()
+})
+
+
+/**
+ * @summary Record a processed membership refund and reverse related rewards
+ */
+export const ReverseAdminIconicRewardsReferralParams = zod.object({
+  "referralId": zod.coerce.number()
+})
+
+export const reverseAdminIconicRewardsReferralBodyReasonMin = 8;
+export const reverseAdminIconicRewardsReferralBodyReasonMax = 500;
+
+
+
+export const ReverseAdminIconicRewardsReferralBody = zod.object({
+  "reason": zod.string().min(reverseAdminIconicRewardsReferralBodyReasonMin).max(reverseAdminIconicRewardsReferralBodyReasonMax)
+})
+
+
+/**
+ * @summary List the cumulative gift catalogue and inventory
+ */
+export const ListAdminIconicRewardsGiftsResponseItem = zod.object({
+  "id": zod.number(),
+  "milestoneCount": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "inventory": zod.number(),
+  "costInr": zod.number(),
+  "isActive": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListAdminIconicRewardsGiftsResponse = zod.array(ListAdminIconicRewardsGiftsResponseItem)
+
+
+/**
+ * @summary Update a gift name, inventory, cost, or availability
+ */
+export const UpdateAdminIconicRewardsGiftParams = zod.object({
+  "giftId": zod.coerce.number()
+})
+
+export const updateAdminIconicRewardsGiftBodyNameMax = 120;
+
+export const updateAdminIconicRewardsGiftBodyDescriptionMax = 500;
+
+export const updateAdminIconicRewardsGiftBodyInventoryMin = 0;
+
+export const updateAdminIconicRewardsGiftBodyCostInrMin = 0;
+
+
+
+export const UpdateAdminIconicRewardsGiftBody = zod.object({
+  "name": zod.string().min(1).max(updateAdminIconicRewardsGiftBodyNameMax),
+  "description": zod.string().max(updateAdminIconicRewardsGiftBodyDescriptionMax),
+  "inventory": zod.number().min(updateAdminIconicRewardsGiftBodyInventoryMin),
+  "costInr": zod.number().min(updateAdminIconicRewardsGiftBodyCostInrMin),
+  "isActive": zod.boolean()
+})
+
+export const UpdateAdminIconicRewardsGiftResponse = zod.object({
+  "id": zod.number(),
+  "milestoneCount": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "inventory": zod.number(),
+  "costInr": zod.number(),
+  "isActive": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List member gift claims and collection status
+ */
+export const ListAdminIconicRewardsGiftClaimsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "giftId": zod.number(),
+  "giftName": zod.string(),
+  "milestoneCount": zod.number(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "status": zod.string(),
+  "costInr": zod.number(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "readyAt": zod.coerce.date().nullable(),
+  "collectedAt": zod.coerce.date().nullable(),
+  "note": zod.string()
+})
+export const ListAdminIconicRewardsGiftClaimsResponse = zod.array(ListAdminIconicRewardsGiftClaimsResponseItem)
+
+
+/**
+ * @summary Mark a gift ready, collected, or cancelled
+ */
+export const UpdateAdminIconicRewardsGiftClaimParams = zod.object({
+  "claimId": zod.coerce.number()
+})
+
+export const updateAdminIconicRewardsGiftClaimBodyNoteMax = 500;
+
+
+
+export const UpdateAdminIconicRewardsGiftClaimBody = zod.object({
+  "action": zod.enum(['ready', 'collected', 'cancel']),
+  "note": zod.string().max(updateAdminIconicRewardsGiftClaimBodyNoteMax)
+})
+
+export const UpdateAdminIconicRewardsGiftClaimResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "giftId": zod.number(),
+  "giftName": zod.string(),
+  "milestoneCount": zod.number(),
+  "gymId": zod.number(),
+  "branchName": zod.string(),
+  "status": zod.string(),
+  "costInr": zod.number(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "readyAt": zod.coerce.date().nullable(),
+  "collectedAt": zod.coerce.date().nullable(),
+  "note": zod.string()
+})
+
+
+/**
+ * @summary List pending and completed adjustment requests
+ */
+export const ListAdminIconicRewardsAdjustmentsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "pointsDelta": zod.number(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "requestedByAdminId": zod.number(),
+  "approvedByAdminId": zod.number().nullable(),
+  "createdAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable()
+})
+export const ListAdminIconicRewardsAdjustmentsResponse = zod.array(ListAdminIconicRewardsAdjustmentsResponseItem)
+
+
+/**
+ * @summary Request an audited points adjustment for a member
+ */
+
+export const requestAdminIconicRewardsAdjustmentBodyPointsDeltaMin = -100000;
+export const requestAdminIconicRewardsAdjustmentBodyPointsDeltaMax = 100000;
+
+export const requestAdminIconicRewardsAdjustmentBodyReasonMin = 8;
+export const requestAdminIconicRewardsAdjustmentBodyReasonMax = 500;
+
+
+
+export const RequestAdminIconicRewardsAdjustmentBody = zod.object({
+  "userId": zod.number().min(1),
+  "pointsDelta": zod.number().min(requestAdminIconicRewardsAdjustmentBodyPointsDeltaMin).max(requestAdminIconicRewardsAdjustmentBodyPointsDeltaMax),
+  "reason": zod.string().min(requestAdminIconicRewardsAdjustmentBodyReasonMin).max(requestAdminIconicRewardsAdjustmentBodyReasonMax)
+})
+
+
+/**
+ * @summary Approve or reject an adjustment as a second administrator
+ */
+export const DecideAdminIconicRewardsAdjustmentParams = zod.object({
+  "adjustmentId": zod.coerce.number()
+})
+
+export const DecideAdminIconicRewardsAdjustmentBody = zod.object({
+  "approve": zod.boolean()
+})
+
+export const DecideAdminIconicRewardsAdjustmentResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "memberName": zod.string(),
+  "pointsDelta": zod.number(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "requestedByAdminId": zod.number(),
+  "approvedByAdminId": zod.number().nullable(),
+  "createdAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Export company-wide or branch-filtered referral data as CSV
+ */
+export const ExportAdminIconicRewardsReportQueryParams = zod.object({
+  "branchId": zod.coerce.number().optional()
 })
 
 
@@ -3966,6 +7200,7 @@ export const WithdrawCommunityPostResponse = zod.object({
 
 export const GetNetworkCoachOverviewQueryParams = zod.object({
   "categoryId": zod.coerce.string().optional(),
+  "subcategoryId": zod.coerce.string().optional(),
   "gymId": zod.coerce.number().min(1).optional()
 })
 
@@ -3978,6 +7213,21 @@ export const getNetworkCoachOverviewResponsePricesSgstPercentMax = 50;
 
 
 export const GetNetworkCoachOverviewResponse = zod.object({
+  "hasSubcategories": zod.boolean().optional(),
+  "subcategories": zod.array(zod.object({
+  "hasSubcategories": zod.boolean().optional().describe('Requires choosing a published subcategory before browsing profiles'),
+  "parentId": zod.string().nullish(),
+  "id": zod.string(),
+  "title": zod.string(),
+  "summary": zod.string(),
+  "benefits": zod.array(zod.string()),
+  "details": zod.string(),
+  "imageUrl": zod.string(),
+  "published": zod.boolean(),
+  "sortOrder": zod.number(),
+  "coachCount": zod.number().nullish().describe('Assigned eligible coaches at the requested branch (public list only)'),
+  "networkCoach": zod.boolean().nullish().describe('Explicit Iconic Network Coach online-sessions capability')
+})).optional(),
   "categories": zod.array(zod.object({
   "id": zod.string(),
   "title": zod.string(),
@@ -4057,6 +7307,8 @@ export const ListNetworkCoachPlansQueryParams = zod.object({
 })
 
 
+export const listNetworkCoachPlansResponsePlansItemSessionCountMax = 1000000;
+
 
 
 
@@ -4066,6 +7318,7 @@ export const ListNetworkCoachPlansResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "duration": zod.number().min(1),
+  "sessionCount": zod.number().min(1).max(listNetworkCoachPlansResponsePlansItemSessionCountMax).nullish().describe('Display-only session count; does not limit bookings.'),
   "durationUnit": zod.enum(['day', 'week', 'month', 'year']),
   "priceInr": zod.number().min(1),
   "published": zod.boolean(),
@@ -4233,6 +7486,8 @@ export const getAdminNetworkCoachSettingsResponsePricesSgstPercentMin = 0;
 export const getAdminNetworkCoachSettingsResponsePricesSgstPercentMax = 50;
 
 
+export const getAdminNetworkCoachSettingsResponsePlansItemSessionCountMax = 1000000;
+
 
 
 
@@ -4256,6 +7511,7 @@ export const GetAdminNetworkCoachSettingsResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "duration": zod.number().min(1),
+  "sessionCount": zod.number().min(1).max(getAdminNetworkCoachSettingsResponsePlansItemSessionCountMax).nullish().describe('Display-only session count; does not limit bookings.'),
   "durationUnit": zod.enum(['day', 'week', 'month', 'year']),
   "priceInr": zod.number().min(1),
   "published": zod.boolean(),
@@ -4354,6 +7610,8 @@ export const createAdminNetworkCoachPlanBodyNameMax = 80;
 
 export const createAdminNetworkCoachPlanBodyDurationMax = 3650;
 
+export const createAdminNetworkCoachPlanBodySessionCountMax = 1000000;
+
 export const createAdminNetworkCoachPlanBodyPriceInrMax = 1000000;
 
 
@@ -4362,6 +7620,7 @@ export const CreateAdminNetworkCoachPlanBody = zod.object({
   "categoryId": zod.string().min(1),
   "name": zod.string().min(createAdminNetworkCoachPlanBodyNameMin).max(createAdminNetworkCoachPlanBodyNameMax),
   "duration": zod.number().min(1).max(createAdminNetworkCoachPlanBodyDurationMax),
+  "sessionCount": zod.number().min(1).max(createAdminNetworkCoachPlanBodySessionCountMax).nullish().describe('Display-only session count. Null clears it; omission preserves it.'),
   "durationUnit": zod.enum(['day', 'week', 'month', 'year']),
   "priceInr": zod.number().min(1).max(createAdminNetworkCoachPlanBodyPriceInrMax),
   "published": zod.boolean()
@@ -4381,6 +7640,8 @@ export const updateAdminNetworkCoachPlanBodyNameMax = 80;
 
 export const updateAdminNetworkCoachPlanBodyDurationMax = 3650;
 
+export const updateAdminNetworkCoachPlanBodySessionCountMax = 1000000;
+
 export const updateAdminNetworkCoachPlanBodyPriceInrMax = 1000000;
 
 
@@ -4389,11 +7650,14 @@ export const UpdateAdminNetworkCoachPlanBody = zod.object({
   "categoryId": zod.string().min(1),
   "name": zod.string().min(updateAdminNetworkCoachPlanBodyNameMin).max(updateAdminNetworkCoachPlanBodyNameMax),
   "duration": zod.number().min(1).max(updateAdminNetworkCoachPlanBodyDurationMax),
+  "sessionCount": zod.number().min(1).max(updateAdminNetworkCoachPlanBodySessionCountMax).nullish().describe('Display-only session count. Null clears it; omission preserves it.'),
   "durationUnit": zod.enum(['day', 'week', 'month', 'year']),
   "priceInr": zod.number().min(1).max(updateAdminNetworkCoachPlanBodyPriceInrMax),
   "published": zod.boolean()
 })
 
+
+export const updateAdminNetworkCoachPlanResponseSessionCountMax = 1000000;
 
 
 
@@ -4403,6 +7667,7 @@ export const UpdateAdminNetworkCoachPlanResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "duration": zod.number().min(1),
+  "sessionCount": zod.number().min(1).max(updateAdminNetworkCoachPlanResponseSessionCountMax).nullish().describe('Display-only session count; does not limit bookings.'),
   "durationUnit": zod.enum(['day', 'week', 'month', 'year']),
   "priceInr": zod.number().min(1),
   "published": zod.boolean(),
@@ -4534,6 +7799,2192 @@ export const CompleteAdminNetworkCoachBookingParams = zod.object({
 
 export const CompleteAdminNetworkCoachBookingResponse = zod.object({
   "ok": zod.boolean()
+})
+
+
+export const GetCentralPanelFiltersResponse = zod.object({
+  "cities": zod.array(zod.string()),
+  "branches": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}))
+})
+
+
+export const ListMyStaffLeaveRequestsResponse = zod.object({
+  "requests": zod.array(zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewerNote": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const createStaffLeaveRequestBodyReasonMin = 3;
+export const createStaffLeaveRequestBodyReasonMax = 1000;
+
+
+
+export const CreateStaffLeaveRequestBody = zod.object({
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string().min(createStaffLeaveRequestBodyReasonMin).max(createStaffLeaveRequestBodyReasonMax)
+})
+
+
+export const listCentralPanelLeaveRequestsQueryStatusDefault = `pending`;
+
+export const ListCentralPanelLeaveRequestsQueryParams = zod.object({
+  "status": zod.enum(['all', 'pending', 'approved', 'rejected']).default(listCentralPanelLeaveRequestsQueryStatusDefault)
+})
+
+export const ListCentralPanelLeaveRequestsResponse = zod.object({
+  "requests": zod.array(zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewerNote": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+
+
+
+export const ReviewCentralPanelLeaveRequestParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const reviewCentralPanelLeaveRequestBodyReviewerNoteMax = 1000;
+
+
+
+export const ReviewCentralPanelLeaveRequestBody = zod.object({
+  "status": zod.enum(['approved', 'rejected']),
+  "reviewerNote": zod.string().max(reviewCentralPanelLeaveRequestBodyReviewerNoteMax).optional()
+})
+
+export const ReviewCentralPanelLeaveRequestResponse = zod.object({
+  "request": zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewerNote": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+})
+
+
+export const getCentralPanelRevenueQueryRangeDefault = `today`;
+export const getCentralPanelRevenueQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelRevenueQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelRevenueQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelRevenueQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelRevenueResponse = zod.object({
+  "sourceNote": zod.string(),
+  "totals": zod.object({
+  "salesInr": zod.number(),
+  "collectedInr": zod.number(),
+  "pendingInr": zod.number(),
+  "membershipSalesInr": zod.number(),
+  "ptSalesInr": zod.number()
+}),
+  "trend": zod.array(zod.object({
+  "bucket": zod.string(),
+  "salesInr": zod.number(),
+  "collectedInr": zod.number(),
+  "pendingInr": zod.number()
+})),
+  "trendNote": zod.string(),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "salesInr": zod.number(),
+  "collectedInr": zod.number(),
+  "pendingInr": zod.number(),
+  "membershipSalesInr": zod.number(),
+  "ptSalesInr": zod.number()
+})))
+})
+
+
+export const getCentralPanelLeadsQueryRangeDefault = `today`;
+export const getCentralPanelLeadsQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelLeadsQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelLeadsQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelLeadsQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelLeadsResponse = zod.object({
+  "totals": zod.object({
+  "total": zod.number(),
+  "open": zod.number(),
+  "converted": zod.number(),
+  "lost": zod.number(),
+  "followUps": zod.number().describe('Active leads with a scheduled follow-up'),
+  "assignedToday": zod.number().describe('Today\'s newly created leads that have an assignee')
+}),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "total": zod.number(),
+  "open": zod.number(),
+  "converted": zod.number(),
+  "lost": zod.number(),
+  "followUps": zod.number(),
+  "assignedToday": zod.number()
+})))
+})
+
+
+export const getCentralPanelClientsQueryRangeDefault = `today`;
+export const getCentralPanelClientsQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelClientsQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelClientsQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelClientsQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelClientsResponse = zod.object({
+  "sourceNote": zod.string(),
+  "totalClients": zod.number(),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "clients": zod.number()
+})))
+})
+
+
+export const getCentralPanelCheckInsQueryRangeDefault = `today`;
+export const getCentralPanelCheckInsQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelCheckInsQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelCheckInsQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelCheckInsQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelCheckInsResponse = zod.object({
+  "totalCheckIns": zod.number(),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "checkIns": zod.number()
+})))
+})
+
+
+export const getCentralPanelSupportQueryRangeDefault = `today`;
+export const getCentralPanelSupportQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelSupportQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelSupportQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelSupportQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelSupportResponse = zod.object({
+  "totals": zod.object({
+  "raised": zod.number(),
+  "open": zod.number(),
+  "inProgress": zod.number(),
+  "resolved": zod.number()
+}),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "raised": zod.number(),
+  "open": zod.number(),
+  "inProgress": zod.number(),
+  "resolved": zod.number()
+})))
+})
+
+
+export const getCentralPanelFeedbackQueryRangeDefault = `today`;
+export const getCentralPanelFeedbackQueryCityMax = 120;
+
+
+
+
+export const GetCentralPanelFeedbackQueryParams = zod.object({
+  "range": zod.enum(['today', 'week', 'month', 'all_time']).default(getCentralPanelFeedbackQueryRangeDefault),
+  "city": zod.coerce.string().max(getCentralPanelFeedbackQueryCityMax).optional(),
+  "gymId": zod.coerce.number().min(1).optional()
+})
+
+export const GetCentralPanelFeedbackResponse = zod.object({
+  "totals": zod.object({
+  "reviews": zod.number(),
+  "averageRating": zod.number().nullable()
+}),
+  "rows": zod.array(zod.object({
+  "gymId": zod.number(),
+  "businessName": zod.string(),
+  "city": zod.string(),
+  "branch": zod.string()
+}).and(zod.object({
+  "reviews": zod.number(),
+  "averageRating": zod.number().nullable()
+})))
+})
+
+
+/**
+ * @summary List enquiry call tasks available to the signed-in internal role
+ */
+export const GetEnquiryCallTasksParams = zod.object({
+  "portal": zod.enum(['admin', 'staff', 'partner'])
+})
+
+export const GetEnquiryCallTasksResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "id": zod.number(),
+  "leadId": zod.number(),
+  "scheduledAt": zod.coerce.date(),
+  "callType": zod.string(),
+  "status": zod.enum(['scheduled', 'attempted', 'cancelled']),
+  "displayStatus": zod.enum(['upcoming', 'missed', 'attempted', 'cancelled']),
+  "assignedTo": zod.string(),
+  "outcome": zod.string(),
+  "notes": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "attemptedAt": zod.coerce.date().nullable(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "leadStatus": zod.string(),
+  "source": zod.string(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string(),
+  "email": zod.string().optional(),
+  "taskKind": zod.enum(['call_task', 'lead', 'renewal']).optional()
+})),
+  "assignees": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Schedule a call for an enquiry visible to the signed-in role
+ */
+export const CreateEnquiryCallTaskParams = zod.object({
+  "portal": zod.enum(['admin', 'staff', 'partner'])
+})
+
+
+export const createEnquiryCallTaskBodyCallTypeMax = 80;
+
+export const createEnquiryCallTaskBodyAssignedToMax = 120;
+
+export const createEnquiryCallTaskBodyNotesMax = 1000;
+
+
+
+export const CreateEnquiryCallTaskBody = zod.object({
+  "leadId": zod.number().min(1),
+  "scheduledAt": zod.coerce.date(),
+  "callType": zod.string().min(1).max(createEnquiryCallTaskBodyCallTypeMax),
+  "assignedTo": zod.string().max(createEnquiryCallTaskBodyAssignedToMax).optional(),
+  "notes": zod.string().max(createEnquiryCallTaskBodyNotesMax).optional()
+})
+
+
+/**
+ * @summary Record a call attempt, reschedule, or cancel an enquiry call
+ */
+
+
+
+export const UpdateEnquiryCallTaskParams = zod.object({
+  "portal": zod.enum(['admin', 'staff', 'partner']),
+  "id": zod.coerce.number().min(1)
+})
+
+export const updateEnquiryCallTaskBodyCallTypeMax = 80;
+
+export const updateEnquiryCallTaskBodyAssignedToMax = 120;
+
+export const updateEnquiryCallTaskBodyNotesMax = 1000;
+
+
+
+export const UpdateEnquiryCallTaskBody = zod.object({
+  "action": zod.enum(['attempt', 'reschedule', 'cancel']),
+  "scheduledAt": zod.coerce.date().optional(),
+  "callType": zod.string().min(1).max(updateEnquiryCallTaskBodyCallTypeMax).optional(),
+  "assignedTo": zod.string().max(updateEnquiryCallTaskBodyAssignedToMax).optional(),
+  "outcome": zod.enum(['no_answer', 'connected', 'callback_requested', 'not_interested', 'converted']).optional(),
+  "notes": zod.string().max(updateEnquiryCallTaskBodyNotesMax).optional()
+})
+
+export const UpdateEnquiryCallTaskResponse = zod.object({
+  "id": zod.number(),
+  "leadId": zod.number(),
+  "scheduledAt": zod.coerce.date(),
+  "callType": zod.string(),
+  "status": zod.enum(['scheduled', 'attempted', 'cancelled']),
+  "displayStatus": zod.enum(['upcoming', 'missed', 'attempted', 'cancelled']),
+  "assignedTo": zod.string(),
+  "outcome": zod.string(),
+  "notes": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "attemptedAt": zod.coerce.date().nullable(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "leadStatus": zod.string(),
+  "source": zod.string(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string(),
+  "email": zod.string().optional(),
+  "taskKind": zod.enum(['call_task', 'lead', 'renewal']).optional()
+})
+
+
+/**
+ * @summary Search app members for an invoice customer
+ */
+export const searchManualInvoiceCustomersQueryQMax = 120;
+
+
+
+export const SearchManualInvoiceCustomersQueryParams = zod.object({
+  "q": zod.coerce.string().max(searchManualInvoiceCustomersQueryQMax).optional()
+})
+
+export const SearchManualInvoiceCustomersResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "mobile": zod.string(),
+  "clerkLinked": zod.boolean()
+})
+export const SearchManualInvoiceCustomersResponse = zod.array(SearchManualInvoiceCustomersResponseItem)
+
+
+/**
+ * @summary Send an app account invitation to an invoice customer
+ */
+export const inviteManualInvoiceCustomerBodyEmailMax = 254;
+
+
+
+export const InviteManualInvoiceCustomerBody = zod.object({
+  "email": zod.string().email().max(inviteManualInvoiceCustomerBodyEmailMax)
+})
+
+export const InviteManualInvoiceCustomerResponse = zod.object({
+  "status": zod.enum(['sent']),
+  "email": zod.string().email()
+})
+
+
+/**
+ * @summary List saved standalone invoices
+ */
+export const listManualInvoicesResponseItemsItemDescriptionMax = 200;
+
+export const listManualInvoicesResponseItemsItemQtyMax = 9999;
+
+export const listManualInvoicesResponseItemsItemUnitPriceInrMin = 0;
+export const listManualInvoicesResponseItemsItemUnitPriceInrMax = 100000000;
+
+
+
+export const ListManualInvoicesResponseItem = zod.object({
+  "id": zod.number(),
+  "invoiceNumber": zod.string(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "billingAddress": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(1).max(listManualInvoicesResponseItemsItemDescriptionMax),
+  "qty": zod.number().min(1).max(listManualInvoicesResponseItemsItemQtyMax),
+  "unitPriceInr": zod.number().min(listManualInvoicesResponseItemsItemUnitPriceInrMin).max(listManualInvoicesResponseItemsItemUnitPriceInrMax)
+})),
+  "subtotalInr": zod.number(),
+  "cgstRate": zod.number(),
+  "sgstRate": zod.number(),
+  "cgstInr": zod.number(),
+  "sgstInr": zod.number(),
+  "shippingInr": zod.number(),
+  "discountInr": zod.number(),
+  "totalInr": zod.number(),
+  "paymentStatus": zod.enum(['paid', 'unpaid']),
+  "paymentMethod": zod.string(),
+  "paymentReference": zod.string(),
+  "paidAt": zod.coerce.date().nullable(),
+  "whatsappConsent": zod.boolean(),
+  "emailStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "whatsappStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "emailError": zod.string().nullable(),
+  "whatsappError": zod.string().nullable(),
+  "emailSentAt": zod.coerce.date().nullable(),
+  "whatsappSentAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListManualInvoicesResponse = zod.array(ListManualInvoicesResponseItem)
+
+
+/**
+ * @summary Save a standalone invoice and optionally send it
+ */
+export const createManualInvoiceBodyCustomerNameMax = 160;
+
+export const createManualInvoiceBodyCustomerEmailMax = 254;
+
+export const createManualInvoiceBodyCustomerPhoneMax = 40;
+
+export const createManualInvoiceBodyBillingAddressMax = 1000;
+
+export const createManualInvoiceBodyItemsItemDescriptionMax = 200;
+
+export const createManualInvoiceBodyItemsItemQtyMax = 9999;
+
+export const createManualInvoiceBodyItemsItemUnitPriceInrMin = 0;
+export const createManualInvoiceBodyItemsItemUnitPriceInrMax = 100000000;
+
+export const createManualInvoiceBodyItemsMax = 50;
+
+export const createManualInvoiceBodyCgstRateMin = 0;
+export const createManualInvoiceBodyCgstRateMax = 100;
+
+export const createManualInvoiceBodySgstRateMin = 0;
+export const createManualInvoiceBodySgstRateMax = 100;
+
+export const createManualInvoiceBodyShippingInrMin = 0;
+export const createManualInvoiceBodyShippingInrMax = 100000000;
+
+export const createManualInvoiceBodyDiscountInrMin = 0;
+export const createManualInvoiceBodyDiscountInrMax = 100000000;
+
+export const createManualInvoiceBodyPaymentMethodMax = 80;
+
+export const createManualInvoiceBodyPaymentReferenceMax = 160;
+
+
+
+export const CreateManualInvoiceBody = zod.object({
+  "customerName": zod.string().min(1).max(createManualInvoiceBodyCustomerNameMax),
+  "customerEmail": zod.string().max(createManualInvoiceBodyCustomerEmailMax).optional(),
+  "customerPhone": zod.string().max(createManualInvoiceBodyCustomerPhoneMax).optional(),
+  "billingAddress": zod.string().max(createManualInvoiceBodyBillingAddressMax).optional(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(1).max(createManualInvoiceBodyItemsItemDescriptionMax),
+  "qty": zod.number().min(1).max(createManualInvoiceBodyItemsItemQtyMax),
+  "unitPriceInr": zod.number().min(createManualInvoiceBodyItemsItemUnitPriceInrMin).max(createManualInvoiceBodyItemsItemUnitPriceInrMax)
+})).min(1).max(createManualInvoiceBodyItemsMax),
+  "cgstRate": zod.number().min(createManualInvoiceBodyCgstRateMin).max(createManualInvoiceBodyCgstRateMax),
+  "sgstRate": zod.number().min(createManualInvoiceBodySgstRateMin).max(createManualInvoiceBodySgstRateMax),
+  "shippingInr": zod.number().min(createManualInvoiceBodyShippingInrMin).max(createManualInvoiceBodyShippingInrMax),
+  "discountInr": zod.number().min(createManualInvoiceBodyDiscountInrMin).max(createManualInvoiceBodyDiscountInrMax),
+  "paymentStatus": zod.enum(['paid', 'unpaid']),
+  "paymentMethod": zod.string().min(1).max(createManualInvoiceBodyPaymentMethodMax),
+  "paymentReference": zod.string().max(createManualInvoiceBodyPaymentReferenceMax).optional(),
+  "whatsappConsent": zod.boolean(),
+  "sendEmail": zod.boolean(),
+  "sendWhatsapp": zod.boolean()
+})
+
+
+/**
+ * @summary Send or retry an invoice through selected channels
+ */
+
+
+
+export const DeliverManualInvoiceParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+
+
+
+export const DeliverManualInvoiceBody = zod.object({
+  "channels": zod.array(zod.enum(['email', 'whatsapp'])).min(1)
+})
+
+export const deliverManualInvoiceResponseItemsItemDescriptionMax = 200;
+
+export const deliverManualInvoiceResponseItemsItemQtyMax = 9999;
+
+export const deliverManualInvoiceResponseItemsItemUnitPriceInrMin = 0;
+export const deliverManualInvoiceResponseItemsItemUnitPriceInrMax = 100000000;
+
+
+
+export const DeliverManualInvoiceResponse = zod.object({
+  "id": zod.number(),
+  "invoiceNumber": zod.string(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "billingAddress": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(1).max(deliverManualInvoiceResponseItemsItemDescriptionMax),
+  "qty": zod.number().min(1).max(deliverManualInvoiceResponseItemsItemQtyMax),
+  "unitPriceInr": zod.number().min(deliverManualInvoiceResponseItemsItemUnitPriceInrMin).max(deliverManualInvoiceResponseItemsItemUnitPriceInrMax)
+})),
+  "subtotalInr": zod.number(),
+  "cgstRate": zod.number(),
+  "sgstRate": zod.number(),
+  "cgstInr": zod.number(),
+  "sgstInr": zod.number(),
+  "shippingInr": zod.number(),
+  "discountInr": zod.number(),
+  "totalInr": zod.number(),
+  "paymentStatus": zod.enum(['paid', 'unpaid']),
+  "paymentMethod": zod.string(),
+  "paymentReference": zod.string(),
+  "paidAt": zod.coerce.date().nullable(),
+  "whatsappConsent": zod.boolean(),
+  "emailStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "whatsappStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "emailError": zod.string().nullable(),
+  "whatsappError": zod.string().nullable(),
+  "emailSentAt": zod.coerce.date().nullable(),
+  "whatsappSentAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mark an unpaid standalone invoice as paid
+ */
+
+
+
+export const UpdateManualInvoicePaymentParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const updateManualInvoicePaymentBodyPaymentMethodMax = 80;
+
+export const updateManualInvoicePaymentBodyPaymentReferenceMax = 160;
+
+
+
+export const UpdateManualInvoicePaymentBody = zod.object({
+  "paymentMethod": zod.string().min(1).max(updateManualInvoicePaymentBodyPaymentMethodMax),
+  "paymentReference": zod.string().max(updateManualInvoicePaymentBodyPaymentReferenceMax)
+})
+
+export const updateManualInvoicePaymentResponseItemsItemDescriptionMax = 200;
+
+export const updateManualInvoicePaymentResponseItemsItemQtyMax = 9999;
+
+export const updateManualInvoicePaymentResponseItemsItemUnitPriceInrMin = 0;
+export const updateManualInvoicePaymentResponseItemsItemUnitPriceInrMax = 100000000;
+
+
+
+export const UpdateManualInvoicePaymentResponse = zod.object({
+  "id": zod.number(),
+  "invoiceNumber": zod.string(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "billingAddress": zod.string(),
+  "items": zod.array(zod.object({
+  "description": zod.string().min(1).max(updateManualInvoicePaymentResponseItemsItemDescriptionMax),
+  "qty": zod.number().min(1).max(updateManualInvoicePaymentResponseItemsItemQtyMax),
+  "unitPriceInr": zod.number().min(updateManualInvoicePaymentResponseItemsItemUnitPriceInrMin).max(updateManualInvoicePaymentResponseItemsItemUnitPriceInrMax)
+})),
+  "subtotalInr": zod.number(),
+  "cgstRate": zod.number(),
+  "sgstRate": zod.number(),
+  "cgstInr": zod.number(),
+  "sgstInr": zod.number(),
+  "shippingInr": zod.number(),
+  "discountInr": zod.number(),
+  "totalInr": zod.number(),
+  "paymentStatus": zod.enum(['paid', 'unpaid']),
+  "paymentMethod": zod.string(),
+  "paymentReference": zod.string(),
+  "paidAt": zod.coerce.date().nullable(),
+  "whatsappConsent": zod.boolean(),
+  "emailStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "whatsappStatus": zod.enum(['not_requested', 'sending', 'sent', 'failed', 'needs_setup']),
+  "emailError": zod.string().nullable(),
+  "whatsappError": zod.string().nullable(),
+  "emailSentAt": zod.coerce.date().nullable(),
+  "whatsappSentAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List assigned-branch online PT payments and invoice links
+ */
+
+
+
+
+export const ListStaffPtOnlineMemberPaymentsResponseItem = zod.object({
+  "id": zod.number().min(1),
+  "gymId": zod.number().min(1),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "serviceName": zod.string(),
+  "amountInr": zod.number(),
+  "sessions": zod.number(),
+  "durationDays": zod.number(),
+  "preferredDate": zod.string(),
+  "status": zod.enum(['pending', 'paid']),
+  "createdAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "memberBillId": zod.number().nullable()
+})
+export const ListStaffPtOnlineMemberPaymentsResponse = zod.array(ListStaffPtOnlineMemberPaymentsResponseItem)
+
+
+/**
+ * @summary List owned-branch online PT payments and invoice links
+ */
+
+
+
+
+export const ListPartnerPtOnlineMemberPaymentsResponseItem = zod.object({
+  "id": zod.number().min(1),
+  "gymId": zod.number().min(1),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "serviceName": zod.string(),
+  "amountInr": zod.number(),
+  "sessions": zod.number(),
+  "durationDays": zod.number(),
+  "preferredDate": zod.string(),
+  "status": zod.enum(['pending', 'paid']),
+  "createdAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "memberBillId": zod.number().nullable()
+})
+export const ListPartnerPtOnlineMemberPaymentsResponse = zod.array(ListPartnerPtOnlineMemberPaymentsResponseItem)
+
+
+/**
+ * @summary Update a member invoice at the staff member's assigned branch
+ */
+
+
+
+export const UpdateStaffMemberBillParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const updateStaffMemberBillBodyInvoiceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateStaffMemberBillBodySalesRepMax = 120;
+
+export const updateStaffMemberBillBodyMemberNameMin = 2;
+export const updateStaffMemberBillBodyMemberNameMax = 120;
+
+export const updateStaffMemberBillBodyMobileMax = 20;
+
+export const updateStaffMemberBillBodyItemsItemDescriptionMax = 200;
+
+export const updateStaffMemberBillBodyItemsItemServiceNameMax = 160;
+
+export const updateStaffMemberBillBodyItemsItemDurationMax = 80;
+
+export const updateStaffMemberBillBodyItemsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateStaffMemberBillBodyItemsItemExpiryDateMax = 10;
+
+export const updateStaffMemberBillBodyItemsItemSessionsMin = 0;
+
+export const updateStaffMemberBillBodyItemsItemQuantityMax = 100;
+
+export const updateStaffMemberBillBodyItemsItemFeeInrMin = 0;
+export const updateStaffMemberBillBodyItemsItemFeeInrMax = 10000000;
+
+export const updateStaffMemberBillBodyItemsItemDiscountValueMin = 0;
+export const updateStaffMemberBillBodyItemsItemDiscountValueMax = 10000000;
+
+export const updateStaffMemberBillBodyItemsItemTaxRateMin = 0;
+
+export const updateStaffMemberBillBodyItemsMax = 20;
+
+export const updateStaffMemberBillBodyPaymentsItemAmountInrExclusiveMin = 0;
+export const updateStaffMemberBillBodyPaymentsItemAmountInrMax = 10000000;
+
+export const updateStaffMemberBillBodyPaymentsMax = 10;
+
+export const updateStaffMemberBillBodyDiscountReasonMax = 300;
+
+export const updateStaffMemberBillBodyCustomerNotesMax = 1000;
+
+export const updateStaffMemberBillBodyInternalNotesMax = 1000;
+
+export const updateStaffMemberBillBodyEmployeeDiscountCodeMax = 40;
+
+
+
+export const UpdateStaffMemberBillBody = zod.object({
+  "billType": zod.enum(['service', 'package', 'deal']),
+  "invoiceDate": zod.string().regex(updateStaffMemberBillBodyInvoiceDateRegExp),
+  "salesRep": zod.string().max(updateStaffMemberBillBodySalesRepMax),
+  "memberName": zod.string().min(updateStaffMemberBillBodyMemberNameMin).max(updateStaffMemberBillBodyMemberNameMax),
+  "mobile": zod.string().max(updateStaffMemberBillBodyMobileMax),
+  "taxInclusive": zod.boolean(),
+  "items": zod.array(zod.object({
+  "packageId": zod.number(),
+  "description": zod.string().min(1).max(updateStaffMemberBillBodyItemsItemDescriptionMax),
+  "serviceName": zod.string().max(updateStaffMemberBillBodyItemsItemServiceNameMax),
+  "duration": zod.string().max(updateStaffMemberBillBodyItemsItemDurationMax),
+  "startDate": zod.string().regex(updateStaffMemberBillBodyItemsItemStartDateRegExp),
+  "expiryDate": zod.string().max(updateStaffMemberBillBodyItemsItemExpiryDateMax),
+  "sessions": zod.number().min(updateStaffMemberBillBodyItemsItemSessionsMin).nullable(),
+  "quantity": zod.number().min(1).max(updateStaffMemberBillBodyItemsItemQuantityMax),
+  "feeInr": zod.number().min(updateStaffMemberBillBodyItemsItemFeeInrMin).max(updateStaffMemberBillBodyItemsItemFeeInrMax),
+  "discountValue": zod.number().min(updateStaffMemberBillBodyItemsItemDiscountValueMin).max(updateStaffMemberBillBodyItemsItemDiscountValueMax),
+  "discountType": zod.enum(['percent', 'flat']),
+  "taxRate": zod.number().min(updateStaffMemberBillBodyItemsItemTaxRateMin)
+})).min(1).max(updateStaffMemberBillBodyItemsMax),
+  "payments": zod.array(zod.object({
+  "mode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "amountInr": zod.number().gt(updateStaffMemberBillBodyPaymentsItemAmountInrExclusiveMin).max(updateStaffMemberBillBodyPaymentsItemAmountInrMax)
+})).max(updateStaffMemberBillBodyPaymentsMax),
+  "discountReason": zod.string().max(updateStaffMemberBillBodyDiscountReasonMax),
+  "customerNotes": zod.string().max(updateStaffMemberBillBodyCustomerNotesMax),
+  "internalNotes": zod.string().max(updateStaffMemberBillBodyInternalNotesMax),
+  "employeeDiscountCode": zod.string().max(updateStaffMemberBillBodyEmployeeDiscountCodeMax)
+})
+
+export const UpdateStaffMemberBillResponse = zod.object({
+  "id": zod.number(),
+  "totalInr": zod.number(),
+  "paidInr": zod.number(),
+  "pendingInr": zod.number()
+})
+
+
+/**
+ * @summary Send an assigned-branch member bill by email or WhatsApp
+ */
+
+
+
+export const DeliverStaffMemberBillParams = zod.object({
+  "id": zod.coerce.number().min(1),
+  "channel": zod.enum(['email', 'whatsapp'])
+})
+
+export const DeliverStaffMemberBillResponse = zod.object({
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "error": zod.string().nullable()
+})
+
+
+/**
+ * @summary Update an owned partner member invoice
+ */
+
+
+
+export const UpdatePartnerMemberBillParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const updatePartnerMemberBillBodyInvoiceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updatePartnerMemberBillBodySalesRepMax = 120;
+
+export const updatePartnerMemberBillBodyMemberNameMin = 2;
+export const updatePartnerMemberBillBodyMemberNameMax = 120;
+
+export const updatePartnerMemberBillBodyMobileMax = 20;
+
+export const updatePartnerMemberBillBodyItemsItemDescriptionMax = 200;
+
+export const updatePartnerMemberBillBodyItemsItemServiceNameMax = 160;
+
+export const updatePartnerMemberBillBodyItemsItemDurationMax = 80;
+
+export const updatePartnerMemberBillBodyItemsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updatePartnerMemberBillBodyItemsItemExpiryDateMax = 10;
+
+export const updatePartnerMemberBillBodyItemsItemSessionsMin = 0;
+
+export const updatePartnerMemberBillBodyItemsItemQuantityMax = 100;
+
+export const updatePartnerMemberBillBodyItemsItemFeeInrMin = 0;
+export const updatePartnerMemberBillBodyItemsItemFeeInrMax = 10000000;
+
+export const updatePartnerMemberBillBodyItemsItemDiscountValueMin = 0;
+export const updatePartnerMemberBillBodyItemsItemDiscountValueMax = 10000000;
+
+export const updatePartnerMemberBillBodyItemsItemTaxRateMin = 0;
+
+export const updatePartnerMemberBillBodyItemsMax = 20;
+
+export const updatePartnerMemberBillBodyPaymentsItemAmountInrExclusiveMin = 0;
+export const updatePartnerMemberBillBodyPaymentsItemAmountInrMax = 10000000;
+
+export const updatePartnerMemberBillBodyPaymentsMax = 10;
+
+export const updatePartnerMemberBillBodyDiscountReasonMax = 300;
+
+export const updatePartnerMemberBillBodyCustomerNotesMax = 1000;
+
+export const updatePartnerMemberBillBodyInternalNotesMax = 1000;
+
+export const updatePartnerMemberBillBodyEmployeeDiscountCodeMax = 40;
+
+
+
+export const UpdatePartnerMemberBillBody = zod.object({
+  "billType": zod.enum(['service', 'package', 'deal']),
+  "invoiceDate": zod.string().regex(updatePartnerMemberBillBodyInvoiceDateRegExp),
+  "salesRep": zod.string().max(updatePartnerMemberBillBodySalesRepMax),
+  "memberName": zod.string().min(updatePartnerMemberBillBodyMemberNameMin).max(updatePartnerMemberBillBodyMemberNameMax),
+  "mobile": zod.string().max(updatePartnerMemberBillBodyMobileMax),
+  "taxInclusive": zod.boolean(),
+  "items": zod.array(zod.object({
+  "packageId": zod.number(),
+  "description": zod.string().min(1).max(updatePartnerMemberBillBodyItemsItemDescriptionMax),
+  "serviceName": zod.string().max(updatePartnerMemberBillBodyItemsItemServiceNameMax),
+  "duration": zod.string().max(updatePartnerMemberBillBodyItemsItemDurationMax),
+  "startDate": zod.string().regex(updatePartnerMemberBillBodyItemsItemStartDateRegExp),
+  "expiryDate": zod.string().max(updatePartnerMemberBillBodyItemsItemExpiryDateMax),
+  "sessions": zod.number().min(updatePartnerMemberBillBodyItemsItemSessionsMin).nullable(),
+  "quantity": zod.number().min(1).max(updatePartnerMemberBillBodyItemsItemQuantityMax),
+  "feeInr": zod.number().min(updatePartnerMemberBillBodyItemsItemFeeInrMin).max(updatePartnerMemberBillBodyItemsItemFeeInrMax),
+  "discountValue": zod.number().min(updatePartnerMemberBillBodyItemsItemDiscountValueMin).max(updatePartnerMemberBillBodyItemsItemDiscountValueMax),
+  "discountType": zod.enum(['percent', 'flat']),
+  "taxRate": zod.number().min(updatePartnerMemberBillBodyItemsItemTaxRateMin)
+})).min(1).max(updatePartnerMemberBillBodyItemsMax),
+  "payments": zod.array(zod.object({
+  "mode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "amountInr": zod.number().gt(updatePartnerMemberBillBodyPaymentsItemAmountInrExclusiveMin).max(updatePartnerMemberBillBodyPaymentsItemAmountInrMax)
+})).max(updatePartnerMemberBillBodyPaymentsMax),
+  "discountReason": zod.string().max(updatePartnerMemberBillBodyDiscountReasonMax),
+  "customerNotes": zod.string().max(updatePartnerMemberBillBodyCustomerNotesMax),
+  "internalNotes": zod.string().max(updatePartnerMemberBillBodyInternalNotesMax),
+  "employeeDiscountCode": zod.string().max(updatePartnerMemberBillBodyEmployeeDiscountCodeMax)
+})
+
+export const UpdatePartnerMemberBillResponse = zod.object({
+  "id": zod.number(),
+  "totalInr": zod.number(),
+  "paidInr": zod.number(),
+  "pendingInr": zod.number()
+})
+
+
+/**
+ * @summary Delete a pending member bill in an owned branch
+ */
+
+
+
+export const DeletePartnerPendingMemberBillParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const DeletePartnerPendingMemberBillResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Send an owned member bill by email or WhatsApp
+ */
+
+
+
+export const DeliverPartnerMemberBillParams = zod.object({
+  "id": zod.coerce.number().min(1),
+  "channel": zod.enum(['email', 'whatsapp'])
+})
+
+export const DeliverPartnerMemberBillResponse = zod.object({
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "error": zod.string().nullable()
+})
+
+
+/**
+ * @summary Fetch a short-lived signed member invoice PDF
+ */
+
+
+
+export const GetMemberBillInvoiceDocumentQueryParams = zod.object({
+  "token": zod.coerce.string().min(1)
+})
+
+
+/**
+ * @summary List online membership purchases for the staff member's assigned branch
+ */
+export const ListStaffBranchPackageBookingsResponseItem = zod.object({
+  "id": zod.number(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "serviceName": zod.string(),
+  "amountInr": zod.number(),
+  "startDate": zod.string(),
+  "status": zod.enum(['pending', 'paid', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "incentiveStaffId": zod.number().nullable(),
+  "incentiveStaffName": zod.string().nullable(),
+  "invoiceStatus": zod.enum(['pending', 'ready', 'failed']),
+  "invoiceNumber": zod.string().nullable(),
+  "emailStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "whatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "manualEmailStatus": zod.enum(['pending', 'sending', 'sent', 'failed']).optional(),
+  "manualWhatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed']).optional()
+})
+export const ListStaffBranchPackageBookingsResponse = zod.array(ListStaffBranchPackageBookingsResponseItem)
+
+
+/**
+ * @summary List package purchases for the partner's owned branches
+ */
+export const ListPartnerPackageBookingsResponseItem = zod.object({
+  "id": zod.number(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "memberName": zod.string(),
+  "mobile": zod.string(),
+  "packageName": zod.string(),
+  "serviceName": zod.string(),
+  "amountInr": zod.number(),
+  "startDate": zod.string(),
+  "status": zod.enum(['pending', 'paid', 'failed']),
+  "createdAt": zod.coerce.date(),
+  "paidAt": zod.coerce.date().nullable(),
+  "incentiveStaffId": zod.number().nullable(),
+  "incentiveStaffName": zod.string().nullable(),
+  "invoiceStatus": zod.enum(['pending', 'ready', 'failed']),
+  "invoiceNumber": zod.string().nullable(),
+  "emailStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "whatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed', 'needs_setup', 'skipped']),
+  "manualEmailStatus": zod.enum(['pending', 'sending', 'sent', 'failed']).optional(),
+  "manualWhatsappStatus": zod.enum(['pending', 'sending', 'sent', 'failed']).optional()
+})
+export const ListPartnerPackageBookingsResponse = zod.array(ListPartnerPackageBookingsResponseItem)
+
+
+/**
+ * @summary Delete an incomplete online membership purchase
+ */
+
+
+
+export const DeletePartnerPendingPackageBookingParams = zod.object({
+  "bookingId": zod.coerce.number().min(1)
+})
+
+export const DeletePartnerPendingPackageBookingResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Send a paid owned purchase invoice by email or WhatsApp
+ */
+
+
+
+export const DeliverPartnerOnlineInvoiceParams = zod.object({
+  "bookingId": zod.coerce.number().min(1)
+})
+
+export const DeliverPartnerOnlineInvoiceBody = zod.object({
+  "channel": zod.enum(['email', 'whatsapp'])
+})
+
+export const DeliverPartnerOnlineInvoiceResponse = zod.object({
+  "status": zod.enum(['sent', 'failed', 'needs_setup', 'skipped']),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Create a short-lived invoice PDF link for a paid owned purchase
+ */
+
+
+
+export const GetPartnerPackageBookingInvoiceDocumentParams = zod.object({
+  "bookingId": zod.coerce.number().min(1)
+})
+
+export const GetPartnerPackageBookingInvoiceDocumentResponse = zod.object({
+  "url": zod.string().url()
+})
+
+
+/**
+ * @summary Assign incentive credit for a paid purchase to an active branch Sales expert
+ */
+
+
+
+export const AssignPartnerPackageBookingIncentiveStaffParams = zod.object({
+  "bookingId": zod.coerce.number().min(1)
+})
+
+
+
+
+export const AssignPartnerPackageBookingIncentiveStaffBody = zod.object({
+  "staffId": zod.number().min(1).nullable()
+})
+
+export const AssignPartnerPackageBookingIncentiveStaffResponse = zod.object({
+  "ok": zod.literal(true),
+  "incentiveStaffId": zod.number().nullable()
+})
+
+
+/**
+ * @summary Available staff categories managed by the admin team
+ */
+export const GetPartnerBranchWorkforceCategoriesResponseItem = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "baseCategory": zod.string().nullable()
+})
+export const GetPartnerBranchWorkforceCategoriesResponse = zod.array(GetPartnerBranchWorkforceCategoriesResponseItem)
+
+
+/**
+ * @summary Owned branches available to the branch workforce
+ */
+export const GetPartnerWorkforceBranchesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})
+export const GetPartnerWorkforceBranchesResponse = zod.array(GetPartnerWorkforceBranchesResponseItem)
+
+
+/**
+ * @summary Existing staff accounts assigned to an owned branch
+ */
+
+
+
+export const GetPartnerBranchWorkforceQueryParams = zod.object({
+  "gymId": zod.coerce.number().min(1)
+})
+
+export const GetPartnerBranchWorkforceResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "email": zod.string(),
+  "username": zod.string().nullable(),
+  "whatsappMobile": zod.string().nullish().describe('Normalized staff WhatsApp OTP number (91XXXXXXXXXX)'),
+  "staffCategoryLabel": zod.string().nullable().describe('Saved admin category label'),
+  "permissions": zod.array(zod.string()),
+  "yoactivStaffId": zod.string().nullable(),
+  "targetInr": zod.number().nullish().describe('Current IST month sales target in INR')
+}))
+export const GetPartnerBranchWorkforceResponse = zod.array(GetPartnerBranchWorkforceResponseItem)
+
+
+/**
+ * @summary Add a staff login to an owned branch with a staff category
+ */
+
+
+
+export const CreatePartnerBranchWorkforceMemberQueryParams = zod.object({
+  "gymId": zod.coerce.number().min(1)
+})
+
+export const createPartnerBranchWorkforceMemberBodyNameMin = 2;
+export const createPartnerBranchWorkforceMemberBodyNameMax = 120;
+
+export const createPartnerBranchWorkforceMemberBodyEmailMax = 254;
+
+export const createPartnerBranchWorkforceMemberBodyWhatsappMobileMin = 10;
+export const createPartnerBranchWorkforceMemberBodyWhatsappMobileMax = 20;
+
+export const createPartnerBranchWorkforceMemberBodyUsernameMax = 30;
+
+export const createPartnerBranchWorkforceMemberBodyPasswordMin = 6;
+export const createPartnerBranchWorkforceMemberBodyPasswordMax = 200;
+
+export const createPartnerBranchWorkforceMemberBodyCategoryKeyMax = 100;
+
+
+
+
+export const CreatePartnerBranchWorkforceMemberBody = zod.object({
+  "name": zod.string().min(createPartnerBranchWorkforceMemberBodyNameMin).max(createPartnerBranchWorkforceMemberBodyNameMax),
+  "email": zod.string().email().max(createPartnerBranchWorkforceMemberBodyEmailMax),
+  "whatsappMobile": zod.string().min(createPartnerBranchWorkforceMemberBodyWhatsappMobileMin).max(createPartnerBranchWorkforceMemberBodyWhatsappMobileMax).describe('10-digit Indian WhatsApp number used for staff OTP login'),
+  "username": zod.string().max(createPartnerBranchWorkforceMemberBodyUsernameMax).optional(),
+  "password": zod.string().min(createPartnerBranchWorkforceMemberBodyPasswordMin).max(createPartnerBranchWorkforceMemberBodyPasswordMax),
+  "categoryKey": zod.string().min(1).max(createPartnerBranchWorkforceMemberBodyCategoryKeyMax),
+  "targetInr": zod.number().min(1).nullish().describe('Optional current IST month sales target in INR')
+})
+
+
+/**
+ * @summary Update an existing staff account within its saved branch
+ */
+
+
+
+export const UpdatePartnerBranchWorkforceMemberQueryParams = zod.object({
+  "gymId": zod.number().min(1)
+})
+
+export const updatePartnerBranchWorkforceMemberBodyNameMin = 2;
+export const updatePartnerBranchWorkforceMemberBodyNameMax = 120;
+
+export const updatePartnerBranchWorkforceMemberBodyEmailMax = 254;
+
+export const updatePartnerBranchWorkforceMemberBodyUsernameMax = 30;
+
+export const updatePartnerBranchWorkforceMemberBodyWhatsappMobileMax = 20;
+
+
+
+
+export const UpdatePartnerBranchWorkforceMemberBody = zod.object({
+  "name": zod.string().min(updatePartnerBranchWorkforceMemberBodyNameMin).max(updatePartnerBranchWorkforceMemberBodyNameMax).optional(),
+  "email": zod.string().max(updatePartnerBranchWorkforceMemberBodyEmailMax).optional(),
+  "username": zod.string().max(updatePartnerBranchWorkforceMemberBodyUsernameMax).optional(),
+  "whatsappMobile": zod.string().max(updatePartnerBranchWorkforceMemberBodyWhatsappMobileMax).optional().describe('Empty string removes the staff WhatsApp OTP number'),
+  "isActive": zod.boolean().optional(),
+  "targetInr": zod.number().min(1).nullish().describe('Current IST month sales target in INR (null clears)'),
+  "staffCategory": zod.enum(['club_manager', 'assistant_club_manager', 'sales_experts', 'fitness_manager', 'member_coordinator', 'pt_trainer', 'self_experts', 'general_trainer', 'finance', 'technicians', 'maintenance', 'hr', 'dietician', 'physiotherapist']).optional()
+})
+
+export const UpdatePartnerBranchWorkforceMemberResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "email": zod.string(),
+  "username": zod.string().nullable(),
+  "whatsappMobile": zod.string().nullish().describe('Normalized staff WhatsApp OTP number (91XXXXXXXXXX)'),
+  "staffCategoryLabel": zod.string().nullable().describe('Saved admin category label'),
+  "permissions": zod.array(zod.string()),
+  "yoactivStaffId": zod.string().nullable(),
+  "targetInr": zod.number().nullish().describe('Current IST month sales target in INR')
+}))
+
+
+/**
+ * @summary Archive a staff account and preserve its Super Admin record
+ */
+
+
+
+export const ArchivePartnerBranchWorkforceMemberQueryParams = zod.object({
+  "gymId": zod.number().min(1)
+})
+
+export const ArchivePartnerBranchWorkforceMemberResponse = zod.object({
+  "ok": zod.literal(true)
+})
+
+
+/**
+ * @summary Set a new password for staff in an owned branch
+ */
+
+
+
+export const ResetPartnerBranchWorkforcePasswordParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+
+export const resetPartnerBranchWorkforcePasswordBodyPasswordMin = 6;
+export const resetPartnerBranchWorkforcePasswordBodyPasswordMax = 200;
+
+
+
+export const ResetPartnerBranchWorkforcePasswordBody = zod.object({
+  "gymId": zod.number().min(1),
+  "password": zod.string().min(resetPartnerBranchWorkforcePasswordBodyPasswordMin).max(resetPartnerBranchWorkforcePasswordBodyPasswordMax)
+})
+
+export const ResetPartnerBranchWorkforcePasswordResponse = zod.object({
+  "ok": zod.literal(true)
+})
+
+
+/**
+ * @summary Trainer logins assigned to an owned branch
+ */
+
+
+
+export const GetPartnerBranchTrainerRosterQueryParams = zod.object({
+  "gymId": zod.coerce.number().min(1)
+})
+
+export const GetPartnerBranchTrainerRosterResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "gymId": zod.number(),
+  "gymName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "isActive": zod.boolean()
+})
+export const GetPartnerBranchTrainerRosterResponse = zod.array(GetPartnerBranchTrainerRosterResponseItem)
+
+
+/**
+ * @summary List saved actions and invoices for a member in the assigned branch
+ */
+export const listStaffMemberProfileActionsQueryMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+
+
+export const ListStaffMemberProfileActionsQueryParams = zod.object({
+  "mobile": zod.coerce.string().regex(listStaffMemberProfileActionsQueryMobileRegExp)
+})
+
+
+
+
+export const listStaffMemberProfileActionsResponseAdvancePaymentsItemAmountInrMin = 0.01;
+
+
+export const listStaffMemberProfileActionsResponseInvoicesItemInvoiceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listStaffMemberProfileActionsResponseInvoicesItemTotalInrMin = 0;
+
+export const listStaffMemberProfileActionsResponseInvoicesItemPaidInrMin = 0;
+
+export const listStaffMemberProfileActionsResponseInvoicesItemPendingInrMin = 0;
+
+
+
+export const ListStaffMemberProfileActionsResponse = zod.object({
+  "calls": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "appointments": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "appointmentType": zod.string(),
+  "scheduledAt": zod.coerce.date(),
+  "note": zod.string(),
+  "status": zod.enum(['scheduled', 'cancelled', 'completed']),
+  "createdAt": zod.coerce.date()
+})),
+  "advancePayments": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "amountInr": zod.number().min(listStaffMemberProfileActionsResponseAdvancePaymentsItemAmountInrMin),
+  "paymentMode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "reference": zod.string(),
+  "note": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "invoices": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "billType": zod.enum(['service', 'package', 'deal']),
+  "invoiceDate": zod.string().regex(listStaffMemberProfileActionsResponseInvoicesItemInvoiceDateRegExp),
+  "totalInr": zod.number().min(listStaffMemberProfileActionsResponseInvoicesItemTotalInrMin),
+  "paidInr": zod.number().min(listStaffMemberProfileActionsResponseInvoicesItemPaidInrMin),
+  "pendingInr": zod.number().min(listStaffMemberProfileActionsResponseInvoicesItemPendingInrMin),
+  "status": zod.enum(['paid', 'partial', 'unpaid']),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Record a member call outcome in the assigned branch
+ */
+
+export const createStaffMemberProfileCallBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createStaffMemberProfileCallBodyMemberNameMin = 2;
+export const createStaffMemberProfileCallBodyMemberNameMax = 120;
+
+export const createStaffMemberProfileCallBodyNoteMax = 2000;
+
+
+
+export const CreateStaffMemberProfileCallBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createStaffMemberProfileCallBodyMobileRegExp),
+  "memberName": zod.string().min(createStaffMemberProfileCallBodyMemberNameMin).max(createStaffMemberProfileCallBodyMemberNameMax),
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string().max(createStaffMemberProfileCallBodyNoteMax)
+})
+
+
+/**
+ * @summary Schedule a future member appointment in the assigned branch
+ */
+
+export const createStaffMemberProfileAppointmentBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createStaffMemberProfileAppointmentBodyMemberNameMin = 2;
+export const createStaffMemberProfileAppointmentBodyMemberNameMax = 120;
+
+export const createStaffMemberProfileAppointmentBodyAppointmentTypeMin = 2;
+export const createStaffMemberProfileAppointmentBodyAppointmentTypeMax = 100;
+
+export const createStaffMemberProfileAppointmentBodyScheduledDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createStaffMemberProfileAppointmentBodyScheduledTimeRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const createStaffMemberProfileAppointmentBodyNoteMax = 1000;
+
+
+
+export const CreateStaffMemberProfileAppointmentBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createStaffMemberProfileAppointmentBodyMobileRegExp),
+  "memberName": zod.string().min(createStaffMemberProfileAppointmentBodyMemberNameMin).max(createStaffMemberProfileAppointmentBodyMemberNameMax),
+  "appointmentType": zod.string().min(createStaffMemberProfileAppointmentBodyAppointmentTypeMin).max(createStaffMemberProfileAppointmentBodyAppointmentTypeMax),
+  "scheduledDate": zod.string().regex(createStaffMemberProfileAppointmentBodyScheduledDateRegExp),
+  "scheduledTime": zod.string().regex(createStaffMemberProfileAppointmentBodyScheduledTimeRegExp),
+  "note": zod.string().max(createStaffMemberProfileAppointmentBodyNoteMax)
+})
+
+
+/**
+ * @summary Record an unapplied member advance in the assigned branch
+ */
+
+export const createStaffMemberProfileAdvancePaymentBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createStaffMemberProfileAdvancePaymentBodyMemberNameMin = 2;
+export const createStaffMemberProfileAdvancePaymentBodyMemberNameMax = 120;
+
+export const createStaffMemberProfileAdvancePaymentBodyAmountInrMin = 0.01;
+export const createStaffMemberProfileAdvancePaymentBodyAmountInrMax = 10000000;
+export const createStaffMemberProfileAdvancePaymentBodyAmountInrMultipleOf = 0.01;
+
+export const createStaffMemberProfileAdvancePaymentBodyReferenceMax = 160;
+
+export const createStaffMemberProfileAdvancePaymentBodyNoteMax = 1000;
+
+
+
+export const CreateStaffMemberProfileAdvancePaymentBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createStaffMemberProfileAdvancePaymentBodyMobileRegExp),
+  "memberName": zod.string().min(createStaffMemberProfileAdvancePaymentBodyMemberNameMin).max(createStaffMemberProfileAdvancePaymentBodyMemberNameMax),
+  "amountInr": zod.number().min(createStaffMemberProfileAdvancePaymentBodyAmountInrMin).max(createStaffMemberProfileAdvancePaymentBodyAmountInrMax).multipleOf(createStaffMemberProfileAdvancePaymentBodyAmountInrMultipleOf),
+  "paymentMode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "reference": zod.string().max(createStaffMemberProfileAdvancePaymentBodyReferenceMax),
+  "note": zod.string().max(createStaffMemberProfileAdvancePaymentBodyNoteMax)
+})
+
+
+/**
+ * @summary List saved actions and invoices for a member in an owned branch
+ */
+
+
+
+export const ListPartnerMemberProfileActionsParams = zod.object({
+  "gymId": zod.coerce.number().min(1)
+})
+
+export const listPartnerMemberProfileActionsQueryMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+
+
+export const ListPartnerMemberProfileActionsQueryParams = zod.object({
+  "mobile": zod.coerce.string().regex(listPartnerMemberProfileActionsQueryMobileRegExp)
+})
+
+
+
+
+export const listPartnerMemberProfileActionsResponseAdvancePaymentsItemAmountInrMin = 0.01;
+
+
+export const listPartnerMemberProfileActionsResponseInvoicesItemInvoiceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listPartnerMemberProfileActionsResponseInvoicesItemTotalInrMin = 0;
+
+export const listPartnerMemberProfileActionsResponseInvoicesItemPaidInrMin = 0;
+
+export const listPartnerMemberProfileActionsResponseInvoicesItemPendingInrMin = 0;
+
+
+
+export const ListPartnerMemberProfileActionsResponse = zod.object({
+  "calls": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "appointments": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "appointmentType": zod.string(),
+  "scheduledAt": zod.coerce.date(),
+  "note": zod.string(),
+  "status": zod.enum(['scheduled', 'cancelled', 'completed']),
+  "createdAt": zod.coerce.date()
+})),
+  "advancePayments": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "memberName": zod.string(),
+  "amountInr": zod.number().min(listPartnerMemberProfileActionsResponseAdvancePaymentsItemAmountInrMin),
+  "paymentMode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "reference": zod.string(),
+  "note": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "invoices": zod.array(zod.object({
+  "id": zod.number().min(1),
+  "billType": zod.enum(['service', 'package', 'deal']),
+  "invoiceDate": zod.string().regex(listPartnerMemberProfileActionsResponseInvoicesItemInvoiceDateRegExp),
+  "totalInr": zod.number().min(listPartnerMemberProfileActionsResponseInvoicesItemTotalInrMin),
+  "paidInr": zod.number().min(listPartnerMemberProfileActionsResponseInvoicesItemPaidInrMin),
+  "pendingInr": zod.number().min(listPartnerMemberProfileActionsResponseInvoicesItemPendingInrMin),
+  "status": zod.enum(['paid', 'partial', 'unpaid']),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Record a member call outcome in an owned branch
+ */
+
+export const createPartnerMemberProfileCallBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createPartnerMemberProfileCallBodyMemberNameMin = 2;
+export const createPartnerMemberProfileCallBodyMemberNameMax = 120;
+
+export const createPartnerMemberProfileCallBodyNoteMax = 2000;
+
+
+
+export const CreatePartnerMemberProfileCallBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createPartnerMemberProfileCallBodyMobileRegExp),
+  "memberName": zod.string().min(createPartnerMemberProfileCallBodyMemberNameMin).max(createPartnerMemberProfileCallBodyMemberNameMax),
+  "outcome": zod.enum(['connected', 'no_answer', 'callback', 'voicemail', 'other']),
+  "note": zod.string().max(createPartnerMemberProfileCallBodyNoteMax)
+})
+
+
+/**
+ * @summary Schedule a future member appointment in an owned branch
+ */
+
+export const createPartnerMemberProfileAppointmentBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createPartnerMemberProfileAppointmentBodyMemberNameMin = 2;
+export const createPartnerMemberProfileAppointmentBodyMemberNameMax = 120;
+
+export const createPartnerMemberProfileAppointmentBodyAppointmentTypeMin = 2;
+export const createPartnerMemberProfileAppointmentBodyAppointmentTypeMax = 100;
+
+export const createPartnerMemberProfileAppointmentBodyScheduledDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createPartnerMemberProfileAppointmentBodyScheduledTimeRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const createPartnerMemberProfileAppointmentBodyNoteMax = 1000;
+
+
+
+export const CreatePartnerMemberProfileAppointmentBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createPartnerMemberProfileAppointmentBodyMobileRegExp),
+  "memberName": zod.string().min(createPartnerMemberProfileAppointmentBodyMemberNameMin).max(createPartnerMemberProfileAppointmentBodyMemberNameMax),
+  "appointmentType": zod.string().min(createPartnerMemberProfileAppointmentBodyAppointmentTypeMin).max(createPartnerMemberProfileAppointmentBodyAppointmentTypeMax),
+  "scheduledDate": zod.string().regex(createPartnerMemberProfileAppointmentBodyScheduledDateRegExp),
+  "scheduledTime": zod.string().regex(createPartnerMemberProfileAppointmentBodyScheduledTimeRegExp),
+  "note": zod.string().max(createPartnerMemberProfileAppointmentBodyNoteMax)
+})
+
+
+/**
+ * @summary Record an unapplied member advance in an owned branch
+ */
+
+export const createPartnerMemberProfileAdvancePaymentBodyMobileRegExp = new RegExp('^[+0-9 ()-]{10,20}$');
+export const createPartnerMemberProfileAdvancePaymentBodyMemberNameMin = 2;
+export const createPartnerMemberProfileAdvancePaymentBodyMemberNameMax = 120;
+
+export const createPartnerMemberProfileAdvancePaymentBodyAmountInrMin = 0.01;
+export const createPartnerMemberProfileAdvancePaymentBodyAmountInrMax = 10000000;
+export const createPartnerMemberProfileAdvancePaymentBodyAmountInrMultipleOf = 0.01;
+
+export const createPartnerMemberProfileAdvancePaymentBodyReferenceMax = 160;
+
+export const createPartnerMemberProfileAdvancePaymentBodyNoteMax = 1000;
+
+
+
+export const CreatePartnerMemberProfileAdvancePaymentBody = zod.object({
+  "gymId": zod.number().min(1),
+  "mobile": zod.string().regex(createPartnerMemberProfileAdvancePaymentBodyMobileRegExp),
+  "memberName": zod.string().min(createPartnerMemberProfileAdvancePaymentBodyMemberNameMin).max(createPartnerMemberProfileAdvancePaymentBodyMemberNameMax),
+  "amountInr": zod.number().min(createPartnerMemberProfileAdvancePaymentBodyAmountInrMin).max(createPartnerMemberProfileAdvancePaymentBodyAmountInrMax).multipleOf(createPartnerMemberProfileAdvancePaymentBodyAmountInrMultipleOf),
+  "paymentMode": zod.enum(['Cash', 'Credit Card', 'Debit Card', 'UPI', 'Bank Transfer', 'Cheque', 'Online', 'Wallet']),
+  "reference": zod.string().max(createPartnerMemberProfileAdvancePaymentBodyReferenceMax),
+  "note": zod.string().max(createPartnerMemberProfileAdvancePaymentBodyNoteMax)
+})
+
+
+/**
+ * @summary Get branch-scoped people operations metrics and pending approvals
+ */
+export const GetHrmsDashboardResponse = zod.object({
+  "employeeCount": zod.number(),
+  "activeEmployees": zod.number(),
+  "candidateCount": zod.number(),
+  "pendingLeaves": zod.number(),
+  "pendingApprovals": zod.number(),
+  "attendanceToday": zod.number(),
+  "openGrievances": zod.number(),
+  "permissions": zod.array(zod.string()),
+  "salaryAccess": zod.boolean(),
+  "branches": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+}))
+})
+
+
+/**
+ * @summary List existing staff accounts with HR profile details
+ */
+export const ListHrmsEmployeesResponseItem = zod.object({
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "employeeCode": zod.string().nullable(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "department": zod.string(),
+  "designation": zod.string(),
+  "employmentType": zod.string(),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "address": zod.string(),
+  "emergencyContactName": zod.string(),
+  "emergencyContactPhone": zod.string(),
+  "joiningDate": zod.coerce.date().nullable(),
+  "probationEndDate": zod.coerce.date().nullable(),
+  "notes": zod.string()
+})
+export const ListHrmsEmployeesResponse = zod.array(ListHrmsEmployeesResponseItem)
+
+
+/**
+ * @summary Save supplemental HR details for an existing staff account
+ */
+
+
+
+export const UpdateHrmsEmployeeProfileParams = zod.object({
+  "staffId": zod.coerce.number().min(1)
+})
+
+export const updateHrmsEmployeeProfileBodyDepartmentMax = 100;
+
+export const updateHrmsEmployeeProfileBodyDesignationMax = 120;
+
+export const updateHrmsEmployeeProfileBodyAddressMax = 1200;
+
+export const updateHrmsEmployeeProfileBodyEmergencyContactNameMax = 120;
+
+export const updateHrmsEmployeeProfileBodyEmergencyContactPhoneMax = 32;
+
+export const updateHrmsEmployeeProfileBodyNotesMax = 2000;
+
+
+
+export const UpdateHrmsEmployeeProfileBody = zod.object({
+  "department": zod.string().max(updateHrmsEmployeeProfileBodyDepartmentMax),
+  "designation": zod.string().max(updateHrmsEmployeeProfileBodyDesignationMax),
+  "employmentType": zod.enum(['full_time', 'part_time', 'contract', 'intern']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "address": zod.string().max(updateHrmsEmployeeProfileBodyAddressMax),
+  "emergencyContactName": zod.string().max(updateHrmsEmployeeProfileBodyEmergencyContactNameMax),
+  "emergencyContactPhone": zod.string().max(updateHrmsEmployeeProfileBodyEmergencyContactPhoneMax),
+  "joiningDate": zod.coerce.date().nullable(),
+  "probationEndDate": zod.coerce.date().nullable(),
+  "notes": zod.string().max(updateHrmsEmployeeProfileBodyNotesMax)
+})
+
+export const UpdateHrmsEmployeeProfileResponse = zod.object({
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "employeeCode": zod.string().nullable(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "department": zod.string(),
+  "designation": zod.string(),
+  "employmentType": zod.string(),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "address": zod.string(),
+  "emergencyContactName": zod.string(),
+  "emergencyContactPhone": zod.string(),
+  "joiningDate": zod.coerce.date().nullable(),
+  "probationEndDate": zod.coerce.date().nullable(),
+  "notes": zod.string()
+})
+
+
+/**
+ * @summary List candidates and hiring approval stages
+ */
+export const ListHrmsCandidatesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "position": zod.string(),
+  "branchId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "source": zod.string(),
+  "stage": zod.enum(['hr_screening', 'department', 'coo', 'md', 'selected', 'rejected', 'offer_released', 'onboarding']),
+  "hrDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "departmentDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "cooDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "mdDecision": zod.enum(['pending', 'selected', 'rejected']),
+  "cfoBudgetDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "hrNote": zod.string(),
+  "departmentNote": zod.string(),
+  "cooNote": zod.string(),
+  "mdNote": zod.string(),
+  "cfoBudgetNote": zod.string(),
+  "departmentInterviewAt": zod.coerce.date().nullable(),
+  "cooInterviewAt": zod.coerce.date().nullable(),
+  "mdInterviewAt": zod.coerce.date().nullable(),
+  "interviewLocation": zod.string(),
+  "linkedStaffId": zod.number().nullable(),
+  "expectedSalary": zod.number().nullable(),
+  "offerStatus": zod.enum(['not_ready', 'released']),
+  "offeredSalary": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListHrmsCandidatesResponse = zod.array(ListHrmsCandidatesResponseItem)
+
+
+/**
+ * @summary Add a candidate to the hiring pipeline
+ */
+export const createHrmsCandidateBodyNameMin = 2;
+export const createHrmsCandidateBodyNameMax = 120;
+
+export const createHrmsCandidateBodyEmailMax = 254;
+
+export const createHrmsCandidateBodyPhoneMin = 7;
+export const createHrmsCandidateBodyPhoneMax = 32;
+
+export const createHrmsCandidateBodyPositionMin = 2;
+export const createHrmsCandidateBodyPositionMax = 120;
+
+export const createHrmsCandidateBodySourceMax = 100;
+
+export const createHrmsCandidateBodyExpectedSalaryMin = 0;
+export const createHrmsCandidateBodyExpectedSalaryMax = 100000000;
+
+
+
+
+export const CreateHrmsCandidateBody = zod.object({
+  "name": zod.string().min(createHrmsCandidateBodyNameMin).max(createHrmsCandidateBodyNameMax),
+  "email": zod.string().max(createHrmsCandidateBodyEmailMax),
+  "phone": zod.string().min(createHrmsCandidateBodyPhoneMin).max(createHrmsCandidateBodyPhoneMax),
+  "position": zod.string().min(createHrmsCandidateBodyPositionMin).max(createHrmsCandidateBodyPositionMax),
+  "source": zod.string().max(createHrmsCandidateBodySourceMax),
+  "expectedSalary": zod.number().min(createHrmsCandidateBodyExpectedSalaryMin).max(createHrmsCandidateBodyExpectedSalaryMax).nullable(),
+  "branchId": zod.number().min(1).nullable()
+})
+
+
+/**
+ * @summary Record a hiring-stage evaluation in the mandatory approval order
+ */
+
+
+
+export const DecideHrmsCandidateStageParams = zod.object({
+  "candidateId": zod.coerce.number().min(1)
+})
+
+export const decideHrmsCandidateStageBodyNoteMax = 2000;
+
+
+
+export const DecideHrmsCandidateStageBody = zod.object({
+  "stage": zod.enum(['hr_screening', 'department', 'coo', 'md', 'cfo_budget']),
+  "decision": zod.enum(['approved', 'selected', 'rejected']),
+  "note": zod.string().max(decideHrmsCandidateStageBodyNoteMax),
+  "scheduledAt": zod.coerce.date().nullable()
+})
+
+export const DecideHrmsCandidateStageResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "position": zod.string(),
+  "branchId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "source": zod.string(),
+  "stage": zod.enum(['hr_screening', 'department', 'coo', 'md', 'selected', 'rejected', 'offer_released', 'onboarding']),
+  "hrDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "departmentDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "cooDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "mdDecision": zod.enum(['pending', 'selected', 'rejected']),
+  "cfoBudgetDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "hrNote": zod.string(),
+  "departmentNote": zod.string(),
+  "cooNote": zod.string(),
+  "mdNote": zod.string(),
+  "cfoBudgetNote": zod.string(),
+  "departmentInterviewAt": zod.coerce.date().nullable(),
+  "cooInterviewAt": zod.coerce.date().nullable(),
+  "mdInterviewAt": zod.coerce.date().nullable(),
+  "interviewLocation": zod.string(),
+  "linkedStaffId": zod.number().nullable(),
+  "expectedSalary": zod.number().nullable(),
+  "offerStatus": zod.enum(['not_ready', 'released']),
+  "offeredSalary": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Release an offer only after MD selection and CFO budget approval
+ */
+
+
+
+export const ReleaseHrmsCandidateOfferParams = zod.object({
+  "candidateId": zod.coerce.number().min(1)
+})
+
+export const releaseHrmsCandidateOfferBodyOfferedSalaryMax = 100000000;
+
+
+
+export const ReleaseHrmsCandidateOfferBody = zod.object({
+  "offeredSalary": zod.number().min(1).max(releaseHrmsCandidateOfferBodyOfferedSalaryMax)
+})
+
+export const ReleaseHrmsCandidateOfferResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "position": zod.string(),
+  "branchId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "source": zod.string(),
+  "stage": zod.enum(['hr_screening', 'department', 'coo', 'md', 'selected', 'rejected', 'offer_released', 'onboarding']),
+  "hrDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "departmentDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "cooDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "mdDecision": zod.enum(['pending', 'selected', 'rejected']),
+  "cfoBudgetDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "hrNote": zod.string(),
+  "departmentNote": zod.string(),
+  "cooNote": zod.string(),
+  "mdNote": zod.string(),
+  "cfoBudgetNote": zod.string(),
+  "departmentInterviewAt": zod.coerce.date().nullable(),
+  "cooInterviewAt": zod.coerce.date().nullable(),
+  "mdInterviewAt": zod.coerce.date().nullable(),
+  "interviewLocation": zod.string(),
+  "linkedStaffId": zod.number().nullable(),
+  "expectedSalary": zod.number().nullable(),
+  "offerStatus": zod.enum(['not_ready', 'released']),
+  "offeredSalary": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Link an offered candidate to an existing staff login and start onboarding
+ */
+
+
+
+export const OnboardHrmsCandidateParams = zod.object({
+  "candidateId": zod.coerce.number().min(1)
+})
+
+
+
+
+export const OnboardHrmsCandidateBody = zod.object({
+  "staffId": zod.number().min(1)
+})
+
+export const OnboardHrmsCandidateResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "position": zod.string(),
+  "branchId": zod.number().nullable(),
+  "branchName": zod.string().nullable(),
+  "source": zod.string(),
+  "stage": zod.enum(['hr_screening', 'department', 'coo', 'md', 'selected', 'rejected', 'offer_released', 'onboarding']),
+  "hrDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "departmentDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "cooDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "mdDecision": zod.enum(['pending', 'selected', 'rejected']),
+  "cfoBudgetDecision": zod.enum(['pending', 'approved', 'rejected']),
+  "hrNote": zod.string(),
+  "departmentNote": zod.string(),
+  "cooNote": zod.string(),
+  "mdNote": zod.string(),
+  "cfoBudgetNote": zod.string(),
+  "departmentInterviewAt": zod.coerce.date().nullable(),
+  "cooInterviewAt": zod.coerce.date().nullable(),
+  "mdInterviewAt": zod.coerce.date().nullable(),
+  "interviewLocation": zod.string(),
+  "linkedStaffId": zod.number().nullable(),
+  "expectedSalary": zod.number().nullable(),
+  "offerStatus": zod.enum(['not_ready', 'released']),
+  "offeredSalary": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Find existing staff accounts matching an offered candidate
+ */
+
+
+
+export const ListHrmsOnboardingStaffParams = zod.object({
+  "candidateId": zod.coerce.number().min(1)
+})
+
+export const ListHrmsOnboardingStaffResponseItem = zod.object({
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "gymId": zod.number().nullable()
+})
+export const ListHrmsOnboardingStaffResponse = zod.array(ListHrmsOnboardingStaffResponseItem)
+
+
+/**
+ * @summary List records for an authorized workforce module
+ */
+export const ListHrmsRecordsQueryParams = zod.object({
+  "module": zod.enum(['onboarding', 'shifts', 'payroll', 'salary', 'performance', 'probation', 'training', 'grievance', 'exit', 'self_service'])
+})
+
+export const ListHrmsRecordsResponseItem = zod.object({
+  "id": zod.number(),
+  "module": zod.enum(['onboarding', 'shifts', 'payroll', 'salary', 'performance', 'probation', 'training', 'grievance', 'exit', 'self_service']),
+  "employeeId": zod.number(),
+  "employeeName": zod.string(),
+  "branchId": zod.number().nullable(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "status": zod.string(),
+  "entryDate": zod.coerce.date().nullable(),
+  "amount": zod.number().nullable(),
+  "metadata": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListHrmsRecordsResponse = zod.array(ListHrmsRecordsResponseItem)
+
+
+/**
+ * @summary Add a workforce record for an existing employee
+ */
+
+export const createHrmsRecordBodyTitleMin = 2;
+export const createHrmsRecordBodyTitleMax = 160;
+
+export const createHrmsRecordBodyDescriptionMax = 4000;
+
+export const createHrmsRecordBodyStatusMax = 40;
+
+export const createHrmsRecordBodyAmountMin = 0;
+export const createHrmsRecordBodyAmountMax = 100000000;
+
+
+
+export const CreateHrmsRecordBody = zod.object({
+  "module": zod.enum(['onboarding', 'shifts', 'payroll', 'salary', 'performance', 'probation', 'training', 'grievance', 'exit']),
+  "employeeId": zod.number().min(1),
+  "title": zod.string().min(createHrmsRecordBodyTitleMin).max(createHrmsRecordBodyTitleMax),
+  "description": zod.string().max(createHrmsRecordBodyDescriptionMax),
+  "status": zod.string().min(1).max(createHrmsRecordBodyStatusMax),
+  "entryDate": zod.coerce.date().nullable(),
+  "amount": zod.number().min(createHrmsRecordBodyAmountMin).max(createHrmsRecordBodyAmountMax).nullable(),
+  "metadata": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary Update a workforce record without deleting its history
+ */
+
+
+
+export const UpdateHrmsRecordParams = zod.object({
+  "recordId": zod.coerce.number().min(1)
+})
+
+export const updateHrmsRecordBodyTitleMin = 2;
+export const updateHrmsRecordBodyTitleMax = 160;
+
+export const updateHrmsRecordBodyDescriptionMax = 4000;
+
+export const updateHrmsRecordBodyStatusMax = 40;
+
+export const updateHrmsRecordBodyAmountMin = 0;
+export const updateHrmsRecordBodyAmountMax = 100000000;
+
+
+
+export const UpdateHrmsRecordBody = zod.object({
+  "title": zod.string().min(updateHrmsRecordBodyTitleMin).max(updateHrmsRecordBodyTitleMax),
+  "description": zod.string().max(updateHrmsRecordBodyDescriptionMax),
+  "status": zod.string().min(1).max(updateHrmsRecordBodyStatusMax),
+  "entryDate": zod.coerce.date().nullable(),
+  "amount": zod.number().min(updateHrmsRecordBodyAmountMin).max(updateHrmsRecordBodyAmountMax).nullable(),
+  "metadata": zod.record(zod.string(), zod.unknown())
+})
+
+export const UpdateHrmsRecordResponse = zod.object({
+  "id": zod.number(),
+  "module": zod.enum(['onboarding', 'shifts', 'payroll', 'salary', 'performance', 'probation', 'training', 'grievance', 'exit', 'self_service']),
+  "employeeId": zod.number(),
+  "employeeName": zod.string(),
+  "branchId": zod.number().nullable(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "status": zod.string(),
+  "entryDate": zod.coerce.date().nullable(),
+  "amount": zod.number().nullable(),
+  "metadata": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Review existing staff leave requests without creating duplicate records
+ */
+export const ListHrmsLeavesResponse = zod.object({
+  "requests": zod.array(zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewerNote": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Approve or reject an existing staff leave request
+ */
+
+
+
+export const ReviewHrmsLeaveParams = zod.object({
+  "leaveId": zod.coerce.number().min(1)
+})
+
+export const reviewHrmsLeaveBodyReviewerNoteMax = 1000;
+
+
+
+export const ReviewHrmsLeaveBody = zod.object({
+  "status": zod.enum(['approved', 'rejected']),
+  "reviewerNote": zod.string().max(reviewHrmsLeaveBodyReviewerNoteMax).optional()
+})
+
+export const ReviewHrmsLeaveResponse = zod.object({
+  "request": zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "leaveDate": zod.coerce.date(),
+  "reason": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewerNote": zod.string().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})
+})
+
+
+/**
+ * @summary Read existing biometric staff punches within authorized branch scope
+ */
+export const ListHrmsAttendanceQueryParams = zod.object({
+  "from": zod.date().optional(),
+  "to": zod.date().optional()
+})
+
+export const ListHrmsAttendanceResponseItem = zod.object({
+  "id": zod.number(),
+  "staffId": zod.number(),
+  "staffName": zod.string(),
+  "gymId": zod.number(),
+  "deviceCode": zod.string(),
+  "occurredAt": zod.coerce.date(),
+  "direction": zod.string(),
+  "punchCode": zod.string()
+})
+export const ListHrmsAttendanceResponse = zod.array(ListHrmsAttendanceResponseItem)
+
+
+/**
+ * @summary View the signed-in staff member's own HR profile
+ */
+export const GetHrmsSelfResponse = zod.object({
+  "staffId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "employeeCode": zod.string().nullable(),
+  "staffCategory": zod.string().nullable(),
+  "gymId": zod.number().nullable(),
+  "gymName": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "department": zod.string(),
+  "designation": zod.string(),
+  "employmentType": zod.string(),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "address": zod.string(),
+  "emergencyContactName": zod.string(),
+  "emergencyContactPhone": zod.string(),
+  "joiningDate": zod.coerce.date().nullable(),
+  "probationEndDate": zod.coerce.date().nullable(),
+  "notes": zod.string()
+})
+
+
+/**
+ * @summary List only the signed-in staff member's HR requests
+ */
+export const ListHrmsSelfServiceRequestsResponseItem = zod.object({
+  "id": zod.number(),
+  "module": zod.enum(['onboarding', 'shifts', 'payroll', 'salary', 'performance', 'probation', 'training', 'grievance', 'exit', 'self_service']),
+  "employeeId": zod.number(),
+  "employeeName": zod.string(),
+  "branchId": zod.number().nullable(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "status": zod.string(),
+  "entryDate": zod.coerce.date().nullable(),
+  "amount": zod.number().nullable(),
+  "metadata": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListHrmsSelfServiceRequestsResponse = zod.array(ListHrmsSelfServiceRequestsResponseItem)
+
+
+/**
+ * @summary Submit a personal HR service request
+ */
+export const createHrmsSelfServiceRequestBodyTitleMin = 2;
+export const createHrmsSelfServiceRequestBodyTitleMax = 160;
+
+export const createHrmsSelfServiceRequestBodyDescriptionMin = 2;
+export const createHrmsSelfServiceRequestBodyDescriptionMax = 4000;
+
+
+
+export const CreateHrmsSelfServiceRequestBody = zod.object({
+  "title": zod.string().min(createHrmsSelfServiceRequestBodyTitleMin).max(createHrmsSelfServiceRequestBodyTitleMax),
+  "description": zod.string().min(createHrmsSelfServiceRequestBodyDescriptionMin).max(createHrmsSelfServiceRequestBodyDescriptionMax)
 })
 
 

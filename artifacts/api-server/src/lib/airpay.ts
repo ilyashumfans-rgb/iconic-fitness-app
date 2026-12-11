@@ -50,12 +50,17 @@ function aesKey(): Buffer {
 }
 
 /** All plausible AES-256 keys per Airpay docs: md5(user~:~pass), plus the
- *  dashboard secret key when it is exactly 32 chars (the oauth2 sample code
- *  encrypts/decrypts with `secretKey` directly). */
+ *  dashboard secret key (the OAuth sample encrypts/decrypts with `secretKey`
+ *  directly). PHP's OpenSSL binding NUL-pads short keys and truncates long
+ *  ones for AES-256; normalize the same way for Node's strict key length. */
 function aesKeyCandidates(): Buffer[] {
   const keys = [aesKey()];
   const secret = env("AIRPAY_SECRET_KEY");
-  if (secret.length === 32) keys.push(Buffer.from(secret, "utf8"));
+  if (secret) {
+    const normalized = Buffer.alloc(32);
+    Buffer.from(secret, "utf8").copy(normalized, 0, 0, 32);
+    if (!keys.some((key) => key.equals(normalized))) keys.push(normalized);
+  }
   return keys;
 }
 
@@ -127,7 +132,7 @@ export async function airpayAccessToken(): Promise<string | null> {
     grant_type: "client_credentials",
     merchant_id: env("AIRPAY_MERCHANT_ID"),
   };
-  let lastError = "";
+  let lastError = "no response";
   // The docs' oauth2 sample encrypts with the dashboard secret key, while the
   // generic encryption guide says md5(user~:~pass) — try each until one works.
   for (const key of aesKeyCandidates()) {
@@ -149,7 +154,8 @@ export async function airpayAccessToken(): Promise<string | null> {
     } catch {
       /* non-JSON body — fall through to error log */
     }
-    // The token may come back in plain JSON or wrapped in encdata.
+    // Airpay documents a plain JSON success shape as well as the encrypted
+    // `response` shape. Never log the access token or encrypted response body.
     const direct =
       (json.access_token as string | undefined) ??
       ((json.data as Record<string, unknown> | undefined)?.access_token as
@@ -162,8 +168,9 @@ export async function airpayAccessToken(): Promise<string | null> {
       ((json.data as Record<string, unknown> | undefined)?.encdata as
         | string
         | undefined);
-    if (enc) {
-      const dec = airpayDecrypt(enc);
+    let dec: Record<string, unknown> | null = null;
+    if (typeof enc === "string" && enc) {
+      dec = airpayDecrypt(enc);
       const tok =
         (dec?.access_token as string | undefined) ??
         ((dec?.data as Record<string, unknown> | undefined)?.access_token as
@@ -171,7 +178,16 @@ export async function airpayAccessToken(): Promise<string | null> {
           | undefined);
       if (tok) return tok;
     }
-    lastError = `${res.status} ${text.slice(0, 300)}`;
+    const status = String(dec?.status ?? dec?.status_code ?? "unknown");
+    const responseCode = String(dec?.response_code ?? dec?.error_code ?? "");
+    const message =
+      typeof dec?.message === "string"
+        ? dec.message.replace(/[\r\n]/g, " ").slice(0, 120)
+        : "";
+    const responseFields = Object.keys(json).sort().join(",") || "none";
+    lastError = dec
+      ? `HTTP ${res.status}; Airpay status=${status}; code=${responseCode || "none"}; message=${message || "none"}`
+      : `HTTP ${res.status}; OAuth JSON fields=${responseFields}; encrypted response ${enc ? "could not be decrypted" : "was absent"}`;
   } catch (err) {
     lastError = String(err);
   }
@@ -298,16 +314,22 @@ export function parseAirpayReturn(
   const airpayTxnId = String(dec.ap_transactionid ?? dec.apTransactionID ?? "");
   const amountRaw = dec.amount ?? dec.transaction_amount ?? dec.AMOUNT;
   // Verify Airpay's securehash when present (official kit formula).
-  const secureHash = String(dec.ap_securehash ?? "");
+  const secureHash = String(dec.ap_securehash ?? dec.ap_SecureHash ?? "");
   if (secureHash) {
     const message = String(dec.message ?? "");
     const chmod = String(dec.chmod ?? "").toLowerCase();
+    // Airpay signs TRANSACTIONSTATUS (the numeric code), not the separate
+    // human-readable transaction_payment_status ("SUCCESS").
+    const checksumStatus = String(dec.transaction_status ?? dec.status ?? "");
+    const customerVpa =
+      dec.CUSTOMERVPA ?? dec.CUSTOMER_VPA ?? dec.customer_vpa ??
+      body.CUSTOMERVPA ?? body.CUSTOMER_VPA ?? body.customer_vpa;
     const vpa =
-      chmod === "upi" && body.CUSTOMERVPA !== undefined
-        ? `:${String(body.CUSTOMERVPA).trim()}`
+      chmod === "upi" && customerVpa !== undefined
+        ? `:${String(customerVpa).trim()}`
         : "";
     const expected = crc32Unsigned(
-      `${orderId}:${airpayTxnId}:${String(amountRaw ?? "")}:${statusRaw}:${message}:${env("AIRPAY_MERCHANT_ID")}:${env("AIRPAY_USERNAME")}${vpa}`,
+      `${orderId}:${airpayTxnId}:${String(amountRaw ?? "")}:${checksumStatus}:${message}:${env("AIRPAY_MERCHANT_ID")}:${env("AIRPAY_USERNAME")}${vpa}`,
     ).toString();
     if (expected !== secureHash) {
       console.error(

@@ -91,6 +91,9 @@ function Content() {
     complete.mutate({ id: b.id }, { onSuccess: () => void refreshBookings(), onError: e => window.alert(errorMessage(e)) });
   };
   const savePlan = () => {
+    if (planForm.sessionCount != null && (!Number.isInteger(planForm.sessionCount) || planForm.sessionCount < 1 || planForm.sessionCount > 1000000)) {
+      window.alert("Session must be a whole number between 1 and 1,000,000, or leave it blank."); return;
+    }
     if (!planForm.name.trim() || !Number.isInteger(planForm.duration) || planForm.duration < 1 || !Number.isInteger(planForm.priceInr) || planForm.priceInr < 1) {
       setMsg({ ok: false, text: "Enter a plan name, positive whole duration and positive total price." }); return;
     }
@@ -207,8 +210,8 @@ function Content() {
       ) : <div className="mt-4 divide-y rounded-xl border">
         {plans.map(p => <div key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3" data-testid={`network-plan-${p.id}`}>
           <div className="min-w-0 flex-1"><p className="font-medium">{p.name} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${p.published ? "bg-lime-100 text-lime-800" : "bg-slate-100 text-slate-600"}`}>{p.published ? "Published" : "Unpublished"}</span></p>
-            <p className="text-sm text-muted-foreground">{p.duration} {p.durationUnit}{p.duration > 1 ? "s" : ""} · ₹{p.priceInr.toLocaleString("en-IN")} once · unlimited sessions during term</p></div>
-          <Button size="sm" variant="outline" onClick={() => { setPlanForm({ categoryId, name: p.name, duration: p.duration, durationUnit: p.durationUnit, priceInr: p.priceInr, published: p.published }); setEditingPlan(p); }}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
+            <p className="text-sm text-muted-foreground">{p.duration} {p.durationUnit}{p.duration > 1 ? "s" : ""} · ₹{p.priceInr.toLocaleString("en-IN")} once · {p.sessionCount != null ? `${p.sessionCount} session${p.sessionCount === 1 ? "" : "s"}` : "unlimited sessions during term"}</p></div>
+          <Button size="sm" variant="outline" onClick={() => { setPlanForm({ categoryId, name: p.name, duration: p.duration, durationUnit: p.durationUnit, sessionCount: p.sessionCount ?? null, priceInr: p.priceInr, published: p.published }); setEditingPlan(p); }}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
           {!p.categoryId && <span className="text-xs text-amber-700">Legacy plan — edit and save to assign to this category</span>}
           <Button size="sm" variant={p.published ? "secondary" : "outline"} disabled={!p.categoryId || updatePlan.isPending} onClick={() => updatePlan.mutate({ id: p.id, data: { categoryId, name: p.name, duration: p.duration, durationUnit: p.durationUnit, priceInr: p.priceInr, published: !p.published } }, { onSuccess: () => void refreshSettings(), onError: e => window.alert(errorMessage(e)) })}>{p.published ? "Unpublish" : "Publish"}</Button>
           <Button size="icon" variant="ghost" aria-label={`Delete ${p.name}`} onClick={() => removePlan(p)} disabled={deletePlan.isPending}><Trash2 className="h-4 w-4 text-red-600" /></Button>
@@ -225,6 +228,7 @@ function Content() {
           <label className="text-sm font-medium">Duration<Input className="mt-1" type="number" min={1} max={3650} step={1} value={planForm.duration} onChange={e => setPlanForm(f => ({ ...f, duration: Number(e.target.value) }))} /></label>
           <label className="text-sm font-medium">Unit<Select value={planForm.durationUnit} onValueChange={(v: NetworkCoachPlanInput["durationUnit"]) => setPlanForm(f => ({ ...f, durationUnit: v }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{(["day", "week", "month", "year"] as const).map(u => <SelectItem key={u} value={u}>{u[0]!.toUpperCase() + u.slice(1)}{u === "day" || u === "week" ? "s" : ""}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-sm font-medium sm:col-span-2">Full term price (INR) — charged once<Input className="mt-1" type="number" min={1} max={1000000} step={1} value={planForm.priceInr} onChange={e => setPlanForm(f => ({ ...f, priceInr: Number(e.target.value) }))} /></label>
+          <label className="text-sm font-medium sm:col-span-2">Session<Input data-testid="input-plan-session-count" className="mt-1" type="number" min={1} max={1000000} step={1} placeholder="Enter number of sessions" value={planForm.sessionCount ?? ""} onChange={e => setPlanForm(f => ({ ...f, sessionCount: e.target.value === "" ? null : Number(e.target.value) }))} /><span className="mt-1 block text-xs font-normal text-muted-foreground">Display only — does not limit bookings. Leave blank to keep unlimited sessions displayed.</span></label>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={planForm.published} onCheckedChange={v => setPlanForm(f => ({ ...f, published: v }))} /> Publish to members</label>
         </div>
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setEditingPlan(null)}>Cancel</Button><Button onClick={savePlan} disabled={createPlan.isPending || updatePlan.isPending}>{createPlan.isPending || updatePlan.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Save plan</Button></div>

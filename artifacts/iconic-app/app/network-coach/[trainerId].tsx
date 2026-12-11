@@ -141,7 +141,7 @@ export default function NetworkCoachSlotsScreen() {
             <>
               <View style={{ gap: 3, marginTop: 8 }}>
                 <AppText weight="700" size={20}>Choose your coaching term</AppText>
-                <AppText muted size={12.5}>One upfront payment · unlimited booked sessions · choose times from this coach's calendar.</AppText>
+                <AppText muted size={12.5}>One upfront payment · choose times from this coach's calendar.</AppText>
               </View>
               {plans.map((p, i) => {
                 const on = selectedPlan?.id === p.id;
@@ -155,7 +155,7 @@ export default function NetworkCoachSlotsScreen() {
                         <AppText weight="700" size={15}>{p.name}</AppText>
                         {p.id === recommendedPlanId ? <AppText size={10} weight="700" color={c.primary}>LOWEST DAILY RATE</AppText> : null}
                       </View>
-                      <AppText muted size={12}>{p.duration} {unitLabel} · unlimited sessions with this coach</AppText>
+                      <AppText muted size={12}>{p.duration} {unitLabel} · {p.sessionCount != null ? `${p.sessionCount} session${p.sessionCount === 1 ? "" : "s"}` : "unlimited sessions with this coach"}</AppText>
                       <View style={styles.planBenefit}><Feather name="check" size={12} color={c.primary} /><AppText size={11.5} color={c.primary}>Private video sessions, booked from published times</AppText></View>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>

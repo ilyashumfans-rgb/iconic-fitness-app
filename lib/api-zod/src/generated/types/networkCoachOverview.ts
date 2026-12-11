@@ -5,6 +5,7 @@
  * GYMCO customer API — multi-gym memberships, classes, bookings, check-ins, and fitness tracking.
  * OpenAPI spec version: 0.1.0
  */
+import type { CoachCategory } from './coachCategory';
 import type { NetworkCoachBranch } from './networkCoachBranch';
 import type { NetworkCoachCategoryCapability } from './networkCoachCategoryCapability';
 import type { NetworkCoachOverviewCategory } from './networkCoachOverviewCategory';
@@ -12,6 +13,8 @@ import type { NetworkCoachPrices } from './networkCoachPrices';
 import type { NetworkCoachTrainer } from './networkCoachTrainer';
 
 export interface NetworkCoachOverview {
+  hasSubcategories?: boolean;
+  subcategories?: CoachCategory[];
   categories?: NetworkCoachCategoryCapability[];
   category: NetworkCoachOverviewCategory;
   branches: NetworkCoachBranch[];

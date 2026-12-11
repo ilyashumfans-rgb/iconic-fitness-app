@@ -8,6 +8,7 @@
 
 export type GetNetworkCoachOverviewParams = {
 categoryId?: string;
+subcategoryId?: string;
 /**
  * @minimum 1
  */

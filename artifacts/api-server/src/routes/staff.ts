@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getAuth, clerkClient } from "@clerk/express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import {
   db,
   staffTable,
@@ -10,8 +10,17 @@ import {
   gymsTable,
   blogPostsTable,
   leadsTable,
+  pool,
 } from "@workspace/db";
-import { hashPassword, verifyPassword } from "../lib/adminAuth";
+import {
+  ListStaffLeadAssigneesResponse,
+  RequestStaffWhatsappOtpBody,
+  RequestStaffWhatsappOtpResponse,
+  VerifyStaffWhatsappOtpBody,
+  VerifyStaffWhatsappOtpResponse,
+} from "@workspace/api-zod";
+import { hashPassword, STAFF_SESSION_MAX_AGE_MS, verifyPassword } from "../lib/adminAuth";
+import { STAFF_ACCESS_FEATURES } from "../lib/accessCatalog";
 import { checkPrivilegedSsoPasswordGate } from "../lib/privilegedSsoPasswordGate";
 import { removePushToken } from "../lib/pushNotifications";
 import {
@@ -20,11 +29,63 @@ import {
   requireStaff,
   requireStaffPermission,
 } from "../lib/staffAuth";
+import {
+  LeadAssignmentError,
+  updateLeadAndNotifyAssignment,
+} from "../lib/leadAssignmentNotifications";
+import { attachResolvedLeadAssignees } from "../lib/leadAssignmentIdentity";
+import { OtpError } from "../lib/whatsappOtp";
+import { createStaffWhatsappOtpService } from "../lib/staffWhatsappOtp";
+import staffEnquiriesRouter from "./staffEnquiries";
+import { listLeadMessages, logManualLeadMessage, parseManualMessage } from "../lib/leadManualMessages";
 
 const router: IRouter = Router();
+router.use(staffEnquiriesRouter);
 
 const VALID_KINDS = new Set(["gym", "vendor", "both"]);
 const VALID_PARTNER_STATUSES = new Set(["pending", "active", "suspended"]);
+
+function staffWhatsappOtpService() {
+  return createStaffWhatsappOtpService(async (phone, client) => {
+    const matches = await client.query<{ id: number }>(
+      `SELECT id FROM staff
+       WHERE whatsapp_mobile=$1 AND is_active=true AND archived_at IS NULL
+       LIMIT 2`,
+      [phone],
+    );
+    return matches.rows.length === 1 ? Number(matches.rows[0]!.id) : null;
+  }, pool);
+}
+
+function respondStaffOtpError(res: Response, error: unknown): void {
+  if (error instanceof OtpError) {
+    if (error.status === 429) res.setHeader("Retry-After", "60");
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  res.status(503).json({
+    error: "Sign-in is temporarily unavailable. Please request a new code and try again.",
+  });
+}
+
+function leadAssignmentScope(staff: { id: number; name: string; email: string }) {
+  return or(
+    eq(leadsTable.assignedStaffId, staff.id),
+    and(
+      isNull(leadsTable.assignedStaffId),
+      isNull(leadsTable.partnerEnquiry),
+      sql`(SELECT count(DISTINCT s.id) FROM staff s
+        WHERE lower(trim(s.name)) = lower(trim(${leadsTable.assignedTo}))
+           OR lower(trim(s.email)) = lower(trim(${leadsTable.assignedTo}))) = 1`,
+      sql`EXISTS (
+        SELECT 1 FROM staff s
+        WHERE s.id = ${staff.id}
+          AND (lower(trim(s.name)) = lower(trim(${leadsTable.assignedTo}))
+            OR lower(trim(s.email)) = lower(trim(${leadsTable.assignedTo})))
+      )`,
+    ),
+  );
+}
 
 // ───────────────────────────── Auth ─────────────────────────────
 
@@ -55,7 +116,7 @@ router.post(
       res.status(401).json({ error: "Invalid credentials" });
       return;
     }
-    if (!row.isActive) {
+    if (!row.isActive || row.archivedAt) {
       res
         .status(403)
         .json({ error: "Your staff account has been deactivated." });
@@ -71,15 +132,111 @@ router.post(
       delete req.session.networkCoachPushToken;
     }
     req.session.staffId = row.id;
+    req.session.cookie.maxAge = STAFF_SESSION_MAX_AGE_MS;
     req.session.staffEmail = row.email;
     req.session.staffName = row.name;
-    req.session.staffPermissions = row.permissions ?? [];
+    const staff = await loadStaffOrUnauthorized(req, res);
+    if (!staff) return;
+    req.session.staffPermissions = staff.permissions;
     res.json({
-      id: row.id,
-      email: row.email,
-      name: row.name,
-      permissions: row.permissions ?? [],
+      id: staff.id,
+      email: staff.email,
+      name: staff.name,
+      permissions: staff.permissions,
+      gymId: staff.gymId,
+      staffCategory: staff.staffCategory,
     });
+  },
+);
+
+router.post(
+  "/staff/whatsapp/request",
+  async (req: Request, res: Response): Promise<void> => {
+    res.setHeader("Cache-Control", "no-store");
+    const body = RequestStaffWhatsappOtpBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: "Enter a valid 10-digit Indian mobile number." });
+      return;
+    }
+    try {
+      const result = await staffWhatsappOtpService().request(
+        body.data.mobile,
+        req.ip ?? req.socket.remoteAddress ?? "unknown",
+      );
+      res.json(RequestStaffWhatsappOtpResponse.parse(result));
+    } catch (error) {
+      respondStaffOtpError(res, error);
+    }
+  },
+);
+
+router.post(
+  "/staff/whatsapp/verify",
+  async (req: Request, res: Response): Promise<void> => {
+    res.setHeader("Cache-Control", "no-store");
+    const body = VerifyStaffWhatsappOtpBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: "Enter the six-digit code." });
+      return;
+    }
+
+    let verified: { staffId: number; phone: string };
+    try {
+      verified = await staffWhatsappOtpService().verify(
+        body.data.challengeId,
+        body.data.code,
+      );
+    } catch (error) {
+      respondStaffOtpError(res, error);
+      return;
+    }
+
+    const [row] = await db
+      .select({
+        id: staffTable.id,
+        email: staffTable.email,
+        name: staffTable.name,
+        isActive: staffTable.isActive,
+        archivedAt: staffTable.archivedAt,
+        whatsappMobile: staffTable.whatsappMobile,
+      })
+      .from(staffTable)
+      .where(
+        and(
+          eq(staffTable.id, verified.staffId),
+          eq(staffTable.whatsappMobile, verified.phone),
+        ),
+      );
+    if (!row) {
+      res.status(401).json({
+        error: "Code is invalid or expired. Please request a new code.",
+      });
+      return;
+    }
+    if (!row.isActive || row.archivedAt) {
+      res.status(403).json({ error: "Your staff account has been deactivated." });
+      return;
+    }
+
+    if (req.session.networkCoachPushToken) {
+      await removePushToken(req.session.networkCoachPushToken);
+      delete req.session.networkCoachPushToken;
+    }
+    req.session.staffId = row.id;
+    req.session.cookie.maxAge = STAFF_SESSION_MAX_AGE_MS;
+    req.session.staffEmail = row.email;
+    req.session.staffName = row.name;
+    const staff = await loadStaffOrUnauthorized(req, res);
+    if (!staff) return;
+    req.session.staffPermissions = staff.permissions;
+    res.json(VerifyStaffWhatsappOtpResponse.parse({
+      id: staff.id,
+      email: staff.email,
+      name: staff.name,
+      permissions: staff.permissions,
+      gymId: staff.gymId,
+      staffCategory: staff.staffCategory,
+    }));
   },
 );
 
@@ -154,14 +311,19 @@ router.post(
       delete req.session.networkCoachPushToken;
     }
     req.session.staffId = row.id;
+    req.session.cookie.maxAge = STAFF_SESSION_MAX_AGE_MS;
     req.session.staffEmail = row.email;
     req.session.staffName = row.name;
-    req.session.staffPermissions = row.permissions ?? [];
+    const staff = await loadStaffOrUnauthorized(req, res);
+    if (!staff) return;
+    req.session.staffPermissions = staff.permissions;
     res.json({
-      id: row.id,
-      email: row.email,
-      name: row.name,
-      permissions: row.permissions ?? [],
+      id: staff.id,
+      email: staff.email,
+      name: staff.name,
+      permissions: staff.permissions,
+      gymId: staff.gymId,
+      staffCategory: staff.staffCategory,
     });
   },
 );
@@ -197,6 +359,15 @@ router.get(
   requireStaff,
   (_req: Request, res: Response): void => {
     res.json({ permissions: STAFF_PERMISSIONS });
+  },
+);
+
+/** Labels and groups for the staff portal, straight from the access catalog. */
+router.get(
+  "/staff/access-catalog",
+  requireStaff,
+  (_req: Request, res: Response): void => {
+    res.json({ features: STAFF_ACCESS_FEATURES });
   },
 );
 
@@ -295,6 +466,8 @@ router.post(
           kind: partnerKind,
           passwordHash,
           pendingAmenityIds,
+          accessPermissions: [],
+          accessPermissionsConfigured: true,
         })
         .returning();
       res.status(201).json({
@@ -769,27 +942,140 @@ const VALID_LEAD_STATUS = new Set([
 ]);
 
 router.get(
+  "/staff/leads/assignees",
+  requireStaffPermission("enquiry.manage"),
+  async (req: Request, res: Response): Promise<void> => {
+    const [staff] = await db
+      .select({
+        id: staffTable.id,
+        name: staffTable.name,
+        email: staffTable.email,
+        isActive: staffTable.isActive,
+      })
+      .from(staffTable)
+      .where(eq(staffTable.id, req.session.staffId!));
+    res.json(ListStaffLeadAssigneesResponse.parse(staff ? [staff] : []));
+  },
+);
+
+router.get(
   "/staff/leads",
-  requireStaffPermission("lead.manage"),
+  requireStaffPermission("enquiry.manage"),
   async (req: Request, res: Response): Promise<void> => {
     const status =
       typeof req.query.status === "string" ? req.query.status : null;
+    const [employee] = await db
+      .select({ id: staffTable.id, name: staffTable.name, email: staffTable.email })
+      .from(staffTable)
+      .where(eq(staffTable.id, req.session.staffId!));
+    if (!employee) {
+      res.json([]);
+      return;
+    }
+    const staffAccounts = await db
+      .select({ id: staffTable.id, name: staffTable.name, email: staffTable.email })
+      .from(staffTable);
+    if (req.query.leadId !== undefined) {
+      const rawLeadId = Array.isArray(req.query.leadId)
+        ? req.query.leadId[0]
+        : req.query.leadId;
+      const leadId = Number(rawLeadId);
+      if (!Number.isSafeInteger(leadId) || leadId <= 0) {
+        res.status(400).json({ error: "Invalid lead id" });
+        return;
+      }
+      const rows = await db
+        .select()
+        .from(leadsTable)
+        .where(
+          and(
+            eq(leadsTable.id, leadId),
+            leadAssignmentScope(employee),
+            status && VALID_LEAD_STATUS.has(status)
+              ? eq(leadsTable.status, status)
+              : undefined,
+          ),
+        );
+      res.json(attachResolvedLeadAssignees(rows, staffAccounts));
+      return;
+    }
     const rows = await db
       .select()
       .from(leadsTable)
       .where(
-        status && VALID_LEAD_STATUS.has(status)
-          ? eq(leadsTable.status, status)
-          : undefined,
+        and(
+          leadAssignmentScope(employee),
+          status && VALID_LEAD_STATUS.has(status)
+            ? eq(leadsTable.status, status)
+            : undefined,
+        ),
       )
       .orderBy(desc(leadsTable.createdAt));
-    res.json(rows);
+    res.json(attachResolvedLeadAssignees(rows, staffAccounts));
+  },
+);
+
+// Manual message history + logging for an enquiry visible to this employee.
+async function staffScopedLead(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid lead id" });
+    return null;
+  }
+  const [employee] = await db
+    .select({ id: staffTable.id, name: staffTable.name, email: staffTable.email })
+    .from(staffTable)
+    .where(eq(staffTable.id, req.session.staffId!));
+  if (!employee) {
+    res.status(404).json({ error: "Lead not found" });
+    return null;
+  }
+  const [lead] = await db
+    .select({ id: leadsTable.id, phone: leadsTable.phone, email: leadsTable.email })
+    .from(leadsTable)
+    .where(and(eq(leadsTable.id, id), leadAssignmentScope(employee)));
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return null;
+  }
+  return { lead, employee };
+}
+
+router.get(
+  "/staff/leads/:id/messages",
+  requireStaffPermission("enquiry.manage"),
+  async (req: Request, res: Response): Promise<void> => {
+    const scoped = await staffScopedLead(req, res);
+    if (!scoped) return;
+    res.json(await listLeadMessages(scoped.lead.id));
+  },
+);
+
+router.post(
+  "/staff/leads/:id/messages",
+  requireStaffPermission("enquiry.manage"),
+  async (req: Request, res: Response): Promise<void> => {
+    const scoped = await staffScopedLead(req, res);
+    if (!scoped) return;
+    const parsed = parseManualMessage(req.body);
+    if ("error" in parsed) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const to = parsed.channel === "email" ? scoped.lead.email : scoped.lead.phone;
+    if (!to.trim()) {
+      res.status(400).json({ error: parsed.channel === "email" ? "This enquiry has no email address." : "This enquiry has no phone number." });
+      return;
+    }
+    res.status(201).json(await logManualLeadMessage({
+      leadId: scoped.lead.id, to: to.trim(), channel: parsed.channel, text: parsed.text, sentBy: scoped.employee.name,
+    }));
   },
 );
 
 router.patch(
   "/staff/leads/:id",
-  requireStaffPermission("lead.manage"),
+  requireStaffPermission("enquiry.manage"),
   async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);
     if (!id) {
@@ -802,12 +1088,37 @@ router.patch(
       patch.status = b.status;
     }
     if (typeof b.assignedTo === "string") patch.assignedTo = b.assignedTo;
+    if (b.assignedStaffId === null || Number.isSafeInteger(b.assignedStaffId)) {
+      patch.assignedStaffId = b.assignedStaffId as number | null;
+    } else if (Object.hasOwn(b, "assignedStaffId")) {
+      res.status(400).json({ error: "Invalid employee assignment." });
+      return;
+    }
     if (typeof b.notes === "string") patch.notes = b.notes;
-    const [row] = await db
-      .update(leadsTable)
-      .set(patch)
-      .where(eq(leadsTable.id, id))
-      .returning();
+    const [staff] = await db
+      .select({ id: staffTable.id, name: staffTable.name, email: staffTable.email })
+      .from(staffTable)
+      .where(eq(staffTable.id, req.session.staffId!));
+    if (!staff) {
+      res.status(404).json({ error: "Lead not found" });
+      return;
+    }
+    let row;
+    try {
+      row = await updateLeadAndNotifyAssignment(
+        id,
+        patch as Partial<typeof leadsTable.$inferInsert>,
+        leadAssignmentScope({ ...staff, id: req.session.staffId! }),
+        (err) => req.log?.warn({ err, leadId: id }, "lead assignment notification failed"),
+        { type: "staff", id: staff.id, name: staff.name },
+      );
+    } catch (error) {
+      if (error instanceof LeadAssignmentError) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      throw error;
+    }
     if (!row) {
       res.status(404).json({ error: "Lead not found" });
       return;
@@ -818,15 +1129,10 @@ router.patch(
 
 router.delete(
   "/staff/leads/:id",
-  requireStaffPermission("lead.manage"),
-  async (req: Request, res: Response): Promise<void> => {
-    const id = Number(req.params.id);
-    if (!id) {
-      res.status(400).json({ error: "Invalid id" });
-      return;
-    }
-    await db.delete(leadsTable).where(eq(leadsTable.id, id));
-    res.json({ ok: true });
+  requireStaffPermission("enquiry.manage"),
+  // Staff may not delete or archive enquiries; only branch owners (partner portal) can.
+  async (_req: Request, res: Response): Promise<void> => {
+    res.status(403).json({ error: "Staff accounts cannot delete enquiries." });
   },
 );
 

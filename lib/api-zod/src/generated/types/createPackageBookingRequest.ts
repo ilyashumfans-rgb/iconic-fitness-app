@@ -22,6 +22,13 @@ export interface CreatePackageBookingRequest {
      * @minimum 0
      */
   redeemPoints?: number;
+  /**
+     * Separate Iconic Rewards points to apply to a membership invoice — signed-in members only; 100 points = ₹10 and capped at 20%
+     * @minimum 0
+     */
+  iconicRewardPoints?: number;
   /** Optional coupon code — validated and applied server-side */
   couponCode?: string;
+  /** When true, the server attributes this enrollment to the signed-in staff member after checking their assigned branch */
+  staffEnrollment?: boolean;
 }

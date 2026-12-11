@@ -1,0 +1,677 @@
+.beamember-rewards-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  background: linear-gradient(135deg, hsl(var(--background)), hsl(var(--muted) / 0.42));
+  cursor: pointer;
+}
+.beamember-rewards-option input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #9bdb15;
+  flex: 0 0 auto;
+}
+.beamember-rewards-option span {
+  display: grid;
+  gap: 4px;
+}
+.beamember-rewards-option strong {
+  color: hsl(var(--foreground));
+  font-size: 14px;
+}
+.beamember-rewards-option small {
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.beamember {
+  --checkout-ink: #252525;
+  --checkout-muted: #666;
+  --checkout-line: #d9d9d9;
+  --checkout-panel: #f4f4f4;
+  --checkout-lime: #c7df31;
+  --checkout-lime-dark: #b5d020;
+  width: 100%;
+  padding: 10px 0 28px;
+  color: var(--checkout-ink);
+  font-family: "DM Sans", "Plus Jakarta Sans", sans-serif;
+}
+.beamember *, .beamember *::before, .beamember *::after { box-sizing: border-box; }
+.beamember button, .beamember input, .beamember textarea { font: inherit; }
+.beamember button { cursor: pointer; }
+.beamember-intro { width: min(740px, 100%); margin: 0 auto 19px; text-align: center; }
+.beamember-intro h1 { margin: 2px 0 6px; color: #202020; font-size: clamp(25px, 3vw, 31px); line-height: 1.15; letter-spacing: -.04em; font-weight: 800; }
+.beamember-intro h1 span { color: #678e42; }
+.beamember-intro p { margin: 0; color: #777; font-size: 12px; line-height: 1.5; }
+.beamember-book-heading { display: flex; width: min(740px, 100%); align-items: center; gap: 7px; margin: 0 auto 9px; color: #272727; font-size: 13px; font-weight: 700; }
+.beamember-book-heading svg { color: #7e9d4a; }
+.beamember-checkout {
+  width: min(740px, 100%);
+  margin: 0 auto;
+  padding: 13px 16px 16px;
+  border: 1px solid #e9e9e9;
+  border-radius: 13px;
+  background: var(--checkout-panel);
+  box-shadow: 0 10px 24px -22px rgba(0, 0, 0, .35);
+}
+.beamember-title {
+  margin: 0 0 14px;
+  color: #202020;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.beamember-location {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 7px;
+}
+.beamember-location > div {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,.06);
+}
+.beamember-location-label {
+  color: #969696;
+  font: 700 7px "Space Mono", monospace;
+  letter-spacing: .04em;
+}
+.beamember-location strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.beamember-location strong svg { color: #84a93a; }
+.beamember-tabs {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  overflow: hidden;
+  margin-bottom: 9px;
+  border: 1px solid #d8d8d8;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,.08);
+}
+.beamember-tab {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 0;
+  border-right: 1px solid #ddd;
+  background: #fff;
+  color: #606060;
+  font-size: 9px;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s;
+}
+.beamember-tab:last-child { border-right: 0; }
+.beamember-tab.is-active { color: #9dbd13; box-shadow: inset 0 -2px 0 var(--checkout-lime); }
+.beamember-tab.is-complete { color: #68784b; }
+.beamember-tab:disabled { cursor: default; }
+.beamember-tab-number {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 700 8px "Space Mono", monospace;
+}
+.beamember-content {
+  min-height: 194px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(0,0,0,.08);
+}
+.beamember-stage { animation: checkout-in .18s ease-out both; }
+@keyframes checkout-in { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.beamember-table-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 68px;
+  gap: 10px;
+  align-items: center;
+  min-height: 29px;
+  padding: 0 9px;
+  border: 1px solid #b8d422;
+  background: var(--checkout-lime);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+.beamember-service-list { border-top: 4px solid var(--checkout-lime); }
+.beamember-service-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 68px;
+  gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 7px 9px;
+  border: 1px solid #e2e2e2;
+  border-top: 0;
+  background: #fff;
+}
+.beamember-service-description { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.beamember-service-description strong { color: #343434; font-size: 10px; line-height: 1.35; font-weight: 700; }
+.beamember-service-description span, .beamember-service-description small { color: #555; font-size: 9px; line-height: 1.4; }
+.beamember-service-description small { color: #777; }
+.beamember-service-description .beamember-duration { color: #777; }
+.beamember-service-description .beamember-plan-details { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.beamember-fee { font-size: 9px; font-weight: 600; }
+.beamember-original-fee { display: block; color: #777; font-size: 0.82em; font-weight: 400; }
+.beamember-book {
+  justify-self: start;
+  min-width: 39px;
+  min-height: 21px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--checkout-lime);
+  color: #263100;
+  font-size: 9px;
+  font-weight: 700;
+  transition: background-color .15s, transform .15s;
+}
+.beamember-book:hover { background: var(--checkout-lime-dark); }
+.beamember-book:active { transform: translateY(1px); }
+.beamember-personal-form { display: grid; gap: 9px; }
+.beamember-field { display: grid; min-width: 0; gap: 4px; color: #333; font-size: 9px; }
+.beamember-field > span { font-weight: 600; }
+.beamember-field > span b, .beamember-gender legend b, .beamember-date-row b { color: #8aa80f; }
+.beamember-field input, .beamember-field textarea {
+  width: 100%;
+  min-height: 27px;
+  padding: 6px 8px;
+  border: 1px solid #d1d7e0;
+  border-radius: 2px;
+  outline: none;
+  background: #eaf2ff;
+  color: #222;
+  font-size: 9px;
+}
+.beamember-field textarea { min-height: 45px; resize: vertical; }
+.beamember-field input::placeholder, .beamember-field textarea::placeholder { color: #828b98; }
+.beamember-field input:focus, .beamember-field textarea:focus {
+  border-color: #a7c82c;
+  box-shadow: 0 0 0 2px rgba(192, 218, 45, .18);
+}
+.beamember-phone { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 8px; }
+.beamember-country-code {
+  display: flex;
+  align-items: center;
+  min-height: 27px;
+  padding: 0 8px;
+  border: 1px solid #d1d7e0;
+  border-radius: 2px;
+  background: #eaf2ff;
+  color: #333;
+  font-size: 9px;
+}
+.beamember-gender {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #333;
+}
+.beamember-gender legend { float: left; margin-right: 12px; padding: 0; font-size: 9px; font-weight: 600; }
+.beamember-gender-option { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; }
+.beamember-gender-option input { width: 12px; height: 12px; margin: 0; accent-color: #78a8dc; }
+.beamember-next-wrap { display: flex; justify-content: center; margin: 13px 0 3px; }
+.beamember-action {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 15px;
+  border: 1px solid transparent;
+  border-radius: 1px;
+  background: var(--checkout-lime);
+  color: #222;
+  font-size: 9px;
+  font-weight: 700;
+  transition: background-color .15s, transform .15s;
+}
+.beamember-action:hover:not(:disabled) { background: var(--checkout-lime-dark); }
+.beamember-action:active:not(:disabled) { transform: translateY(1px); }
+.beamember-action:disabled { cursor: wait; opacity: .65; }
+.beamember-summary-table { border: 1px solid #ddd; }
+.beamember-summary-row {
+  display: grid;
+  grid-template-columns: 145px minmax(0,1fr);
+  gap: 6px;
+  align-items: center;
+  min-height: 27px;
+  padding: 4px 7px;
+  border-bottom: 1px solid #e4e4e4;
+  color: #333;
+  font-size: 9px;
+}
+.beamember-summary-row:last-child { border-bottom: 0; }
+.beamember-summary-row > strong { font-size: 9px; font-weight: 600; }
+.beamember-summary-row > span { overflow-wrap: anywhere; }
+.beamember-date-row input {
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 7px;
+  border: 1px solid #ddd;
+  border-radius: 2px;
+  background: #f7f7f7;
+  color: #444;
+  font-size: 9px;
+}
+.beamember-total {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 6px 4px 7px;
+  color: #333;
+  font-size: 9px;
+}
+.beamember-total strong { font-weight: 700; }
+.beamember-discount-row { color: #587b1c; }
+.beamember-coupon {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 8px 0;
+}
+.beamember-coupon-input { width: 100px; }
+.beamember-coupon-input input {
+  width: 100%;
+  min-height: 25px;
+  padding: 4px 7px;
+  border: 1px solid #d8d8d8;
+  border-radius: 1px;
+  outline: none;
+  background: #fff;
+  color: #333;
+  font-size: 9px;
+}
+.beamember-coupon-input input:focus { border-color: #a7c82c; }
+.beamember-coupon-button { min-width: 93px; }
+.beamember-cancel-code { min-width: 94px; }
+.beamember-billing {
+  margin: 9px 0 8px;
+  border: 1px solid #e1e1e1;
+  background: #fcfcfc;
+}
+.beamember-billing-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 27px;
+  padding: 5px 8px;
+  color: #444;
+  font-size: 9px;
+}
+.beamember-billing-heading strong { font-size: 9px; font-weight: 700; }
+.beamember-billing-heading strong span { margin-left: 4px; color: #748c3b; font-size: 8px; text-transform: uppercase; }
+.beamember-billing-heading small { color: #777; font-size: 8px; font-weight: 400; }
+.beamember-billing-fields { display: grid; gap: 7px; padding: 0 8px 8px; }
+.beamember-billing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.beamember-billing .beamember-field input, .beamember-billing .beamember-field textarea { min-height: 27px; background: #fff; }
+.beamember-pay-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 9px; }
+.beamember-pay-row p { display: flex; align-items: center; gap: 5px; margin: 0; color: #6d7865; font-size: 8px; }
+.beamember-pay-row p svg { color: #779342; }
+.beamember-pay { min-width: 132px; min-height: 29px; background: #9bd16b; }
+.beamember-pay:hover:not(:disabled) { background: #87c753; }
+.beamember-form-error { margin: 8px 0 0; color: #a33e2b; font-size: 9px; }
+.beamember-coupon-message { margin: 5px 0; color: #a33e2b; text-align: right; font-size: 9px; }
+.beamember-coupon-message.is-success { color: #557d23; }
+.beamember-pending { margin: 6px 0 0; color: #637f48; text-align: right; font-size: 9px; }
+.beamember-security { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 9px; color: #899187; font-size: 8px; }
+.beamember-security svg { color: #7d9b4b; }
+.beamember-loading { display: grid; gap: 8px; padding: 3px 0; }
+.beamember-loading > span { margin-top: 2px; color: #777; font-size: 9px; }
+.beamember-skeleton { height: 42px; border: 1px solid #e5e5e5; background: linear-gradient(90deg, #f1f1f1 25%, #e8e8e8 45%, #f1f1f1 65%); background-size: 220% 100%; animation: checkout-shimmer 1.4s ease-in-out infinite; }
+.beamember-skeleton-title { width: 45%; height: 20px; border: 0; background: #ededed; }
+@keyframes checkout-shimmer { to { background-position: -220% 0; } }
+.beamember-state { min-height: 150px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; }
+.beamember-state h2 { margin: 0; font-size: 13px; }
+.beamember-state p { margin: 0; color: #737373; font-size: 9px; }
+.beamember-content.is-service-selection { min-height: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+@media (max-width: 620px) {
+  .beamember { padding: 8px 0 20px; }
+  .beamember-intro { margin-bottom: 14px; }
+  .beamember-intro h1 { font-size: 25px; }
+  .beamember-intro p { font-size: 11px; }
+  .beamember-book-heading { margin-bottom: 7px; font-size: 12px; }
+  .beamember-checkout { padding: 12px 10px 13px; border-radius: 9px; }
+  .beamember-title { margin-bottom: 11px; font-size: 16px; }
+  .beamember-location { gap: 7px; }
+  .beamember-location > div { min-height: 34px; gap: 5px; padding: 5px 7px; }
+  .beamember-location-label { font-size: 6px; }
+  .beamember-location strong { font-size: 9px; }
+  .beamember-tabs { min-height: 37px; }
+  .beamember-tab { flex: 1; gap: 5px; padding: 5px 4px; font-size: 8px; white-space: normal; }
+  .beamember-tab-number { width: 14px; height: 14px; flex-basis: 14px; }
+  .beamember-content { padding: 8px; }
+  .beamember-table-head, .beamember-service-row { grid-template-columns: minmax(0, 1fr) 62px 44px; gap: 5px; padding-right: 6px; padding-left: 6px; }
+  .beamember-table-head { min-height: 27px; font-size: 8px; }
+  .beamember-service-row { min-height: 61px; }
+  .beamember-service-description strong { font-size: 9px; }
+  .beamember-service-description span, .beamember-service-description small { font-size: 8px; }
+  .beamember-fee { font-size: 8px; }
+  .beamember-book { min-width: 35px; padding: 3px 5px; font-size: 8px; }
+  .beamember-summary-row { grid-template-columns: 112px minmax(0,1fr); font-size: 8px; }
+  .beamember-summary-row > strong { font-size: 8px; }
+  .beamember-coupon { flex-wrap: wrap; }
+  .beamember-coupon-input { flex: 1 1 100%; }
+  .beamember-coupon-input input { min-height: 28px; }
+  .beamember-coupon-button { flex: 1; min-width: 0; }
+  .beamember-billing-heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+}
+@media (max-width: 380px) {
+  .beamember-location { grid-template-columns: 1fr; gap: 5px; }
+  .beamember-location > div { min-height: 31px; }
+  .beamember-tab { flex-direction: column; gap: 3px; font-size: 7px; }
+  .beamember-phone { grid-template-columns: 75px minmax(0,1fr); }
+  .beamember-gender { gap: 8px; }
+  .beamember-gender legend { margin-right: 5px; }
+  .beamember-pay-row { align-items: stretch; flex-direction: column; }
+  .beamember-pay { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beamember-stage, .beamember-skeleton { animation: none; }
+  .beamember button { transition: none; }
+}
+
+/* Larger, touch-friendly checkout sizing with fluid widths. */
+.beamember {
+  padding: clamp(16px, 2.5vw, 32px) 0 40px;
+}
+.beamember-intro,
+.beamember-book-heading,
+.beamember-checkout {
+  width: min(1060px, 100%);
+}
+.beamember-intro { margin-bottom: 24px; }
+.beamember-intro h1 {
+  margin-bottom: 10px;
+  font-size: clamp(34px, 4vw, 48px);
+}
+.beamember-intro p {
+  font-size: clamp(15px, 1.5vw, 17px);
+}
+.beamember-book-heading {
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+.beamember-book-heading svg { width: 19px; height: 19px; }
+.beamember-checkout {
+  padding: clamp(20px, 2.7vw, 34px);
+  border-radius: 16px;
+}
+.beamember-title {
+  margin-bottom: 22px;
+  font-size: clamp(23px, 2.4vw, 28px);
+}
+.beamember-location {
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.beamember-location > div {
+  min-height: 52px;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+.beamember-location-label { font-size: 10px; }
+.beamember-location strong { gap: 7px; font-size: 15px; }
+.beamember-location strong svg { width: 18px; height: 18px; }
+.beamember-tabs {
+  min-height: 52px;
+  margin-bottom: 14px;
+  border-radius: 6px;
+}
+.beamember-tab {
+  gap: 9px;
+  padding: 11px 14px;
+  font-size: 13px;
+}
+.beamember-tab-number {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+  font-size: 11px;
+}
+.beamember-content {
+  min-height: 250px;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 5px;
+}
+.beamember-table-head,
+.beamember-service-row {
+  grid-template-columns: minmax(0, 1fr) 100px 72px;
+  gap: 16px;
+  padding-right: 16px;
+  padding-left: 16px;
+}
+.beamember-table-head { min-height: 32px; font-size: 11px; }
+.beamember-service-row {
+  min-height: 88px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.beamember-service-description { gap: 3px; }
+.beamember-service-description strong { font-size: 15px; }
+.beamember-service-description span,
+.beamember-service-description small { font-size: 12px; }
+.beamember-fee { font-size: 14px; }
+.beamember-original-fee { font-size: 10px; }
+.beamember-book {
+  min-width: 66px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+.beamember-personal-form { gap: 16px; }
+.beamember-field { gap: 7px; font-size: 14px; }
+.beamember-field input,
+.beamember-field textarea {
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 15px;
+}
+.beamember-field textarea { min-height: 92px; }
+.beamember-phone { grid-template-columns: 128px minmax(0, 1fr); gap: 12px; }
+.beamember-country-code {
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.beamember-gender { gap: 20px; min-height: 36px; }
+.beamember-gender legend { margin-right: 14px; font-size: 14px; }
+.beamember-gender-option { gap: 7px; font-size: 14px; }
+.beamember-gender-option input { width: 18px; height: 18px; }
+.beamember-next-wrap { margin: 20px 0 4px; }
+.beamember-action {
+  min-height: 46px;
+  padding: 10px 24px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.beamember-summary-row {
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.beamember-summary-row > strong { font-size: 14px; }
+.beamember-date-row input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.beamember-total { gap: 7px; margin: 12px 4px; font-size: 16px; }
+.beamember-coupon { gap: 8px; margin: 14px 0; }
+.beamember-coupon-input { width: min(240px, 40%); }
+.beamember-coupon-input input {
+  min-height: 42px;
+  padding: 8px 11px;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.beamember-coupon-button,
+.beamember-cancel-code { min-width: 120px; }
+.beamember-billing { margin: 16px 0 12px; border-radius: 6px; }
+.beamember-billing-heading {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.beamember-billing-heading strong { font-size: 14px; }
+.beamember-billing-heading strong span { font-size: 11px; }
+.beamember-billing-heading small { font-size: 12px; }
+.beamember-billing-fields { gap: 12px; padding: 4px 12px 14px; }
+.beamember-billing-grid { gap: 12px; }
+.beamember-billing .beamember-field input,
+.beamember-billing .beamember-field textarea { min-height: 44px; }
+.beamember-pay-row { gap: 16px; margin-top: 14px; }
+.beamember-pay-row p { gap: 8px; font-size: 13px; }
+.beamember-pay-row p svg { width: 18px; height: 18px; }
+.beamember-pay { min-width: 190px; min-height: 48px; }
+.beamember-form-error,
+.beamember-coupon-message,
+.beamember-pending { font-size: 13px; }
+.beamember-coupon-message,
+.beamember-pending { margin-top: 8px; }
+.beamember-security { gap: 7px; margin-top: 14px; font-size: 12px; }
+.beamember-security svg { width: 17px; height: 17px; }
+.beamember-loading { gap: 12px; }
+.beamember-loading > span,
+.beamember-state p { font-size: 14px; }
+.beamember-state { min-height: 220px; gap: 12px; }
+.beamember-state h2 { font-size: 20px; }
+
+@media (max-width: 700px) {
+  .beamember-intro h1 { font-size: clamp(32px, 7vw, 40px); }
+  .beamember-intro p { font-size: 15px; }
+  .beamember-book-heading { font-size: 15px; }
+  .beamember-checkout { padding: 18px 16px 20px; }
+  .beamember-title { font-size: 22px; }
+  .beamember-tabs { min-height: 58px; }
+  .beamember-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    padding: 9px 7px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+  }
+  .beamember-table-head,
+  .beamember-service-row {
+    grid-template-columns: minmax(0, 1fr) 78px 54px;
+    gap: 8px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+  .beamember-table-head { min-height: 32px; font-size: 10px; }
+  .beamember-service-row { min-height: 82px; padding-top: 10px; padding-bottom: 10px; }
+  .beamember-service-description strong { font-size: 13px; }
+  .beamember-service-description span,
+  .beamember-service-description small { font-size: 11px; }
+  .beamember-fee { font-size: 12px; }
+  .beamember-original-fee { font-size: 9px; }
+  .beamember-book { min-width: 52px; min-height: 35px; padding: 6px 8px; font-size: 12px; }
+  .beamember-summary-row {
+    grid-template-columns: minmax(115px, 36%) minmax(0, 1fr);
+    font-size: 13px;
+  }
+  .beamember-summary-row > strong { font-size: 13px; }
+  .beamember-billing-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+@media (max-width: 540px) {
+  .beamember { padding-top: 12px; }
+  .beamember-intro { margin-bottom: 18px; }
+  .beamember-intro h1 { font-size: 32px; }
+  .beamember-intro p { max-width: 34ch; margin: 0 auto; }
+  .beamember-book-heading { margin-bottom: 10px; }
+  .beamember-checkout { padding: 16px 12px 18px; border-radius: 12px; }
+  .beamember-title { margin-bottom: 16px; font-size: 20px; }
+  .beamember-location { grid-template-columns: 1fr; gap: 8px; }
+  .beamember-location > div { min-height: 46px; }
+  .beamember-location-label { font-size: 9px; }
+  .beamember-location strong { font-size: 14px; }
+  .beamember-tabs { margin-bottom: 12px; }
+  .beamember-tab { flex-direction: column; gap: 5px; padding: 8px 4px; font-size: 11px; }
+  .beamember-tab-number { width: 19px; height: 19px; flex-basis: 19px; }
+  .beamember-content { min-height: 220px; padding: 10px; }
+  .beamember-table-head,
+  .beamember-service-row { grid-template-columns: minmax(0, 1fr) 78px 54px; gap: 6px; }
+  .beamember-table-head { min-height: 30px; font-size: 10px; }
+  .beamember-service-row { min-height: 78px; padding-top: 9px; padding-bottom: 9px; }
+  .beamember-service-description strong { font-size: 13px; }
+  .beamember-service-description span,
+  .beamember-service-description small { font-size: 11px; }
+  .beamember-fee { font-size: 12px; }
+  .beamember-original-fee { font-size: 9px; }
+  .beamember-book { min-width: 52px; min-height: 34px; padding: 5px 7px; font-size: 12px; }
+  .beamember-phone { grid-template-columns: 86px minmax(0, 1fr); gap: 8px; }
+  .beamember-field { font-size: 13px; }
+  .beamember-field input,
+  .beamember-field textarea { font-size: 14px; }
+  .beamember-gender { flex-wrap: wrap; gap: 12px; }
+  .beamember-gender legend { width: 100%; margin: 0; }
+  .beamember-gender-option { font-size: 13px; }
+  .beamember-summary-row { grid-template-columns: minmax(105px, 38%) minmax(0, 1fr); gap: 7px; padding: 9px; }
+  .beamember-summary-row,
+  .beamember-summary-row > strong { font-size: 12px; }
+  .beamember-coupon { justify-content: stretch; }
+  .beamember-coupon-input { width: auto; min-width: 0; flex: 1 1 100%; }
+  .beamember-coupon-button,
+  .beamember-cancel-code { min-width: 0; flex: 1 1 0; }
+  .beamember-billing-grid { grid-template-columns: 1fr; }
+  .beamember-billing-heading small { line-height: 1.45; }
+  .beamember-pay-row { align-items: stretch; flex-direction: column; }
+  .beamember-pay { width: 100%; }
+  .beamember-security { justify-content: center; }
+}
+@media (max-width: 360px) {
+  .beamember-checkout { padding-right: 9px; padding-left: 9px; }
+  .beamember-content { padding: 8px; }
+  .beamember-table-head,
+  .beamember-service-row { grid-template-columns: minmax(0, 1fr) 70px 50px; gap: 4px; padding-right: 6px; padding-left: 6px; }
+  .beamember-service-description strong { font-size: 12px; }
+  .beamember-service-description span,
+  .beamember-service-description small { font-size: 10px; }
+  .beamember-fee { font-size: 11px; }
+  .beamember-book { min-width: 48px; min-height: 32px; padding: 5px 6px; font-size: 11px; }
+  .beamember-phone { grid-template-columns: 76px minmax(0, 1fr); gap: 6px; }
+}

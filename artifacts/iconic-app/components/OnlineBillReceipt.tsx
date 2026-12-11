@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import type { OnlineBill } from "@workspace/api-client-react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { AppBrandMark } from "@/components/AppBrandMark";
 import { AppText } from "@/components/AppText";
 import { Card } from "@/components/Card";
 import { useColors } from "@/hooks/useColors";
@@ -66,7 +67,7 @@ function Receipt({ b }: { b: OnlineBill }) {
   return (
     <View style={{ gap: 16 }}>
       <Card style={{ gap: 6, alignItems: "flex-start" }}>
-        <Image source={require("@/assets/images/auth-logo-mark.png")} style={{ width: 56, height: 56 }} resizeMode="contain" accessibilityLabel="Iconic Fitness" />
+        <AppBrandMark style={{ width: 56, height: 56 }} />
         <AppText weight="700" size={18}>ICONIC FITNESS</AppText>
         <AppText muted size={12}>Online coaching · Receipt no. {b.invoiceNumber ?? "Unavailable"}</AppText>
         <AppText weight="700" size={12} color={tone} style={{ textTransform: "uppercase", marginTop: 4 }}>{ONLINE_CHARGE_LABEL[c]}</AppText>

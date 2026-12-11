@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MembershipPlanBillingPeriod } from './membershipPlanBillingPeriod';
+import type { MembershipPlanPackageType } from './membershipPlanPackageType';
 
 export interface MembershipPlan {
   id: number;
@@ -22,4 +23,10 @@ export interface MembershipPlan {
   imageUrl?: string;
   /** package_categories id; 0 = uncategorized */
   categoryId?: number;
+  packageType: MembershipPlanPackageType;
+  catalogCategory: string;
+  serviceName: string;
+  durationLabel: string;
+  /** @nullable */
+  sessionCount: number | null;
 }

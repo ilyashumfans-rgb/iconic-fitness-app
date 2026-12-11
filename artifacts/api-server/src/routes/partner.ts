@@ -1,4 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import partnerEnquiriesRouter from "./partnerEnquiries";
+import { listLeadMessages, logManualLeadMessage, parseManualMessage } from "../lib/leadManualMessages";
+import { listImportedMembershipSalesForGyms, listImportedPtSalesForGyms } from "../lib/memberDirectoryStore";
 import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import {
   db,
@@ -26,8 +29,14 @@ import {
   leadsTable,
   trainerBookingsTable,
   packageBookingsTable,
+  staffTable,
   complaintsTable,
+  pool,
 } from "@workspace/db";
+import {
+  ListPartnerYoactivBranchesResponse,
+  ListPartnerPackageBookingsResponse,
+} from "@workspace/api-zod";
 import {
   hashPassword,
   verifyPassword,
@@ -39,6 +48,7 @@ import {
   clearPartnerSession,
   PARTNER_STAFF_PERMISSIONS,
 } from "../lib/partnerAuth";
+import { PARTNER_ACCESS_FEATURES, cleanPartnerPermissions } from "../lib/accessCatalog";
 import { DEFAULT_GROUP_CLASS_SCHEDULE } from "../lib/groupClassSchedule";
 import { fetchTrainerEnquiryRows } from "../lib/trainerEnquiryLeads";
 import {
@@ -54,12 +64,11 @@ import {
   validPtSessionInput,
 } from "../lib/ptSessions";
 import {
-  fetchYoactivMemberByMobile,
-  fetchYoactivMemberList,
   fetchYoactivBranchTrainers,
   yoactivConfigured,
 } from "../lib/yoactiv";
-import { yoactivBranchName } from "../lib/yoactivBranchNames";
+import { currentYoactivTrainersForGym } from "../lib/yoactivTrainerDirectory";
+import { yoactivBranchName, yoactivPeopleDirectoryBranchId } from "../lib/yoactivBranchNames";
 import {
   trainerPhotoMap,
   setTrainerPhoto,
@@ -67,6 +76,7 @@ import {
 } from "../lib/trainerPhotos";
 import { notifyMemberOfComplaintUpdate } from "../lib/complaintMemberNotify";
 import { notifyOrderStatus } from "../lib/orderNotify";
+import { ensureSalesInvoiceDeliverySchema } from "../lib/salesInvoiceDelivery";
 
 const router: IRouter = Router();
 
@@ -425,7 +435,7 @@ router.get(
       isStaff,
       permissions: isStaff
         ? (req.session.partnerStaffPermissions ?? [])
-        : [...PARTNER_STAFF_PERMISSIONS],
+        : (req.session.partnerPermissions ?? []),
     });
   },
 );
@@ -508,10 +518,28 @@ router.patch(
 // All routes here are owner-only: a partner-created team member cannot manage
 // other team members.
 
-function sanitizePerms(input: unknown): string[] {
+function sanitizePerms(input: unknown, allowed: readonly string[]): string[] {
   if (!Array.isArray(input)) return [];
-  return PARTNER_STAFF_PERMISSIONS.filter((p) => input.includes(p));
+  const allowedSet = new Set(allowed);
+  return cleanPartnerPermissions(
+    input.filter((permission) => typeof permission === "string" && allowedSet.has(permission)),
+    PARTNER_ACCESS_FEATURES.filter((feature) => feature.partnerTeamAssignable),
+  );
 }
+
+router.get(
+  "/partner/staff/permission-options",
+  requirePartner,
+  requirePartnerOwner,
+  async (req: Request, res: Response): Promise<void> => {
+    const partnerPermissions = new Set(req.session.partnerPermissions ?? []);
+    res.json({
+      features: PARTNER_ACCESS_FEATURES.filter(
+        (feature) => feature.partnerTeamAssignable && partnerPermissions.has(feature.key),
+      ),
+    });
+  },
+);
 
 router.get(
   "/partner/staff",
@@ -524,13 +552,26 @@ router.get(
         name: partnerStaffTable.name,
         email: partnerStaffTable.email,
         permissions: partnerStaffTable.permissions,
+        allowedPermissions: partnerStaffTable.adminPermissions,
         isActive: partnerStaffTable.isActive,
         createdAt: partnerStaffTable.createdAt,
       })
       .from(partnerStaffTable)
       .where(eq(partnerStaffTable.partnerId, req.session.partnerId!))
       .orderBy(asc(partnerStaffTable.name));
-    res.json(rows);
+    const currentOwnerGrants = new Set(req.session.partnerPermissions ?? []);
+    res.json(rows.map((row) => {
+      const allowedPermissions = row.allowedPermissions.filter((permission) =>
+        currentOwnerGrants.has(permission),
+      );
+      return {
+        ...row,
+        allowedPermissions,
+        permissions: row.permissions.filter((permission) =>
+          allowedPermissions.includes(permission),
+        ),
+      };
+    }));
   },
 );
 
@@ -568,6 +609,9 @@ router.post(
       return;
     }
     const passwordHash = await hashPassword(password);
+    const allowedPermissions = PARTNER_STAFF_PERMISSIONS.filter((permission) =>
+      (req.session.partnerPermissions ?? []).includes(permission),
+    );
     const [created] = await db
       .insert(partnerStaffTable)
       .values({
@@ -575,13 +619,16 @@ router.post(
         name: cleanName,
         email: cleanEmail,
         passwordHash,
-        permissions: sanitizePerms(permissions),
+        permissions: sanitizePerms(permissions, allowedPermissions),
+        adminPermissions: allowedPermissions,
+        adminPermissionsConfigured: true,
       })
       .returning({
         id: partnerStaffTable.id,
         name: partnerStaffTable.name,
         email: partnerStaffTable.email,
         permissions: partnerStaffTable.permissions,
+        allowedPermissions: partnerStaffTable.adminPermissions,
         isActive: partnerStaffTable.isActive,
         createdAt: partnerStaffTable.createdAt,
       });
@@ -622,7 +669,13 @@ router.patch(
       .set({
         ...(name !== undefined && { name: name.trim() }),
         ...(permissions !== undefined && {
-          permissions: sanitizePerms(permissions),
+          permissions: sanitizePerms(
+            permissions,
+            PARTNER_STAFF_PERMISSIONS.filter((permission) =>
+              existing.adminPermissions.includes(permission) &&
+              (req.session.partnerPermissions ?? []).includes(permission),
+            ),
+          ),
         }),
         ...(isActive !== undefined && { isActive: Boolean(isActive) }),
       })
@@ -632,6 +685,7 @@ router.patch(
         name: partnerStaffTable.name,
         email: partnerStaffTable.email,
         permissions: partnerStaffTable.permissions,
+        allowedPermissions: partnerStaffTable.adminPermissions,
         isActive: partnerStaffTable.isActive,
         createdAt: partnerStaffTable.createdAt,
       });
@@ -704,103 +758,6 @@ router.delete(
     res.json({ ok: true });
   },
 );
-
-// Centralized access gate for partner-created team members. The owner
-// (no partnerStaffId) always passes. Auth, profile, password and team routes
-// are all registered above this point, so they are unaffected. Every
-// operational route below maps to a permission; routes a team member must
-// never reach (brand documents) are owner-only.
-//
-// This guard is FAIL-CLOSED: a staff member may only reach a `/partner/*`
-// route that is explicitly permission-mapped here OR explicitly listed in
-// STAFF_OPEN_PREFIXES (dashboard data everyone sees). Any new operational
-// route that is added later and left unclassified is denied for staff by
-// default, so mapping drift can never silently widen staff access.
-const STAFF_PERMISSION_PREFIXES: ReadonlyArray<[string, string]> = [
-  ["/partner/online-billing", "bookings"],
-  ["/partner/gyms", "gyms"],
-  ["/partner/amenities", "gyms"],
-  ["/partner/workouts", "gyms"],
-  ["/partner/bookings", "bookings"],
-  ["/partner/gx-bookings", "classes"],
-  ["/partner/leads", "bookings"],
-  ["/partner/complaints", "bookings"],
-  ["/partner/trainer-bookings", "classes"],
-  ["/partner/package-bookings", "bookings"],
-  ["/partner/yoactiv", "bookings"],
-  ["/partner/classes", "classes"],
-  ["/partner/trainers", "classes"],
-  ["/partner/schedule", "classes"],
-  ["/partner/products", "products"],
-  ["/partner/orders", "products"],
-  ["/partner/store-stats", "products"],
-];
-const STAFF_OWNER_ONLY_PREFIXES: ReadonlyArray<string> = ["/partner/documents"];
-// Routes open to every signed-in team member regardless of permissions
-// (the dashboard summary cards). These need no specific permission.
-const STAFF_OPEN_PREFIXES: ReadonlyArray<string> = [
-  "/partner/stats",
-  "/partner/earnings",
-];
-
-function matchesPrefix(path: string, prefix: string): boolean {
-  return path === prefix || path.startsWith(prefix + "/");
-}
-
-// Note: this guard runs before each operational route's own `requirePartner`,
-// so it must source permissions from the DB itself (not the session snapshot)
-// to make grants/revocations and disabling take effect immediately.
-router.use(async (req: Request, res: Response, next): Promise<void> => {
-  if (!req.session.partnerStaffId) {
-    next();
-    return;
-  }
-  // Non-operational routes (login/logout/me/etc.) are registered before this
-  // guard and never reach it; only `/partner/*` operational routes do.
-  if (!matchesPrefix(req.path, "/partner")) {
-    next();
-    return;
-  }
-  if (STAFF_OWNER_ONLY_PREFIXES.some((p) => matchesPrefix(req.path, p))) {
-    res
-      .status(403)
-      .json({ error: "Only the partner account owner can do this." });
-    return;
-  }
-  if (STAFF_OPEN_PREFIXES.some((p) => matchesPrefix(req.path, p))) {
-    next();
-    return;
-  }
-  const matched = /^\/partner\/gyms\/\d+\/attendance-qr\/?$/.test(req.path)
-    ? ["/partner/gyms", "checkins"]
-    : STAFF_PERMISSION_PREFIXES.find(([prefix]) =>
-    matchesPrefix(req.path, prefix),
-  );
-  if (!matched) {
-    // Fail closed: unclassified operational route is off-limits to staff.
-    res.status(403).json({ error: "You do not have access to this section." });
-    return;
-  }
-  const [staff] = await db
-    .select({
-      isActive: partnerStaffTable.isActive,
-      partnerId: partnerStaffTable.partnerId,
-      permissions: partnerStaffTable.permissions,
-    })
-    .from(partnerStaffTable)
-    .where(eq(partnerStaffTable.id, req.session.partnerStaffId));
-  if (!staff || !staff.isActive || staff.partnerId !== req.session.partnerId) {
-    clearPartnerSession(req);
-    res.status(401).json({ error: "Your access has been revoked." });
-    return;
-  }
-  req.session.partnerStaffPermissions = staff.permissions;
-  if (!staff.permissions.includes(matched[1])) {
-    res.status(403).json({ error: "You do not have access to this section." });
-    return;
-  }
-  next();
-});
 
 // ─── Helpers ───
 
@@ -1565,6 +1522,8 @@ router.get(
   },
 );
 
+router.use(partnerEnquiriesRouter);
+
 // CRM leads scoped to the partner's branches — includes leads imported by the
 // admin via Excel with a branch number. Status is editable via the PATCH
 // route below; everything else stays admin-managed.
@@ -1591,6 +1550,7 @@ router.get(
         status: leadsTable.status,
         source: leadsTable.source,
         assignedTo: leadsTable.assignedTo,
+        partnerEnquiry: leadsTable.partnerEnquiry,
         createdAt: leadsTable.createdAt,
       })
       .from(leadsTable)
@@ -1603,8 +1563,7 @@ router.get(
 
 // Branch owners can update the status of leads for their own branches so the
 // CRM reflects reality without waiting for the admin. Scoped by ownedGymIds;
-// staff access is gated to the "bookings" permission via the router-level
-// STAFF_PERMISSION_PREFIXES guard ("/partner/leads" prefix).
+// Partner and team access is gated by the shared partner route access catalog.
 const PARTNER_LEAD_STATUSES = [
   "new",
   "contacted",
@@ -1612,6 +1571,62 @@ const PARTNER_LEAD_STATUSES = [
   "converted",
   "lost",
 ] as const;
+
+// Manual message history + logging for an enquiry in the partner's branches.
+async function partnerScopedLead(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid lead id" });
+    return null;
+  }
+  const gymIds = await ownedGymIds(req.session.partnerId!);
+  if (gymIds.length === 0) {
+    res.status(404).json({ error: "Lead not found" });
+    return null;
+  }
+  const [lead] = await db
+    .select({ id: leadsTable.id, phone: leadsTable.phone, email: leadsTable.email })
+    .from(leadsTable)
+    .where(and(eq(leadsTable.id, id), inArray(leadsTable.gymId, gymIds)));
+  if (!lead) {
+    res.status(404).json({ error: "Lead not found" });
+    return null;
+  }
+  return lead;
+}
+
+router.get(
+  "/partner/leads/:id/messages",
+  requirePartner,
+  async (req: Request, res: Response): Promise<void> => {
+    const lead = await partnerScopedLead(req, res);
+    if (!lead) return;
+    res.json(await listLeadMessages(lead.id));
+  },
+);
+
+router.post(
+  "/partner/leads/:id/messages",
+  requirePartner,
+  async (req: Request, res: Response): Promise<void> => {
+    const lead = await partnerScopedLead(req, res);
+    if (!lead) return;
+    const parsed = parseManualMessage(req.body);
+    if ("error" in parsed) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const to = parsed.channel === "email" ? lead.email : lead.phone;
+    if (!to.trim()) {
+      res.status(400).json({ error: parsed.channel === "email" ? "This enquiry has no email address." : "This enquiry has no phone number." });
+      return;
+    }
+    res.status(201).json(await logManualLeadMessage({
+      leadId: lead.id, to: to.trim(), channel: parsed.channel, text: parsed.text,
+      sentBy: req.session.partnerName ?? "",
+    }));
+  },
+);
 
 router.patch(
   "/partner/leads/:id",
@@ -1651,8 +1666,7 @@ router.patch(
 );
 
 // Member complaints for the partner's branches. Every read/write is scoped by
-// ownedGymIds so a branch owner can never see another brand's complaints;
-// staff access is gated to "bookings" via STAFF_PERMISSION_PREFIXES.
+// ownedGymIds so a branch owner can never see another brand's complaints.
 const PARTNER_COMPLAINT_STATUSES = [
   "open",
   "in_progress",
@@ -1781,7 +1795,10 @@ router.get(
       .where(inArray(trainerBookingsTable.gymId, gymIds))
       .orderBy(desc(trainerBookingsTable.createdAt))
       .limit(2000);
-    const enquiries = await fetchTrainerEnquiryRows(gymIds);
+    const [enquiries, importedPtSales] = await Promise.all([
+      fetchTrainerEnquiryRows(gymIds),
+      listImportedPtSalesForGyms(gymIds),
+    ]);
     const [bookingAssign, enquiryAssign] = await Promise.all([
       fetchPtAssignmentMap(
         "booking",
@@ -1801,6 +1818,22 @@ router.get(
         ...r,
         assignedTrainerName: enquiryAssign.get(-r.id)?.trainerName ?? "",
       })),
+      ...importedPtSales.map((sale, index) => ({
+        id: -(1_000_000_000 + index),
+        gymId: sale.gymId,
+        gymName: sale.gymName,
+        branchId: sale.branchId,
+        trainerName: sale.trainerName,
+        assignedTrainerName: sale.trainerName,
+        memberName: sale.memberName,
+        mobile: sale.mobile,
+        packageName: sale.packageName,
+        serviceName: sale.serviceName,
+        amountInr: sale.amountInr,
+        preferredDate: sale.saleDate,
+        status: "paid",
+        createdAt: sale.at,
+      })),
     ].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
@@ -1810,8 +1843,7 @@ router.get(
 
 // Assign (or reassign) a trainer to a PT booking or enquiry the partner owns.
 // Merged-list ids: positive = trainer_bookings row, negative = enquiry lead.
-// Staff access: also gated to the "classes" permission by the router-level
-// STAFF_PERMISSION_PREFIXES guard; the explicit gate below is belt-and-braces.
+// The shared partner route map and this handler both require the "classes" grant.
 router.put(
   "/partner/trainer-bookings/:id/assign",
   requirePartner,
@@ -1959,6 +1991,7 @@ router.get(
       res.json([]);
       return;
     }
+    await ensureSalesInvoiceDeliverySchema();
     const rows = await db
       .select({
         id: packageBookingsTable.id,
@@ -1972,12 +2005,231 @@ router.get(
         startDate: packageBookingsTable.startDate,
         status: packageBookingsTable.status,
         createdAt: packageBookingsTable.createdAt,
+        paidAt: packageBookingsTable.paidAt,
+        incentiveStaffId: packageBookingsTable.incentiveStaffId,
+        incentiveStaffName: staffTable.name,
       })
       .from(packageBookingsTable)
+      .leftJoin(staffTable, eq(packageBookingsTable.incentiveStaffId, staffTable.id))
       .where(inArray(packageBookingsTable.gymId, gymIds))
       .orderBy(desc(packageBookingsTable.createdAt))
       .limit(2000);
-    res.json(rows);
+    const paidBookingIds = rows
+      .filter((row) => row.status === "paid")
+      .map((row) => row.id);
+    const deliveryByBookingId = new Map<number, {
+      invoice_status: string;
+      invoice_number: string | null;
+      email_status: string;
+      whatsapp_status: string;
+      manual_email_status: string;
+      manual_whatsapp_status: string;
+    }>();
+    if (paidBookingIds.length > 0) {
+      const deliveryRows = await pool.query<{
+        package_booking_id: number;
+        invoice_status: string;
+        invoice_number: string | null;
+        email_status: string;
+        whatsapp_status: string;
+        manual_email_status: string;
+        manual_whatsapp_status: string;
+      }>(
+        `SELECT package_booking_id, invoice_status, invoice_number,
+                email_status, whatsapp_status, manual_email_status, manual_whatsapp_status
+           FROM sales_invoice_deliveries
+          WHERE package_booking_id = ANY($1::integer[])`,
+        [paidBookingIds],
+      );
+      for (const delivery of deliveryRows.rows) {
+        deliveryByBookingId.set(delivery.package_booking_id, delivery);
+      }
+    }
+    const invoiceStatuses = new Set(["pending", "ready", "failed"]);
+    const deliveryStatuses = new Set([
+      "pending",
+      "sending",
+      "sent",
+      "failed",
+      "needs_setup",
+      "skipped",
+    ]);
+    const [importedMemberships, membershipDeskBills] = await Promise.all([
+      listImportedMembershipSalesForGyms(gymIds),
+      pool.query<{
+        id: number;
+        gymId: number;
+        gymName: string;
+        memberName: string;
+        mobile: string;
+        packageName: string;
+        serviceName: string;
+        amountInr: number;
+        startDate: string;
+        createdAt: Date;
+      }>(
+        `SELECT mb.id, mb.gym_id AS "gymId", COALESCE(g.name, '') AS "gymName",
+                mb.member_name AS "memberName", mb.mobile,
+                COALESCE(mb.items->0->>'description', mb.items->0->>'serviceName', 'Membership') AS "packageName",
+                COALESCE(mb.items->0->>'serviceName', 'Membership') AS "serviceName",
+                ROUND(mb.paid_inr)::int AS "amountInr",
+                COALESCE(NULLIF(mb.items->0->>'startDate', ''), mb.invoice_date) AS "startDate",
+                mb.created_at AS "createdAt"
+           FROM member_bills mb
+           LEFT JOIN gyms g ON g.id = mb.gym_id
+          WHERE mb.gym_id = ANY($1::int[])
+            AND mb.paid_inr > 0
+            AND mb.bill_type <> 'package'
+            AND NOT (mb.items::text ~* '(personal\\s*train|\\bpt\\b)')
+          ORDER BY mb.created_at DESC
+          LIMIT 500`,
+        [gymIds],
+      ).then((r) => r.rows),
+    ]);
+    const allBookingRows = [
+      ...rows.map((row) => ({
+        ...row,
+        createdAt: row.createdAt.toISOString(),
+        paidAt: row.paidAt?.toISOString() ?? null,
+        invoiceStatus: invoiceStatuses.has(
+          deliveryByBookingId.get(row.id)?.invoice_status ?? "",
+        )
+          ? deliveryByBookingId.get(row.id)!.invoice_status
+          : "pending",
+        invoiceNumber: deliveryByBookingId.get(row.id)?.invoice_number || null,
+        manualEmailStatus: deliveryByBookingId.get(row.id)?.manual_email_status || "pending",
+        manualWhatsappStatus: deliveryByBookingId.get(row.id)?.manual_whatsapp_status || "pending",
+        emailStatus: deliveryStatuses.has(
+          deliveryByBookingId.get(row.id)?.email_status ?? "",
+        )
+          ? deliveryByBookingId.get(row.id)!.email_status
+          : "pending",
+        whatsappStatus: deliveryStatuses.has(
+          deliveryByBookingId.get(row.id)?.whatsapp_status ?? "",
+        )
+          ? deliveryByBookingId.get(row.id)!.whatsapp_status
+          : "pending",
+      })),
+      ...membershipDeskBills.map((bill) => ({
+        id: -bill.id,
+        gymId: bill.gymId,
+        gymName: bill.gymName,
+        memberName: bill.memberName,
+        mobile: bill.mobile,
+        packageName: bill.packageName,
+        serviceName: bill.serviceName,
+        amountInr: bill.amountInr,
+        startDate: bill.startDate,
+        status: "paid",
+        createdAt: new Date(bill.createdAt).toISOString(),
+        paidAt: new Date(bill.createdAt).toISOString(),
+        incentiveStaffId: null,
+        incentiveStaffName: null,
+        invoiceStatus: "ready",
+        invoiceNumber: `MB-${bill.id}`,
+        manualEmailStatus: "pending",
+        manualWhatsappStatus: "pending",
+        emailStatus: "pending",
+        whatsappStatus: "pending",
+      })),
+      ...importedMemberships.map((sale, index) => ({
+        id: -(1_000_000_000 + index),
+        gymId: sale.gymId,
+        gymName: sale.gymName,
+        memberName: sale.memberName,
+        mobile: sale.mobile,
+        packageName: sale.packageName,
+        serviceName: sale.serviceName,
+        amountInr: sale.amountInr,
+        startDate: sale.saleDate,
+        status: "paid",
+        createdAt: sale.at,
+        paidAt: sale.at,
+        incentiveStaffId: null,
+        incentiveStaffName: null,
+        invoiceStatus: "ready",
+        invoiceNumber: sale.billId || null,
+        manualEmailStatus: "pending",
+        manualWhatsappStatus: "pending",
+        emailStatus: "pending",
+        whatsappStatus: "pending",
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    res.json(ListPartnerPackageBookingsResponse.parse(allBookingRows));
+  },
+);
+
+router.delete(
+  "/partner/package-bookings/:bookingId",
+  requirePartner,
+  requirePartnerOwner,
+  async (req: Request, res: Response): Promise<void> => {
+    const bookingId = Number(req.params.bookingId);
+    if (!Number.isSafeInteger(bookingId) || bookingId < 1) {
+      res.status(400).json({ error: "Choose a valid purchase." });
+      return;
+    }
+    const gymIds = await ownedGymIds(req.session.partnerId!);
+    if (gymIds.length === 0) {
+      res.status(404).json({ error: "Pending purchase not found in an owned branch." });
+      return;
+    }
+    const tx = await pool.connect();
+    try {
+      await tx.query("BEGIN");
+      const { rows } = await tx.query<{ id: number; status: string }>(
+        `SELECT id, status FROM package_bookings
+          WHERE id = $1 AND gym_id = ANY($2::integer[])
+          FOR UPDATE`,
+        [bookingId, gymIds],
+      );
+      const booking = rows[0];
+      if (!booking) {
+        await tx.query("ROLLBACK");
+        res.status(404).json({ error: "Purchase not found in an owned branch." });
+        return;
+      }
+      if (booking.status === "paid") {
+        await tx.query("ROLLBACK");
+        res.status(409).json({ error: "Paid online purchases cannot be deleted." });
+        return;
+      }
+      const { rows: paidRenewals } = await tx.query<{ id: number }>(
+        `SELECT id FROM client_renewal_checkouts
+          WHERE package_booking_id = $1 AND payment_status = 'paid'
+          LIMIT 1`,
+        [bookingId],
+      );
+      if (paidRenewals.length > 0) {
+        await tx.query("ROLLBACK");
+        res.status(409).json({ error: "This purchase is linked to a paid renewal and cannot be deleted." });
+        return;
+      }
+      // Keep a renewal's operational history, but detach its incomplete checkout.
+      await tx.query(
+        `UPDATE client_renewal_checkouts
+            SET package_booking_id = NULL, payment_status = 'failed',
+                payment_url = '', updated_at = now()
+          WHERE package_booking_id = $1 AND payment_status <> 'paid'`,
+        [bookingId],
+      );
+      const deleted = await tx.query(
+        "DELETE FROM package_bookings WHERE id = $1 AND status <> 'paid' RETURNING id",
+        [bookingId],
+      );
+      if (!deleted.rowCount) {
+        await tx.query("ROLLBACK");
+        res.status(409).json({ error: "Paid online purchases cannot be deleted." });
+        return;
+      }
+      await tx.query("COMMIT");
+      res.json({ ok: true });
+    } catch (error) {
+      await tx.query("ROLLBACK");
+      throw error;
+    } finally {
+      tx.release();
+    }
   },
 );
 
@@ -2940,23 +3192,27 @@ router.delete(
 // scoped to this set, so a partner can never read another brand's members.
 async function ownedYoactivBranches(
   partnerId: number,
-): Promise<{ branchId: number; gymLabel: string }[]> {
+): Promise<{ branchId: number; gymId: number; gymLabel: string; ptBranchId: number | null }[]> {
   const rows = await db
     .select({
+      gymId: gymsTable.id,
       name: gymsTable.name,
       area: gymsTable.area,
       yoactivBranchId: gymsTable.yoactivBranchId,
+      yoactivPtBranchId: gymsTable.yoactivPtBranchId,
     })
     .from(gymsTable)
     .where(eq(gymsTable.ownerPartnerId, partnerId));
   const seen = new Set<number>();
-  const out: { branchId: number; gymLabel: string }[] = [];
+  const out: { branchId: number; gymId: number; gymLabel: string; ptBranchId: number | null }[] = [];
   for (const r of rows) {
     if (r.yoactivBranchId && !seen.has(r.yoactivBranchId)) {
       seen.add(r.yoactivBranchId);
       out.push({
         branchId: r.yoactivBranchId,
+        gymId: r.gymId,
         gymLabel: `${r.name} (${r.area})`,
+        ptBranchId: r.yoactivPtBranchId,
       });
     }
   }
@@ -2967,42 +3223,16 @@ router.get(
   "/partner/yoactiv/branches",
   requirePartner,
   async (req: Request, res: Response): Promise<void> => {
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
     const branches = await ownedYoactivBranches(req.session.partnerId!);
     res.json(
-      branches.map((b) => ({
+      ListPartnerYoactivBranchesResponse.parse(branches.map((b) => ({
         branchId: b.branchId,
+        gymId: b.gymId,
         branchName: yoactivBranchName(b.branchId),
         gymLabel: b.gymLabel,
-      })),
+        ptBranchId: b.ptBranchId,
+      }))),
     );
-  },
-);
-
-router.get(
-  "/partner/yoactiv/members",
-  requirePartner,
-  async (req: Request, res: Response): Promise<void> => {
-    const branchId = Number(req.query.branchId);
-    if (!Number.isFinite(branchId) || branchId <= 0) {
-      res.status(400).json({ error: "branchId required" });
-      return;
-    }
-    const branches = await ownedYoactivBranches(req.session.partnerId!);
-    if (!branches.some((b) => b.branchId === branchId)) {
-      res.status(403).json({ error: "Not allowed" });
-      return;
-    }
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
-    const members = await fetchYoactivMemberList(branchId);
-    // Member photos come straight from YoActiv (display-only, no uploads).
-    res.json(members);
   },
 );
 
@@ -3018,15 +3248,18 @@ router.get(
       return;
     }
     const branches = await ownedYoactivBranches(req.session.partnerId!);
-    if (!branches.some((b) => b.branchId === branchId)) {
+    if (!branches.some((b) => b.branchId === branchId || b.ptBranchId === branchId)) {
       res.status(403).json({ error: "Not allowed" });
       return;
     }
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
-    const trainers = await fetchYoactivBranchTrainers(branchId);
+    const ownedBranch = branches.find((b) => b.branchId === branchId || b.ptBranchId === branchId)!;
+    const saved = await currentYoactivTrainersForGym(ownedBranch.gymId);
+    const live = yoactivConfigured()
+      ? await fetchYoactivBranchTrainers(yoactivPeopleDirectoryBranchId(branchId))
+      : [];
+    const trainerById = new Map(live.map((trainer) => [trainer.id, trainer]));
+    for (const trainer of saved) trainerById.set(trainer.id, trainer);
+    const trainers = [...trainerById.values()];
     const photos = await trainerPhotoMap(trainers.map((t) => t.id));
     res.json(
       trainers.map((t) => ({ ...t, photoUrl: photos.get(t.id) ?? null })),
@@ -3042,8 +3275,11 @@ async function partnerOwnsTrainer(
   trainerId: string,
 ): Promise<boolean> {
   const branches = await ownedYoactivBranches(partnerId);
-  if (!branches.some((b) => b.branchId === branchId)) return false;
-  const roster = await fetchYoactivBranchTrainers(branchId);
+  const ownedBranch = branches.find((b) => b.branchId === branchId || b.ptBranchId === branchId);
+  if (!ownedBranch) return false;
+  const saved = await currentYoactivTrainersForGym(ownedBranch.gymId);
+  if (saved.some((trainer) => trainer.id === trainerId)) return true;
+  const roster = await fetchYoactivBranchTrainers(yoactivPeopleDirectoryBranchId(branchId));
   return roster.some((t) => t.id === trainerId);
 }
 
@@ -3087,54 +3323,6 @@ router.delete(
     }
     await removeTrainerPhoto(trainerId);
     res.json({ ok: true });
-  },
-);
-
-// Plan details for one member — memberships are filtered down to the
-// partner's own branches so cross-brand plan history is never exposed.
-router.get(
-  "/partner/yoactiv/members/detail",
-  requirePartner,
-  async (req: Request, res: Response): Promise<void> => {
-    const mobile = String(req.query.mobile ?? "").trim();
-    if (!mobile) {
-      res.status(400).json({ error: "mobile required" });
-      return;
-    }
-    const branches = await ownedYoactivBranches(req.session.partnerId!);
-    const ownedBranchIds = new Set(branches.map((b) => b.branchId));
-    if (ownedBranchIds.size === 0) {
-      res.json({ memberId: null, name: "", memberships: [] });
-      return;
-    }
-    const profile = await fetchYoactivMemberByMobile(mobile);
-    if (!profile) {
-      res.json({ memberId: null, name: "", memberships: [] });
-      return;
-    }
-    const memberships = profile.memberships.filter(
-      (m) => m.branchId !== null && ownedBranchIds.has(m.branchId),
-    );
-    if (memberships.length === 0) {
-      res.json({ memberId: null, name: "", memberships: [] });
-      return;
-    }
-    res.json({
-      memberId: profile.memberId,
-      name: profile.name,
-      memberships: memberships.map((m) => ({
-        branchId: m.branchId,
-        branchName: m.branchName,
-        planName: m.planName,
-        serviceName: m.serviceName,
-        status: m.status,
-        startDate: m.startDate,
-        expiryDate: m.expiryDate,
-        sessionsTotal: m.sessionsTotal,
-        sessionsUsed: m.sessionsUsed,
-        amountInr: m.amountInr,
-      })),
-    });
   },
 );
 

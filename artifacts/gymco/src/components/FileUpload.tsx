@@ -139,7 +139,7 @@ export async function prepareForUpload(file: File): Promise<File> {
   }
 }
 
-async function uploadOne(file: File): Promise<string> {
+export async function uploadOne(file: File): Promise<string> {
   const prepared = await prepareForUpload(file);
   const res = await fetch("/api/storage/uploads/inline", {
     method: "POST",

@@ -1,0 +1,14 @@
+{
+  "name": "Iconic Fitness Attendance Kiosk",
+  "short_name": "Iconic Kiosk",
+  "start_url": "./kiosk",
+  "scope": "./kiosk",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "./logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

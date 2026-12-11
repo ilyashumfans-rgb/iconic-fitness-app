@@ -33,6 +33,7 @@ import {
 import { format } from "date-fns";
 import { GymGalleryMosaic } from "@/components/GymGalleryMosaic";
 import { LeadEnquiryDialog } from "@/components/LeadEnquiryDialog";
+import { usePublicGymDirectory } from "@/hooks/usePublicGymDirectory";
 
 type AmenityRow = {
   id: number;
@@ -256,6 +257,7 @@ function BranchReviews({ gymId }: { gymId: number }) {
 export default function GymDetail() {
   const { gymId } = useParams();
   const id = Number(gymId);
+  const { gymCount } = usePublicGymDirectory();
 
   const { data: gym, isLoading } = useGetGym(id, {
     query: { enabled: !!id, queryKey: getGetGymQueryKey(id) },
@@ -726,7 +728,9 @@ export default function GymDetail() {
                 <ul className="mt-5 space-y-2.5">
                   {[
                     "Unlimited access, 7 days a week",
-                    "Access 17 Gyms Across Bengaluru",
+                    gymCount === null
+                      ? "Access every verified Iconic Fitness gym"
+                      : `Access ${gymCount} gyms across Bengaluru`,
                   ].map((line) => (
                     <li
                       key={line}

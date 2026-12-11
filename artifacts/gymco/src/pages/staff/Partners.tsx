@@ -148,7 +148,7 @@ function View() {
 
   return (
     <StaffLayout
-      title="Partners"
+      title="Branches"
       actions={
         canManage ? (
           <Link
@@ -304,7 +304,7 @@ function View() {
       <StaffCard className="p-0 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600">
-            All Partners
+            All Branches
           </h2>
           <input
             value={q}
@@ -344,7 +344,7 @@ function View() {
                     colSpan={colSpan}
                     className="px-5 py-8 text-center text-slate-500"
                   >
-                    No partners found.
+                    No branches found.
                   </td>
                 </tr>
               ) : (
@@ -428,7 +428,7 @@ function View() {
                             disabled={p.status === "suspended"}
                             title={
                               p.status === "suspended"
-                                ? "Suspended partners cannot be signed in"
+                                ? "Suspended branch accounts cannot be signed in"
                                 : "Sign in as this partner in a new tab"
                             }
                             className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-lime-100 text-lime-700 border border-lime-200 hover:bg-lime-200 mr-1 disabled:opacity-40 disabled:cursor-not-allowed"

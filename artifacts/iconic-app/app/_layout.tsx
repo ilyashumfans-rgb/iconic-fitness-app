@@ -71,7 +71,10 @@ const queryPersister = createAsyncStoragePersister({
 // anything personal (profile, orders, bookings, notifications, wallet…)
 // stays in memory only, so nothing private can leak to the next person
 // who opens the app on a shared phone.
-const PUBLIC_PERSIST_EXACT = new Set(["/api/memberships"]);
+const PUBLIC_PERSIST_EXACT = new Set([
+  "/api/memberships",
+  "/api/settings/app-icon",
+]);
 const PUBLIC_PERSIST_PREFIXES = [
   "/api/gyms",
   "/api/classes",
@@ -396,7 +399,7 @@ export default function RootLayout() {
     return () => clearTimeout(t);
   }, [fontsLoaded, fontError]);
 
-  // AnimatedSplash owns its four-second dismissal timer from its actual mount.
+  // AnimatedSplash owns its short dismissal timer from its actual mount.
   // A root timer would end it early when loading the auth configuration is slow.
 
   // A build without a usable Clerk configuration must not hard-crash. EAS

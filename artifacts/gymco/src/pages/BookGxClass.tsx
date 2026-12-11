@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { redirectToLeadThankYou } from "@/lib/lead-navigation";
 import confetti from "canvas-confetti";
 import { Link } from "wouter";
 import { Card } from "@/components/ui/card";
@@ -253,7 +254,7 @@ export default function BookGxClass() {
         const j = await res.json().catch(() => ({}));
         throw new Error(j.error ?? "Could not book your class");
       }
-      setDone(true);
+      redirectToLeadThankYou();
     } catch (e: any) {
       setErr(e?.message ?? String(e));
     } finally {

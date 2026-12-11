@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PartnerLayout, PartnerCard } from "@/components/partner/PartnerLayout";
+import BranchWorkforce from "@/components/partner/BranchWorkforce";
 import FileUpload from "@/components/FileUpload";
 import {
   partnerApi,
@@ -115,10 +116,11 @@ export default function PartnerTrainers() {
           disabled={gyms.length === 0}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-lime-500 to-lime-600 text-white text-sm font-semibold shadow-md shadow-lime-500/20 disabled:opacity-60"
         >
-          <Plus className="h-4 w-4" /> New trainer
+          <Plus className="h-4 w-4" /> New trainer profile
         </button>
       }
     >
+      <BranchWorkforce trainersOnly />
       {err && (
         <div className="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
           {err}
@@ -136,8 +138,8 @@ export default function PartnerTrainers() {
         <PartnerCard className="p-10 text-center">
           <UserCog className="h-10 w-10 text-slate-300 mx-auto mb-3" />
           <div className="text-slate-500">
-            No trainers yet. Add your first trainer so you can assign them to
-            classes.
+            No separate trainer profiles have been added for classes. Existing
+            staff trainer logins are listed above; they do not need new logins.
           </div>
         </PartnerCard>
       ) : (

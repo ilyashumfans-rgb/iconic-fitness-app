@@ -1,0 +1,4 @@
+operation,device_serial,branch_name_check,employee_code,crm_staff_id,employee_name_check,effective_at_ist,mapping_id,reason
+ADD,SYNTHETIC-ONLY-DO-NOT-IMPORT,SYNTHETIC BRANCH,0007,900001,Synthetic Employee One,2026-11-25T09:00:00+05:30,,Synthetic example only
+REASSIGN,SYNTHETIC-ONLY-DO-NOT-IMPORT,SYNTHETIC BRANCH,0012,900004,Synthetic Employee Four,2026-11-25T10:30:00+05:30,990012,Synthetic reassignment only
+DEACTIVATE,SYNTHETIC-ONLY-DO-NOT-IMPORT,SYNTHETIC BRANCH,0099,900003,Synthetic Employee Three,2026-11-25T11:00:00+05:30,990099,Synthetic deactivation only

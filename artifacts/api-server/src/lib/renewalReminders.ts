@@ -2,10 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { istDateOf, renewalWindow } from "./renewalPolicy";
 import { maybeRemindMembership, pickCurrentYoactivTerm, rememberRenewalCandidate, yoactivSourceKey } from "./renewalStore";
-import {
-  fetchYoactivMemberByMobile,
-  yoactivConfigured,
-} from "./yoactiv";
+import { fetchMemberSyncProfile } from "./memberSyncProfile";
 import { logger } from "./logger";
 
 // Renewal reminders are generated lazily when the member's app polls their
@@ -28,7 +25,6 @@ const CHECK_INTERVAL_MS = 10 * 60 * 1000;
  */
 export async function ensureRenewalReminders(userId: number): Promise<void> {
   try {
-    if (!yoactivConfigured()) return;
     const last = lastCheckAt.get(userId) ?? 0;
     if (Date.now() - last < CHECK_INTERVAL_MS) return;
     lastCheckAt.set(userId, Date.now());
@@ -38,7 +34,7 @@ export async function ensureRenewalReminders(userId: number): Promise<void> {
       .from(usersTable)
       .where(eq(usersTable.id, userId));
     if (!user?.mobile) return;
-    const profile = await fetchYoactivMemberByMobile(user.mobile);
+    const profile = await fetchMemberSyncProfile(user.mobile);
     const primary = profile ? pickCurrentYoactivTerm(profile, istDateOf(new Date())) : null;
     if (!primary?.expiryDate) return;
     if (primary.status === "expired") return;

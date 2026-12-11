@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   adminsTable,
   db,
   gymsTable,
+  leadAssignmentEventsTable,
   leadsTable,
   notificationsTable,
   staffTable,
@@ -13,7 +14,15 @@ import { requireAdmin } from "../lib/adminAuth";
 import { resolveGymSchedule } from "../lib/resolveGymSchedule";
 import { TRAINER_ENQUIRY_SOURCE } from "../lib/trainerEnquiryLeads";
 import { sendLeadWelcome, runNudgeSweep } from "../lib/messaging";
+import { maybeRunAutomations } from "../lib/aiAutomations";
 import { avatarsByPhone, pickAvatar } from "../lib/memberAvatars";
+import {
+  LeadAssignmentError,
+  insertLeadAssignmentEvent,
+  notifyLeadAssignedOnCreation,
+  updateLeadAndNotifyAssignment,
+} from "../lib/leadAssignmentNotifications";
+import { attachResolvedLeadAssignees } from "../lib/leadAssignmentIdentity";
 
 const router: IRouter = Router();
 
@@ -268,17 +277,24 @@ async function notifyPtEnquiry(opts: {
     });
   }
 
-  const staff = await db
-    .select({ id: staffTable.id })
-    .from(staffTable)
-    .where(eq(staffTable.isActive, true));
+  const staff = opts.gymId
+    ? await db
+        .select({ id: staffTable.id })
+        .from(staffTable)
+        .where(
+          and(
+            eq(staffTable.isActive, true),
+            eq(staffTable.gymId, opts.gymId),
+          ),
+        )
+    : [];
   for (const s of staff) {
     rows.push({
       recipientType: "staff",
       recipientId: s.id,
       title,
       body,
-      link: "/staff/leads",
+      link: `/staff/leads?gymId=${opts.gymId}`,
       batchId,
     });
   }
@@ -316,6 +332,7 @@ router.get(
     void runNudgeSweep().catch((err) =>
       req.log?.warn({ err }, "lead nudge sweep failed"),
     );
+    void maybeRunAutomations();
     const status =
       typeof req.query.status === "string" ? req.query.status : null;
     const rows = await db
@@ -327,11 +344,18 @@ router.get(
           : undefined,
       )
       .orderBy(desc(leadsTable.createdAt));
+    const staff = await db
+      .select({
+        id: staffTable.id,
+        name: staffTable.name,
+        email: staffTable.email,
+      })
+      .from(staffTable);
     // Show the lead's app profile photo (matched by phone) so staff can
     // recognise the person; unambiguous matches only, else null → initials.
     const byPhone = await avatarsByPhone(rows.map((r) => r.phone));
     res.json(
-      rows.map((r) => ({
+      attachResolvedLeadAssignees(rows, staff).map((r) => ({
         ...r,
         avatarUrl: pickAvatar(new Map(), byPhone, null, r.phone),
       })),
@@ -355,6 +379,35 @@ router.get(
   },
 );
 
+router.get(
+  "/admin/leads/:id/assignment-history",
+  requireAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      res.status(400).json({ error: "Invalid lead id." });
+      return;
+    }
+    const [lead] = await db
+      .select({ id: leadsTable.id })
+      .from(leadsTable)
+      .where(eq(leadsTable.id, id));
+    if (!lead) {
+      res.status(404).json({ error: "Lead not found." });
+      return;
+    }
+    const events = await db
+      .select()
+      .from(leadAssignmentEventsTable)
+      .where(eq(leadAssignmentEventsTable.leadId, id))
+      .orderBy(
+        asc(leadAssignmentEventsTable.occurredAt),
+        asc(leadAssignmentEventsTable.id),
+      );
+    res.json(events);
+  },
+);
+
 router.patch(
   "/admin/leads/:id",
   requireAdmin,
@@ -370,12 +423,33 @@ router.patch(
       patch.status = b.status;
     }
     if (typeof b.assignedTo === "string") patch.assignedTo = b.assignedTo;
+    if (b.assignedStaffId === null || Number.isSafeInteger(b.assignedStaffId)) {
+      patch.assignedStaffId = b.assignedStaffId as number | null;
+    } else if (Object.hasOwn(b, "assignedStaffId")) {
+      res.status(400).json({ error: "Invalid employee assignment." });
+      return;
+    }
     if (typeof b.notes === "string") patch.notes = b.notes;
-    const [row] = await db
-      .update(leadsTable)
-      .set(patch)
-      .where(eq(leadsTable.id, id))
-      .returning();
+    let row;
+    try {
+      row = await updateLeadAndNotifyAssignment(
+        id,
+        patch as Partial<typeof leadsTable.$inferInsert>,
+        undefined,
+        (err) => req.log?.warn({ err, leadId: id }, "lead assignment notification failed"),
+        {
+          type: "admin",
+          id: req.session.adminId,
+          name: req.session.adminName ?? req.session.adminEmail ?? "Admin",
+        },
+      );
+    } catch (error) {
+      if (error instanceof LeadAssignmentError) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      throw error;
+    }
     if (!row) {
       res.status(404).json({ error: "Lead not found" });
       return;
@@ -397,10 +471,6 @@ router.post(
       res.status(400).json({ error: "No rows to import" });
       return;
     }
-    if (rows.length > 1000) {
-      res.status(400).json({ error: "Maximum 1000 rows per import" });
-      return;
-    }
     const gyms = await db
       .select({ id: gymsTable.id, name: gymsTable.name })
       .from(gymsTable);
@@ -409,6 +479,7 @@ router.post(
       .select({
         id: staffTable.id,
         name: staffTable.name,
+        email: staffTable.email,
         isActive: staffTable.isActive,
       })
       .from(staffTable);
@@ -416,6 +487,7 @@ router.post(
 
     const errors: { row: number; error: string }[] = [];
     const values: (typeof leadsTable.$inferInsert)[] = [];
+    const assignedStaffIds: (number | null)[] = [];
     rows.forEach((raw, i) => {
       const r = (raw ?? {}) as Record<string, unknown>;
       const rowNo = i + 2; // +2 = 1-based + header row in the sheet
@@ -446,7 +518,7 @@ router.post(
       }
       // Optional "Employee ID" — assigns the lead to a staff member so they
       // can follow up. Must match an active employee in the Staff section.
-      let assignedTo = "";
+      let assignedStaffId: number | null = null;
       const employeeRaw = String(r.employeeId ?? "").trim();
       if (employeeRaw !== "") {
         const employeeId = Number(employeeRaw);
@@ -467,7 +539,7 @@ router.post(
           });
           return;
         }
-        assignedTo = emp.name;
+        assignedStaffId = emp.id;
       }
       const kindRaw = String(r.kind ?? "").trim().toLowerCase();
       const statusRaw = String(r.status ?? "").trim().toLowerCase();
@@ -481,21 +553,61 @@ router.post(
         gymName,
         message: String(r.message ?? "").trim(),
         notes: String(r.notes ?? "").trim(),
-        assignedTo,
+        assignedTo: assignedStaffId
+          ? staffById.get(assignedStaffId)?.name ?? ""
+          : "",
+        assignedStaffId,
+        assignedAt: assignedStaffId === null ? null : new Date(),
         source: String(r.source ?? "").trim() || "excel-import",
         status: VALID_STATUS.has(statusRaw) ? statusRaw : "new",
       });
+      assignedStaffIds.push(assignedStaffId);
     });
 
     let inserted = 0;
-    let createdLeads: { id: number; name: string; phone: string; gymName: string }[] = [];
+    let createdLeads: {
+      id: number;
+      name: string;
+      phone: string;
+      gymName: string;
+      assignedStaffId: number | null;
+    }[] = [];
     if (values.length > 0) {
-      const created = await db
-        .insert(leadsTable)
-        .values(values)
-        .returning({ id: leadsTable.id, name: leadsTable.name, phone: leadsTable.phone, gymName: leadsTable.gymName });
+      const created = await db.transaction(async (tx) => {
+        const inserted = await tx
+          .insert(leadsTable)
+          .values(values)
+          .returning({
+            id: leadsTable.id,
+            name: leadsTable.name,
+            phone: leadsTable.phone,
+            gymName: leadsTable.gymName,
+            assignedStaffId: leadsTable.assignedStaffId,
+          });
+        for (const lead of inserted) {
+          if (lead.assignedStaffId === null) continue;
+          await insertLeadAssignmentEvent(tx, {
+            leadId: lead.id,
+            eventType: "assigned",
+            fromAssigneeType: null,
+            fromAssigneeId: null,
+            fromAssigneeName: null,
+            toAssigneeType: "central_staff",
+            toAssigneeId: lead.assignedStaffId,
+            toAssigneeName: staffById.get(lead.assignedStaffId)?.name ?? "",
+            actorType: "admin",
+            actorId: req.session.adminId ?? null,
+            actorName:
+              req.session.adminName ?? req.session.adminEmail ?? "Admin",
+          });
+        }
+        return inserted;
+      });
       inserted = created.length;
-      createdLeads = created;
+      createdLeads = created.map((lead, index) => ({
+        ...lead,
+        assignedStaffId: assignedStaffIds[index] ?? null,
+      }));
     }
     req.log?.info(
       { inserted, failed: errors.length },
@@ -512,6 +624,14 @@ router.post(
       }).catch((err) =>
         req.log?.warn({ err, leadId: lead.id }, "import lead welcome failed"),
       );
+      if (lead.assignedStaffId !== null) {
+        void notifyLeadAssignedOnCreation(lead.id, lead.assignedStaffId).catch((err) =>
+          req.log?.warn(
+            { err, leadId: lead.id },
+            "import lead assignment notification failed",
+          ),
+        );
+      }
     }
 
     res.json({ inserted, failed: errors.length, errors });

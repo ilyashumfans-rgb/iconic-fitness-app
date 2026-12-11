@@ -19,6 +19,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { User, Target, Edit2, Check, LogOut, CreditCard, BadgeCheck } from "lucide-react";
 import { useSignOut } from "@/components/Layout";
+import { PersonalAttendanceQr } from "@/components/kiosk/PersonalAttendanceQr";
 
 export default function Profile() {
   const queryClient = useQueryClient();
@@ -144,6 +145,8 @@ export default function Profile() {
           )}
         </CardContent>
       </Card>
+
+      <PersonalAttendanceQr kind="member" />
 
       {/* Membership (YoActiv-backed) */}
       {membership ? (

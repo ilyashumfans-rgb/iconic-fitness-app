@@ -9,7 +9,6 @@ import { requireUser } from "../lib/currentUser";
 import { requireStaffPermission } from "../lib/staffAuth";
 import { PtCheckoutError } from "../lib/ptTrainerPolicy";
 import { resolvePtTrainerRoster } from "../lib/ptTrainerResolver";
-import { trainerPhotoMap } from "../lib/trainerPhotos";
 import { trainerProfileMap } from "../lib/liveTrainerProfiles";
 import { airpayCheckoutForm } from "../lib/airpay";
 import { autoPostHtml, billingFormHtml, billingInput, publicOrigin } from "../lib/networkPayHandoff";
@@ -76,29 +75,45 @@ export function createNetworkCoachRouter(deps: { roster?: RosterFn; mint?: Minte
 
   // ---------------- member ----------------
   router.get("/network-coach/overview", handle(async (req, res) => {
-    const cats = (await listCategories()).filter(c => c.networkCoach === true && c.published);
+    const allCategories = await listCategories();
+    const cats = allCategories.filter(c => !c.parentId && c.networkCoach === true && c.published);
     res.setHeader("Cache-Control", "no-store");
     const branches = await networkGyms();
     const selected = req.query.categoryId ? cats.find(c => c.id === req.query.categoryId) : cats[0];
     const prices = selected ? pricesIncludingTax(await getPrices(selected.id)) : { "30": null, "45": null, "60": null };
-    if (!selected) { res.json({ category: null, categories: cats, branches, prices, trainers: [], partial: false }); return; }
+    if (!selected) { res.json({ category: null, categories: cats, subcategories: [], branches, prices, trainers: [], partial: false }); return; }
+    const subcategories = allCategories.filter(c => c.parentId === selected.id && c.published);
+    const hasSubcategories = allCategories.some(c => c.parentId === selected.id);
+    const subcategoryId = req.query.subcategoryId ? categoryId(req.query.subcategoryId) : undefined;
+    if (subcategoryId && !subcategories.some(c => c.id === subcategoryId)) {
+      throw new PtCheckoutError(404, "Subcategory not found in this category.");
+    }
+    if (hasSubcategories && !subcategoryId) {
+      res.json({ category: { id: selected.id, title: selected.title, summary: selected.summary },
+        categories: cats, subcategories, hasSubcategories, branches, prices, trainers: [], partial: false });
+      return;
+    }
     const filter = req.query.gymId ? Number(req.query.gymId) : null;
     const target = filter ? branches.filter(b => b.id === filter) : branches;
     const ids = [selected.id];
-    const settled = await Promise.allSettled(target.map(async g => ({ g, list: await networkTrainersAt(g.id, roster, ids) })));
+    const settled = await Promise.allSettled(target.map(async g => ({ g, list: await networkTrainersAt(g.id, roster, ids, subcategoryId) })));
     const partial = settled.some(s => s.status === "rejected");
     const rows = settled.flatMap(s => s.status === "fulfilled" ? s.value.list.map(t => ({ ...t, branchName: s.value.g.name })) : []);
     const tIds = [...new Set(rows.map(r => r.id))];
-    const [photos, counts, stats] = await Promise.all([trainerPhotoMap(tIds), openSlotCounts(rows.map(r => ({ gymId: r.gymId, trainerId: r.id }))), reviewStats(tIds)]);
+    const [counts, stats] = await Promise.all([openSlotCounts(rows.map(r => ({ gymId: r.gymId, trainerId: r.id }))), reviewStats(tIds)]);
     const profileByGym = new Map<number, Map<string, { photoUrl?: string | null }>>();
     for (const gid of new Set(rows.map(r => r.gymId))) profileByGym.set(gid, await trainerProfileMap(gid, rows.filter(r => r.gymId === gid).map(r => r.id)) as Map<string, { photoUrl?: string | null }>);
     res.json({
       category: { id: selected.id, title: selected.title, summary: selected.summary },
       categories: cats,
+      subcategories,
+      hasSubcategories,
       branches, prices, partial,
-      trainers: rows.map(r => ({
+      // Network listing requires its own uploaded profile photo, never the
+      // branch's Gym Members photo. rows already enforce online assignment.
+      trainers: rows.filter(r => profileByGym.get(r.gymId)?.get(r.id)?.photoUrl?.trim()).map(r => ({
         id: r.id, name: r.name, gymId: r.gymId, branchName: r.branchName, categoryId: r.categoryId,
-        photoUrl: profileByGym.get(r.gymId)?.get(r.id)?.photoUrl || photos.get(r.id) || null,
+        photoUrl: profileByGym.get(r.gymId)!.get(r.id)!.photoUrl!,
         openSlots: counts.get(`${r.gymId}:${r.id}`) ?? 0,
         rating: stats.get(r.id)?.avg ?? null, reviewCount: stats.get(r.id)?.count ?? 0,
       })).sort((a, b) => b.openSlots - a.openSlots || a.name.localeCompare(b.name)),

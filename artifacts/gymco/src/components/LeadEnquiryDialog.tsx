@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useListGyms } from "@workspace/api-client-react";
+import { redirectToLeadThankYou } from "@/lib/lead-navigation";
 import {
   CalendarDays,
   Clock,
@@ -252,7 +253,7 @@ export function LeadEnquiryDialog(props: Props) {
         const j = await res.json().catch(() => ({}));
         throw new Error(j.error ?? "Could not submit enquiry");
       }
-      setDone(true);
+      redirectToLeadThankYou();
     } catch (e: any) {
       setErr(e?.message ?? String(e));
     } finally {

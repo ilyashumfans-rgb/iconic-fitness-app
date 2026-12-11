@@ -1,416 +1,427 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
-import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, View } from "react-native";
 
 import { AppText } from "@/components/AppText";
-import { useColors } from "@/hooks/useColors";
-import { ThemeContext } from "@/hooks/useTheme";
+import { AddEnquiryModal } from "@/components/staff-crm/AddEnquiryModal";
+import { ScheduleCallModal } from "@/components/staff-crm/FollowUpModal";
 import {
-  fetchLeads,
-  LEAD_STATUSES,
-  updateLead,
-  type Lead,
-  type LeadStatus,
-} from "@/lib/staffLeads";
+  ChipRow,
+  CrmScreen,
+  crmStyles,
+  EmptyState,
+  ErrorText,
+  Field,
+  FormModal,
+  notify,
+  OptionSheet,
+  Pager,
+  PrimaryButton,
+  SearchBox,
+  StatTile,
+  StatusPill,
+} from "@/components/staff-crm/ui";
+import { S } from "@/components/staff-dashboard/shared";
+import {
+  callTasksApi,
+  enquiriesApi,
+  fmtDateTime,
+  fmtDay,
+  istDay,
+  istDayOf,
+  shiftDay,
+  type CallTask,
+  type CrmLead,
+  type EnquiryOptions,
+} from "@/lib/staffCrm";
 
-const FORCE_DARK = {
-  mode: "dark" as const,
-  scheme: "dark" as const,
-  setMode: () => {},
-  toggle: () => {},
-};
+const PAGE_SIZE = 25;
+const STATUSES = ["new", "contacted", "qualified", "converted", "lost"] as const;
+const STATUS_LABEL: Record<string, string> = { new: "New", contacted: "Contacted", qualified: "Qualified", converted: "Converted", lost: "Lost" };
+const STATUS_COLOR: Record<string, string> = { new: "#2563EB", contacted: "#0891B2", qualified: "#D97706", converted: "#16A34A", lost: "#DC2626" };
+const CALL_TAG_COLOR: Record<string, string> = { cold: "#2563EB", warm: "#EA580C", hot: "#DC2626" };
+const OPEN = new Set(["new", "contacted", "qualified"]);
+type Range = "all" | "today" | "last7" | "last30";
 
-function notify(title: string, message: string) {
-  if (Platform.OS === "web") {
-    // eslint-disable-next-line no-alert
-    window.alert(`${title}\n${message}`);
-  } else {
-    Alert.alert(title, message);
-  }
+function enquiryDay(r: CrmLead): string | null {
+  const ed = r.partnerEnquiry?.enquiryDate;
+  if (ed && /^\d{4}-\d{2}-\d{2}$/.test(ed)) return ed;
+  return istDayOf(r.createdAt);
 }
-
-const STATUS_LABELS: Record<string, string> = {
-  new: "New",
-  contacted: "Contacted",
-  qualified: "Qualified",
-  converted: "Converted",
-  lost: "Lost",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  new: "#0BE607",
-  contacted: "#4DA6FF",
-  qualified: "#E8C56A",
-  converted: "#0BE607",
-  lost: "#FF6B6B",
-};
-
-export default function StaffLeadsScreen() {
-  return (
-    <ThemeContext.Provider value={FORCE_DARK}>
-      <Content />
-    </ThemeContext.Provider>
-  );
+function inRange(day: string | null, range: Range): boolean {
+  if (range === "all") return true;
+  if (!day) return false;
+  const today = istDay();
+  if (range === "today") return day === today;
+  return day >= shiftDay(today, range === "last7" ? -6 : -29) && day <= today;
 }
+const digitsOf = (p: string) => p.replace(/\D/g, "").slice(-10);
 
-function Content() {
-  const colors = useColors();
+export default function StaffEnquiriesScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [filter, setFilter] = useState<LeadStatus | null>(null);
+  const [rows, setRows] = useState<CrmLead[]>([]);
+  const [tasks, setTasks] = useState<CallTask[]>([]);
+  const [options, setOptions] = useState<EnquiryOptions | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
-  // Inline detail editor (one lead open at a time)
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [range, setRange] = useState<Range>("all");
+  const [branch, setBranch] = useState("all");
+  const [status, setStatus] = useState<string>("all");
+  const [lostOnly, setLostOnly] = useState(false);
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [picker, setPicker] = useState<{ kind: "status" | "owner"; lead: CrmLead } | null>(null);
+  const [followUpLead, setFollowUpLead] = useState<CrmLead | null>(null);
+  const [notesLead, setNotesLead] = useState<CrmLead | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [notesErr, setNotesErr] = useState("");
 
-  const load = useCallback(async (status: LeadStatus | null) => {
-    try {
-      setLeads(await fetchLeads(status));
-    } catch (e) {
-      notify("Could not load leads", e instanceof Error ? e.message : "");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const load = useCallback(async () => {
+    setLoadErr(null);
+    const [leadsR, tasksR, optsR] = await Promise.allSettled([enquiriesApi.list(), callTasksApi.list(), enquiriesApi.options()]);
+    if (leadsR.status === "fulfilled") setRows(leadsR.value);
+    else setLoadErr(leadsR.reason instanceof Error ? leadsR.reason.message : "Could not load enquiries.");
+    if (tasksR.status === "fulfilled") setTasks(tasksR.value.rows);
+    if (optsR.status === "fulfilled") setOptions(optsR.value);
   }, []);
 
   useEffect(() => {
-    setLoading(true);
-    void load(filter);
-  }, [filter, load]);
+    void load().finally(() => setLoading(false));
+  }, [load]);
 
-  const applyPatch = async (
-    lead: Lead,
-    patch: Partial<Pick<Lead, "status" | "notes">>,
-  ) => {
-    setSaving(true);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const branches = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const r of rows) if (r.gymId != null) m.set(r.gymId, (r.gymName || `Branch ${r.gymId}`).trim());
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [rows]);
+
+  const scoped = useMemo(() => {
+    const ql = q.toLowerCase().trim();
+    return rows.filter((r) => {
+      if (!inRange(enquiryDay(r), range)) return false;
+      if (branch !== "all" && String(r.gymId) !== branch) return false;
+      if (!ql) return true;
+      return [r.name, r.phone, r.email, r.city, r.partnerEnquiry?.locality, String(r.id)].some((v) => (v ?? "").toLowerCase().includes(ql));
+    });
+  }, [rows, q, branch, range]);
+
+  const summary = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const r of scoped) c[r.status] = (c[r.status] ?? 0) + 1;
+    return { total: scoped.length, open: scoped.filter((r) => OPEN.has(r.status)).length, c };
+  }, [scoped]);
+
+  const visible = useMemo(
+    () =>
+      scoped
+        .filter((r) => (lostOnly ? r.status === "lost" : status === "all" || r.status === status))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [scoped, status, lostOnly],
+  );
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const curPage = Math.min(page, totalPages);
+  const pageRows = visible.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE);
+  useEffect(() => setPage(1), [q, branch, status, lostOnly, range]);
+
+  const tasksByLead = useMemo(() => {
+    const g = new Map<number, CallTask[]>();
+    for (const t of tasks) g.set(t.leadId, [...(g.get(t.leadId) ?? []), t]);
+    return g;
+  }, [tasks]);
+
+  const ownerName = (r: CrmLead) => {
+    if (r.assignedStaffId) {
+      const o = options?.staff.find((s) => s.value === `staff:${r.assignedStaffId}`);
+      if (o) return o.name;
+    }
+    return r.assignedTo?.trim() || "";
+  };
+
+  const patch = async (lead: CrmLead, body: Record<string, unknown>) => {
+    setBusyId(lead.id);
     try {
-      const updated = await updateLead(lead.id, patch);
-      setLeads((prev) =>
-        prev
-          .map((l) => (l.id === lead.id ? updated : l))
-          // Keep a filtered view truthful: drop leads whose new status no
-          // longer matches the active filter.
-          .filter((l) => !filter || l.status === filter),
-      );
+      const updated = await enquiriesApi.update(lead.id, body);
+      setRows((cur) => cur.map((r) => (r.id === lead.id ? { ...r, ...updated } : r)));
       return true;
     } catch (e) {
-      notify("Could not save", e instanceof Error ? e.message : "");
+      notify("Could not update", e instanceof Error ? e.message : "Please try again.");
       return false;
     } finally {
-      setSaving(false);
+      setBusyId(null);
     }
   };
 
-  const renderLead = (lead: Lead) => {
-    const open = openId === lead.id;
-    const statusColor = STATUS_COLORS[lead.status] ?? colors.mutedForeground;
-    const detailBits = [
-      lead.planName && `Plan: ${lead.planName}`,
-      lead.className && `Class: ${lead.className}`,
-      lead.gymName,
-      lead.preferredDate &&
-        `Prefers ${lead.preferredDate}${lead.preferredTime ? ` ${lead.preferredTime}` : ""}`,
-    ].filter(Boolean);
-    return (
-      <View
-        key={lead.id}
-        style={[
-          styles.card,
-          { backgroundColor: colors.card, borderColor: open ? colors.primary : colors.border },
+  const openWhatsApp = (phone: string) => {
+    const d = phone.replace(/\D/g, "");
+    const full = d.length === 10 ? `91${d}` : d;
+    void Linking.openURL(`https://wa.me/${full}`);
+  };
+
+  const convert = (r: CrmLead) =>
+    router.push({ pathname: "/staff-members", params: { add: "1", mobile: digitsOf(r.phone), name: r.name, email: r.email ?? "" } });
+
+  const header = (
+    <View style={crmStyles.filters}>
+      <View style={crmStyles.statsRow}>
+        <StatTile label="Total" value={summary.total} />
+        <StatTile label="Open" value={summary.open} tone="amber" />
+        <StatTile label="Converted" value={summary.c.converted ?? 0} tone="green" />
+        <StatTile label="Lost" value={summary.c.lost ?? 0} tone="red" />
+      </View>
+      <SearchBox value={q} onChange={setQ} placeholder="Search name, mobile, email, locality, ID" />
+      <ChipRow<Range>
+        value={range}
+        onChange={setRange}
+        testIDPrefix="range"
+        options={[
+          { value: "all", label: "All dates" },
+          { value: "today", label: "Today" },
+          { value: "last7", label: "Last 7 days" },
+          { value: "last30", label: "Last 30 days" },
         ]}
-      >
-        <Pressable
-          onPress={() => {
-            // Draft always re-seeds from the lead being opened so unsaved
-            // text never bleeds between leads.
-            setOpenId(open ? null : lead.id);
-            setNotesDraft(open ? "" : lead.notes);
-          }}
-          style={{ gap: 6 }}
-        >
-          <View style={styles.rowBetween}>
-            <AppText weight="700" size={16} style={{ flex: 1 }} numberOfLines={1}>
-              {lead.name || "Lead"}
+      />
+      {branches.length > 1 ? (
+        <ChipRow
+          value={branch}
+          onChange={setBranch}
+          options={[{ value: "all", label: "All branches" }, ...branches.map(([id, name]) => ({ value: String(id), label: name }))]}
+        />
+      ) : null}
+      {!lostOnly ? (
+        <ChipRow
+          value={status}
+          onChange={setStatus}
+          testIDPrefix="status"
+          options={[
+            { value: "all", label: "All", count: summary.total },
+            ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s]!, count: summary.c[s] ?? 0 })),
+          ]}
+        />
+      ) : null}
+      <View style={[crmStyles.padX, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
+        <AppText size={12} color={S.muted}>
+          {visible.length} enquir{visible.length === 1 ? "y" : "ies"}
+        </AppText>
+        <PrimaryButton
+          small
+          tone={lostOnly ? "dark" : "light"}
+          icon="archive"
+          label={lostOnly ? "Show all enquiries" : "Enquiry archive"}
+          onPress={() => setLostOnly((v) => !v)}
+          testID="button-archive-toggle"
+        />
+      </View>
+      {loadErr ? (
+        <View style={crmStyles.padX}>
+          <ErrorText>{loadErr}</ErrorText>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const renderLead = ({ item: r }: { item: CrmLead }) => {
+    const leadTasks = (tasksByLead.get(r.id) ?? []).slice().sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    const next = leadTasks.find((t) => t.status === "scheduled");
+    const last = [...leadTasks].reverse().find((t) => t.status === "attempted");
+    const pe = r.partnerEnquiry;
+    const owner = ownerName(r);
+    const busy = busyId === r.id;
+    return (
+      <View style={crmStyles.rowCard} testID={`enquiry-${r.id}`}>
+        <View style={crmStyles.rowTop}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText weight="700" size={15} color={S.text}>
+              {r.name || "Unnamed enquiry"}
             </AppText>
-            <View style={[styles.badge, { backgroundColor: `${statusColor}22` }]}>
-              <AppText weight="700" size={11} color={statusColor}>
-                {(STATUS_LABELS[lead.status] ?? lead.status).toUpperCase()}
-              </AppText>
-            </View>
+            <AppText size={12} color={S.muted}>
+              #{r.id} · {r.phone || "No mobile"}
+              {r.gymName ? ` · ${r.gymName.trim()}` : ""}
+            </AppText>
           </View>
-          <AppText size={13} color={colors.mutedForeground}>
-            {lead.phone}
-            {lead.city ? ` · ${lead.city}` : ""}
-            {lead.createdAt ? ` · ${new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}
-          </AppText>
-          {detailBits.length > 0 ? (
-            <AppText size={13} color={colors.mutedForeground}>
-              {detailBits.join(" · ")}
-            </AppText>
-          ) : null}
-          {lead.message ? (
-            <AppText size={13} color={colors.mutedForeground} numberOfLines={open ? undefined : 2}>
-              “{lead.message}”
-            </AppText>
-          ) : null}
-          {!open && lead.notes ? (
-            <AppText size={12} color={colors.mutedForeground} numberOfLines={1}>
-              📝 {lead.notes}
-            </AppText>
-          ) : null}
-        </Pressable>
-
-        {open ? (
-          <View style={{ gap: 10, marginTop: 4 }}>
-            {/* Quick call / WhatsApp */}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable
-                onPress={() =>
-                  void Linking.openURL(`tel:${lead.phone}`).catch(() =>
-                    notify("Can't call from here", `Dial ${lead.phone} manually.`),
-                  )
-                }
-                style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-              >
-                <Feather name="phone" size={15} color="#000" />
-                <AppText weight="700" size={13} color="#000">
-                  Call
-                </AppText>
-              </Pressable>
-              <Pressable
-                onPress={() =>
-                  void Linking.openURL(
-                    `https://wa.me/91${lead.phone.replace(/\D/g, "").slice(-10)}`,
-                  ).catch(() =>
-                    notify("Can't open WhatsApp", `Message ${lead.phone} manually.`),
-                  )
-                }
-                style={[styles.actionBtn, { borderWidth: 1, borderColor: colors.border }]}
-              >
-                <Feather name="message-circle" size={15} color={colors.primary} />
-                <AppText weight="700" size={13} color={colors.primary}>
-                  WhatsApp
-                </AppText>
-              </Pressable>
-            </View>
-
-            {/* Status change */}
-            <AppText weight="600" size={12} color={colors.mutedForeground}>
-              Status
-            </AppText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {LEAD_STATUSES.map((s) => (
-                <Pressable
-                  key={s}
-                  disabled={saving}
-                  onPress={() => void applyPatch(lead, { status: s })}
-                  style={[
-                    styles.statusChip,
-                    {
-                      borderColor: lead.status === s ? colors.primary : colors.border,
-                      backgroundColor:
-                        lead.status === s ? "rgba(11,230,7,0.12)" : "transparent",
-                    },
-                  ]}
-                >
-                  <AppText
-                    weight="600"
-                    size={12}
-                    color={lead.status === s ? colors.primary : colors.mutedForeground}
-                  >
-                    {STATUS_LABELS[s]}
-                  </AppText>
-                </Pressable>
-              ))}
-            </View>
-
-            {/* Call notes */}
-            <AppText weight="600" size={12} color={colors.mutedForeground}>
-              Notes
-            </AppText>
-            <TextInput
-              style={[
-                styles.input,
-                { backgroundColor: "#fff", color: "#000", borderColor: colors.border },
-              ]}
-              placeholder="Call notes — what did they say?"
-              placeholderTextColor="#777"
-              value={notesDraft}
-              onChangeText={setNotesDraft}
-              multiline
+          <Pressable onPress={() => setPicker({ kind: "status", lead: r })} disabled={busy}>
+            <StatusPill label={`${STATUS_LABEL[r.status] ?? r.status} ▾`} color={STATUS_COLOR[r.status] ?? S.muted} />
+          </Pressable>
+        </View>
+        <View style={crmStyles.meta}>
+          <Meta icon="calendar" text={fmtDay(enquiryDay(r))} />
+          {pe?.serviceName || r.planName || r.className ? <Meta icon="tag" text={pe?.serviceName || r.planName || r.className} /> : null}
+          {r.source ? <Meta icon="compass" text={r.source} /> : null}
+          {pe?.enquiryType ? <Meta icon="log-in" text={pe.enquiryType} /> : null}
+          {pe?.callTag ? (
+            <StatusPill
+              label={pe.callTag.charAt(0).toUpperCase() + pe.callTag.slice(1)}
+              color={CALL_TAG_COLOR[pe.callTag.toLowerCase()] ?? S.muted}
             />
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable
-                disabled={saving}
-                onPress={async () => {
-                  if (await applyPatch(lead, { notes: notesDraft })) {
-                    notify("Saved", "Notes updated.");
-                  }
-                }}
-                style={[
-                  styles.actionBtn,
-                  { flex: 1, backgroundColor: colors.primary, opacity: saving ? 0.7 : 1 },
-                ]}
-              >
-                {saving ? (
-                  <ActivityIndicator color="#000" size="small" />
-                ) : (
-                  <AppText weight="700" size={13} color="#000">
-                    Save notes
-                  </AppText>
-                )}
-              </Pressable>
-              <Pressable
-                onPress={() => setOpenId(null)}
-                style={[styles.actionBtn, { borderWidth: 1, borderColor: colors.border }]}
-              >
-                <AppText weight="700" size={13} color={colors.mutedForeground}>
-                  Close
-                </AppText>
-              </Pressable>
-            </View>
-          </View>
+          ) : null}
+          {pe?.trialType && pe.trialType !== "none" ? <Meta icon="star" text={`Trial ${pe.trialType}`} /> : null}
+          {pe?.locality ? <Meta icon="map-pin" text={pe.locality} /> : null}
+        </View>
+        <Pressable onPress={() => setPicker({ kind: "owner", lead: r })} disabled={busy} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Feather name="user" size={13} color={S.muted} />
+          <AppText size={12} color={owner ? S.text : S.amber}>
+            Owner: {owner || "Unassigned"} ▾
+          </AppText>
+        </Pressable>
+        {next || last ? (
+          <AppText size={12} color={next?.displayStatus === "missed" ? S.red : S.muted}>
+            {next ? `Next: ${next.callType} · ${fmtDateTime(next.scheduledAt)}${next.displayStatus === "missed" ? " (missed)" : ""}` : ""}
+            {next && last ? "\n" : ""}
+            {last ? `Last call: ${last.outcome ? last.outcome.replace(/_/g, " ") : "attempted"} · ${fmtDateTime(last.attemptedAt)}` : ""}
+          </AppText>
         ) : null}
+        {r.message ? (
+          <AppText size={12} color={S.muted} numberOfLines={2}>
+            “{r.message}”
+          </AppText>
+        ) : null}
+        <View style={crmStyles.rowActions}>
+          <PrimaryButton small tone="light" icon="phone" label="Call" disabled={!r.phone} onPress={() => void Linking.openURL(`tel:${r.phone}`)} />
+          <PrimaryButton small tone="light" icon="message-circle" label="WhatsApp" disabled={!r.phone} onPress={() => openWhatsApp(r.phone)} />
+          <PrimaryButton small tone="light" icon="clock" label="Follow-up" onPress={() => setFollowUpLead(r)} testID={`button-followup-${r.id}`} />
+          <PrimaryButton
+            small
+            tone="light"
+            icon="edit-3"
+            label="Notes"
+            onPress={() => {
+              setNotesLead(r);
+              setNotesDraft(r.notes ?? "");
+              setNotesErr("");
+            }}
+          />
+          {r.status !== "converted" ? (
+            <PrimaryButton small icon="user-plus" label="Add member" onPress={() => convert(r)} testID={`button-convert-${r.id}`} />
+          ) : null}
+          {busy ? <ActivityIndicator size="small" color={S.green} /> : null}
+        </View>
       </View>
     );
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <KeyboardAwareScrollViewCompat
-        contentContainerStyle={{
-          paddingTop: Math.max(insets.top, 44) + 8,
-          paddingBottom: Math.max(insets.bottom, 16) + 24,
-          paddingHorizontal: 20,
-          gap: 14,
+    <CrmScreen
+      title="Enquiries"
+      subtitle="Enquiry register"
+      right={<PrimaryButton small icon="plus" label="Add" onPress={() => setAddOpen(true)} testID="button-add-enquiry" />}
+    >
+      {loading ? (
+        <View style={{ paddingTop: 60 }}>
+          <ActivityIndicator color={S.green} />
+        </View>
+      ) : (
+        <FlatList
+          data={pageRows}
+          keyExtractor={(r) => String(r.id)}
+          renderItem={renderLead}
+          ListHeaderComponent={header}
+          ListHeaderComponentStyle={{ marginHorizontal: -14 }}
+          ListEmptyComponent={<EmptyState title="No enquiries" body="Adjust the filters or add a new enquiry." />}
+          ListFooterComponent={<Pager page={curPage} totalPages={totalPages} onPage={setPage} />}
+          contentContainerStyle={crmStyles.list}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={S.green} />}
+          keyboardShouldPersistTaps="handled"
+        />
+      )}
+
+      <AddEnquiryModal
+        visible={addOpen}
+        options={options}
+        onClose={() => setAddOpen(false)}
+        onSaved={(id) => {
+          setAddOpen(false);
+          setRange("all");
+          setStatus("all");
+          setLostOnly(false);
+          setQ("");
+          void load();
+          notify("Enquiry saved", `Enquiry #${id} was added.`);
         }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void load(filter);
-            }}
-            tintColor={colors.primary}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <Pressable onPress={() => router.back()} style={styles.backRow}>
-          <Feather name="arrow-left" size={20} color={colors.foreground} />
-          <AppText weight="700" size={18}>
-            Leads
-          </AppText>
-        </Pressable>
+      />
 
-        <AppText size={13} color={colors.mutedForeground}>
-          Tap a lead to call, change status, and write call notes.
-        </AppText>
+      <ScheduleCallModal
+        visible={!!followUpLead}
+        lead={followUpLead ? { id: followUpLead.id, name: followUpLead.name } : null}
+        assignees={(options?.staff ?? []).map((s) => s.name)}
+        onClose={() => setFollowUpLead(null)}
+        onSaved={(task) => {
+          setFollowUpLead(null);
+          setTasks((cur) => [...cur, task]);
+          notify("Follow-up scheduled", `${task.callType} · ${fmtDateTime(task.scheduledAt)}`);
+        }}
+      />
 
-        {/* Status filter */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {[null, ...LEAD_STATUSES].map((s) => (
-              <Pressable
-                key={s ?? "all"}
-                onPress={() => setFilter(s)}
-                style={[
-                  styles.statusChip,
-                  {
-                    borderColor: filter === s ? colors.primary : colors.border,
-                    backgroundColor:
-                      filter === s ? "rgba(11,230,7,0.12)" : "transparent",
-                  },
-                ]}
-              >
-                <AppText
-                  weight="600"
-                  size={12}
-                  color={filter === s ? colors.primary : colors.mutedForeground}
-                >
-                  {s ? STATUS_LABELS[s] : "All"}
-                </AppText>
-              </Pressable>
-            ))}
+      <OptionSheet
+        visible={picker?.kind === "status"}
+        title="Change status"
+        value={picker?.lead.status}
+        options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s]! }))}
+        onClose={() => setPicker(null)}
+        onPick={(v) => {
+          const lead = picker!.lead;
+          setPicker(null);
+          if (v !== lead.status) void patch(lead, { status: v });
+        }}
+      />
+      <OptionSheet
+        visible={picker?.kind === "owner"}
+        title="Assign owner"
+        value={picker?.lead.assignedStaffId ? `staff:${picker.lead.assignedStaffId}` : ""}
+        options={(options?.staff ?? []).map((s) => ({ value: s.value, label: s.name }))}
+        onClose={() => setPicker(null)}
+        onPick={(v) => {
+          const lead = picker!.lead;
+          setPicker(null);
+          const id = Number(v.replace(/^staff:/, ""));
+          if (Number.isSafeInteger(id) && id > 0) void patch(lead, { assignedStaffId: id });
+        }}
+      />
+
+      <FormModal
+        visible={!!notesLead}
+        title={notesLead ? `Notes · ${notesLead.name}` : "Notes"}
+        onClose={() => setNotesLead(null)}
+        footer={
+          <View style={crmStyles.col}>
+            <PrimaryButton
+              label="Save notes"
+              icon="check"
+              busy={busyId === notesLead?.id}
+              onPress={async () => {
+                if (!notesLead) return;
+                const ok = await patch(notesLead, { notes: notesDraft.trim() });
+                if (ok) setNotesLead(null);
+                else setNotesErr("Could not save notes.");
+              }}
+            />
           </View>
-        </ScrollView>
-
-        {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
-        ) : leads.length === 0 ? (
-          <AppText size={13} color={colors.mutedForeground} style={{ marginTop: 20 }}>
-            No leads {filter ? `with status "${STATUS_LABELS[filter]}"` : "yet"}.
-          </AppText>
-        ) : (
-          leads.map(renderLead)
-        )}
-      </KeyboardAwareScrollViewCompat>
-    </View>
+        }
+      >
+        <Field label="Internal notes" value={notesDraft} onChange={setNotesDraft} multiline maxLength={2000} />
+        <ErrorText>{notesErr}</ErrorText>
+      </FormModal>
+    </CrmScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  card: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    gap: 8,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  statusChip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  input: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-    minHeight: 60,
-    textAlignVertical: "top",
-  },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 12,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-  },
-});
+function Meta({ icon, text }: { icon: React.ComponentProps<typeof Feather>["name"]; text: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      <Feather name={icon} size={11} color={S.muted} />
+      <AppText size={11} color={S.muted} style={{ textTransform: "capitalize" }}>
+        {text}
+      </AppText>
+    </View>
+  );
+}

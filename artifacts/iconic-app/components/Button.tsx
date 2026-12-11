@@ -25,6 +25,7 @@ type Props = {
   full?: boolean;
   raised?: boolean;
   accessibilityLabel?: string;
+  testID?: string;
 };
 
 export function Button({
@@ -38,6 +39,7 @@ export function Button({
   full = true,
   raised = false,
   accessibilityLabel,
+  testID,
 }: Props) {
   const colors = useColors();
   const isDisabled = disabled || loading;
@@ -69,6 +71,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
       onPress={handlePress}
       disabled={isDisabled}
       style={({ pressed }) => [

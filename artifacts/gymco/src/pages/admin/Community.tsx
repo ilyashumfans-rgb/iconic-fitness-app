@@ -113,7 +113,9 @@ function actionLabel(action: CommunityReviewAction) {
   return "unpublish";
 }
 
-export default function AdminCommunity() {
+export default function AdminCommunity({
+  embedded = false,
+}: { embedded?: boolean; params?: import("wouter").RouteComponentProps["params"] } = {}) {
   const [status, setStatus] = useState<CommunityStatus>("pending");
   const [rows, setRows] = useState<CommunityAdminPost[]>([]);
   const [nextBeforeId, setNextBeforeId] = useState<number | null>(null);
@@ -213,8 +215,8 @@ export default function AdminCommunity() {
     }
   };
 
-  return (
-    <AdminLayout title="Community">
+  const content = (
+    <>
       <div className="space-y-5">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -515,6 +517,7 @@ export default function AdminCommunity() {
           </div>
         </div>
       )}
-    </AdminLayout>
+    </>
   );
+  return embedded ? content : <AdminLayout title="Community">{content}</AdminLayout>;
 }

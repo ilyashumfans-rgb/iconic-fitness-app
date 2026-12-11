@@ -4,7 +4,7 @@ import { db, appSettingsTable, branchReviewsTable, gymsTable } from "@workspace/
 import { resolvePtTrainerRoster } from "./ptTrainerResolver";
 import { PtCheckoutError } from "./ptTrainerPolicy";
 import { trainerPhotoMap } from "./trainerPhotos";
-import { publicReview, trainerReviewSummary } from "./branchReviews";
+import { MAX_REVIEW_COUNT, publicReview, trainerReviewSummary } from "./branchReviews";
 
 const publicUrl = z.string().trim().max(2000).refine(value => {
   if (!value) return true;
@@ -56,7 +56,7 @@ export async function liveTrainerProfile(gymId: number, trainerId: string) {
     trainerProfileMap(gymId, [trainerId]), trainerPhotoMap([trainerId]),
     db.select().from(branchReviewsTable).where(and(
       eq(branchReviewsTable.trainerId, trainerId), eq(branchReviewsTable.gymId, gymId), publishedReviewCondition,
-    )).orderBy(asc(branchReviewsTable.sortOrder), asc(branchReviewsTable.id)).limit(500),
+    )).orderBy(asc(branchReviewsTable.sortOrder), asc(branchReviewsTable.id)).limit(MAX_REVIEW_COUNT),
   ]);
   const profile = profiles.get(trainerId) ?? emptyTrainerProfile();
   return { ...trainer, profile, photoUrl: profile.photoUrl || photos.get(trainerId) || null,

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
 import { useAiChat } from "@workspace/api-client-react";
 import type { AiChatMessage } from "@workspace/api-client-react";
 
@@ -10,11 +11,19 @@ const GREETING: AiChatMessage = {
 };
 
 export function AiChatWidget() {
+  const [location] = useLocation();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<AiChatMessage[]>([GREETING]);
   const chat = useAiChat();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isAdminDashboard =
+    (location === "/admin" || location.startsWith("/admin/")) &&
+    location !== "/admin/login" &&
+    location !== "/admin/sso-callback";
+  const isStaffDashboard =
+    (location === "/staff" || location.startsWith("/staff/")) &&
+    location !== "/staff/login";
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
@@ -22,6 +31,8 @@ export function AiChatWidget() {
       behavior: "smooth",
     });
   }, [messages, open]);
+
+  if (isAdminDashboard || isStaffDashboard) return null;
 
   function send() {
     const text = input.trim();

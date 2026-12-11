@@ -16,7 +16,12 @@ import { TRAINER_ENQUIRY_SOURCE } from "../lib/trainerEnquiryLeads";
 import { listPtSessions } from "../lib/ptSessions";
 import { fetchPtAssignmentMap } from "../lib/ptAssignments";
 import { trainerPhotoMap } from "../lib/trainerPhotos";
-import { fetchYoactivMemberByMobile, normalizeMobile, pickPrimaryMembership } from "../lib/yoactiv";
+import { normalizeMobile, pickPrimaryMembership } from "../lib/yoactiv";
+import { MemberDirectorySnapshotConflict } from "../lib/memberDirectoryStore";
+import {
+  fetchMemberSyncProfile,
+  syncVerifiedMemberDirectory,
+} from "../lib/memberSyncProfile";
 
 const router: IRouter = Router();
 
@@ -30,21 +35,35 @@ router.post("/memberships/sync", requireUser, async (req, res): Promise<void> =>
     return;
   }
   try {
-    const profile = await fetchYoactivMemberByMobile(mobile, { requireComplete: true });
-    if (!profile) {
-      res.status(409).json({ error: "Could not confirm this mobile with YoActiv. Please retry." });
+    const currentProfile = await fetchMemberSyncProfile(mobile, {
+      requireComplete: true, throwOnError: true, kind: "all",
+    });
+    if (!currentProfile) {
+      res.status(409).json({ error: "Could not confirm this mobile in the saved member records or gym system. Please contact your branch." });
       return;
     }
+    const profile = await syncVerifiedMemberDirectory(mobile, currentProfile, {
+      refreshLocalFromUpstream: true,
+    });
     await db.update(usersTable).set({ mobile }).where(eq(usersTable.id, req.userId!));
     await clerkClient.users.updateUserMetadata(req.clerkUserId, {
       privateMetadata: {
         iconicMobileSync: { version: 1, mobile, memberId: profile.memberId, syncedAt: Date.now() },
       },
     });
-    const primary = pickPrimaryMembership(profile);
+    const primary = pickPrimaryMembership({
+      ...profile,
+      memberships: profile.memberships.filter(
+        (membership) => !/\bpt\b|personal[\s_-]*train/i.test(`${membership.serviceName} ${membership.planName}`),
+      ),
+    });
     if (primary?.status === "active") await saveConfirmedJourneyBranch(req.userId!, primary.branchId, mobile);
     res.json({ synced: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof MemberDirectorySnapshotConflict) {
+      res.status(409).json({ error: error.message });
+      return;
+    }
     res.status(503).json({ error: "Mobile sync could not be completed. Please retry." });
   }
 });
@@ -75,11 +94,14 @@ router.post("/memberships/sync/automatic", requireUser, async (req, res): Promis
       }));
       return;
     }
-    const profile = await fetchYoactivMemberByMobile(receipt.mobile, { requireComplete: true });
-    if (!profile) {
+    const currentProfile = await fetchMemberSyncProfile(receipt.mobile, {
+      requireComplete: true, throwOnError: true, kind: "all",
+    });
+    if (!currentProfile) {
       res.status(503).json({ error: "Membership refresh is temporarily unavailable. Please retry." });
       return;
     }
+    const profile = await syncVerifiedMemberDirectory(receipt.mobile, currentProfile);
     if (!matchingMobileSync(account.privateMetadata.iconicMobileSync, receipt.mobile, profile.memberId, now)) {
       res.json(AutoSyncMemberMobileResponse.parse({
         synced: false, reason: "confirmation_required",
@@ -106,10 +128,16 @@ router.post("/memberships/sync/automatic", requireUser, async (req, res): Promis
     }
     // Deliberately do not rewrite the private receipt. A delayed automatic
     // request must never replace a newer receipt created by an explicit sync.
-    const primary = pickPrimaryMembership(profile);
+    const primary = pickPrimaryMembership({
+      ...profile,
+      memberships: profile.memberships.filter(
+        (membership) => !/\bpt\b|personal[\s_-]*train/i.test(`${membership.serviceName} ${membership.planName}`),
+      ),
+    });
     if (primary?.status === "active") await saveConfirmedJourneyBranch(req.userId!, primary.branchId, receipt.mobile);
     res.json(AutoSyncMemberMobileResponse.parse({ synced: true, reason: "synced" }));
-  } catch {
+  } catch (error) {
+    req.log?.error({ err: error }, "automatic member directory sync failed");
     res.status(503).json({ error: "Membership refresh is temporarily unavailable. Please retry." });
   }
 });
@@ -129,16 +157,24 @@ router.get("/memberships/journey", requireUser, async (req, res): Promise<void> 
     const account = await clerkClient.users.getUser(req.clerkUserId);
     const receipt = account.privateMetadata.iconicMobileSync;
     if (!receipt) { res.json(empty); return; }
-    // Deliberately no email or local-membership fallback.
-    const profile = await fetchYoactivMemberByMobile(mobile, { requireComplete: true });
+    // Still require an explicit sync receipt; ordinary profile edits and email
+    // fallback cannot grant trial eligibility. Saved branch evidence is valid.
+    const profile = await fetchMemberSyncProfile(mobile, {
+      requireComplete: true, throwOnError: true, kind: "all",
+    });
     if (!profile) {
-      res.status(503).json({ error: "Could not verify current YoActiv membership." });
+      res.status(503).json({ error: "Could not verify current gym membership." });
       return;
     }
     const now = Date.now();
     const synced = matchingMobileSync(receipt, mobile, profile.memberId, now);
     if (!synced) { res.json(empty); return; }
-    const primary = pickPrimaryMembership(profile);
+    const primary = pickPrimaryMembership({
+      ...profile,
+      memberships: profile.memberships.filter(
+        (membership) => !/\bpt\b|personal[\s_-]*train/i.test(`${membership.serviceName} ${membership.planName}`),
+      ),
+    });
     // First-claim legacy NULL owners atomically, then read by account only.
     // A concurrent loser cannot read a row claimed by another account.
     await Promise.all([

@@ -13,7 +13,7 @@ import { resolvePtTrainerRoster } from "../lib/ptTrainerResolver";
 import { PtCheckoutError } from "../lib/ptTrainerPolicy";
 import { trainerPhotoMap } from "../lib/trainerPhotos";
 import { microCache } from "../lib/microCache";
-import { liveTrainerProfile, trainerBranch, trainerProfileMap } from "../lib/liveTrainerProfiles";
+import { liveTrainerProfile, trainerBranch } from "../lib/liveTrainerProfiles";
 
 const router: IRouter = Router();
 
@@ -42,13 +42,13 @@ router.get("/trainers/live", microCache(TRAINERS_TTL_MS), async (req, res): Prom
   try {
     const visibleTrainers = await resolvePtTrainerRoster(parsed.data.gymId);
     const photos = await trainerPhotoMap(visibleTrainers.map((t) => t.id));
-    const profiles = await trainerProfileMap(parsed.data.gymId, visibleTrainers.map(t => t.id));
     res.json(
       ListLiveTrainersResponse.parse(
         visibleTrainers.map((t) => ({
           id: t.id,
           name: t.name,
-          photoUrl: profiles.get(t.id)?.photoUrl || photos.get(t.id) || null,
+          // Branch rosters retain the Gym Members (YoActiv) photo.
+          photoUrl: photos.get(t.id) || null,
         })),
       ),
     );

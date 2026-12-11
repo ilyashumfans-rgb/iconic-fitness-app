@@ -19,6 +19,8 @@ export function ownsAttendanceGym(gymOwner: number | null, partnerId: number | u
 // attendance, Clerk or upstream writes).
 export async function authorizeAttendanceMembership(input: {
   userId: number | undefined; branchId: number | null; now: Date;
+  /** Kiosk scans also require the plan to belong to this branch. */
+  requireBranchId?: number | null;
   hasLocalPlan: () => Promise<boolean>;
   loadIdentity: () => Promise<{ receipt: unknown; mobile: string | null }>;
   lookup: (mobile: string) => Promise<YoactivMemberProfile | null>;
@@ -38,8 +40,11 @@ export async function authorizeAttendanceMembership(input: {
     }
     if (!profile.memberships.some(p => isCurrentMembership(p, input.now) &&
       iconicAttendanceBranch(p.branchId) && yoactivMembershipBranchId(p.branchId) === p.branchId &&
+      (input.requireBranchId == null || p.branchId === input.requireBranchId) &&
       !/\b(personal training|pt)\b/i.test(p.serviceName))) {
-      throw new AttendanceError(403, "An active Iconic gym membership is required.");
+      throw new AttendanceError(403, input.requireBranchId == null
+        ? "An active Iconic gym membership is required."
+        : "No active membership with access to this branch.");
     }
   } catch (error) {
     if (error instanceof AttendanceError) throw error;

@@ -7,6 +7,10 @@
  */
 
 export interface CoachCategory {
+  /** Requires choosing a published subcategory before browsing profiles */
+  hasSubcategories?: boolean;
+  /** @nullable */
+  parentId?: string | null;
   id: string;
   title: string;
   summary: string;

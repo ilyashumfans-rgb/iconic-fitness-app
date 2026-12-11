@@ -70,6 +70,9 @@ export default defineConfig({
         // GetLiveTrainerProfileParams symbols from the Zod barrel.
         // The route explicitly validates its path and branch query.
         operations: {
+          updatePartnerBranchWorkforceMember: { zod: { generate: { param: false } } },
+          archivePartnerBranchWorkforceMember: { zod: { generate: { param: false } } },
+          searchBiometricMembers: { zod: { generate: { param: false } } },
           getLiveTrainerProfile: { zod: { generate: { param: false } } },
           getAdminLiveTrainerProfile: { zod: { generate: { param: false } } },
           updateAdminLiveTrainerProfile: { zod: { generate: { param: false } } },
@@ -77,6 +80,18 @@ export default defineConfig({
           saveOwnTrainerReview: { zod: { generate: { param: false } } },
           listNetworkCoachSlots: { zod: { generate: { param: false } } },
           listNetworkCoachPlans: { zod: { generate: { param: false } } },
+          updateClientState: { zod: { generate: { param: false } } },
+          addClientsToGroup: { zod: { generate: { param: false } } },
+          listClientCallLogs: { zod: { generate: { param: false } } },
+          createClientCallLog: { zod: { generate: { param: false } } },
+          listClients: { zod: { generate: { param: false } } },
+          listClientGroups: { zod: { generate: { param: false } } },
+          createClientGroup: { zod: { generate: { param: false } } },
+          listClientRenewals: { zod: { generate: { param: false } } },
+          exportClientRenewals: { zod: { generate: { param: false } } },
+          listClientRenewalFollowups: { zod: { generate: { param: false } } },
+          createClientRenewalFollowup: { zod: { generate: { param: false } } },
+          createClientRenewalCheckout: { zod: { generate: { param: false } } },
         },
       },
     },

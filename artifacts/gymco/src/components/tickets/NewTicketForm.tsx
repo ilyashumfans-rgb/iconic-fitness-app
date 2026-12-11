@@ -16,14 +16,16 @@ export function NewTicketForm({
   onSubmit,
   onCancel,
   submitting,
+  initialCategory,
 }: {
   onSubmit: (input: NewTicketInput) => void | Promise<void>;
   onCancel?: () => void;
   submitting?: boolean;
+  initialCategory?: (typeof TICKET_CATEGORIES)[number];
 }) {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<string>("general");
+  const [category, setCategory] = useState<string>(initialCategory ?? "general");
   const [priority, setPriority] = useState<TicketPriority>("medium");
   const [err, setErr] = useState<string | null>(null);
 

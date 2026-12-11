@@ -77,7 +77,7 @@ export default function PartnerGyms() {
   useEffect(load, []);
 
   return (
-    <PartnerLayout title="My Gyms">
+    <PartnerLayout title="Branches">
       {err && (
         <div className="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
           {err}
@@ -92,10 +92,10 @@ export default function PartnerGyms() {
               <Building2 className="h-8 w-8" />
             </div>
             <div className="mt-5 text-xl font-bold text-slate-900">
-              No gyms assigned yet
+              No branches assigned yet
             </div>
             <div className="text-sm text-slate-600 mt-2 max-w-md mx-auto">
-              Once Iconic Fitness admin assigns gyms to your partner account, they'll
+              Once Iconic Fitness admin assigns branches to your partner account, they'll
               appear here for you to brand, manage, and grow.
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function PartnerGyms() {
                     className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-lime-500 to-green-500 hover:from-lime-600 hover:to-green-600 text-white text-xs font-bold shadow-[0_8px_20px_-8px_rgba(101, 163, 13,0.6)]"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    Manage gym
+                    Manage branch
                   </button>
                   <a
                     href={`/g/${g.id}`}
@@ -606,7 +606,7 @@ function EditGymModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs uppercase tracking-wide text-slate-400 font-medium mb-1.5 block">
-                  Gym logo
+                  Branch logo
                 </label>
                 <input
                   value={logoUrl}
@@ -671,7 +671,7 @@ function EditGymModal({
                   className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
                 />
                 <p className="mt-1.5 text-[11px] text-slate-500">
-                  When set, the gym page plays this video instead of the photo
+                  When set, the branch page plays this video instead of the photo
                   slideshow. Leave blank to auto-slide your gallery photos.
                 </p>
               </div>
@@ -738,7 +738,7 @@ function EditGymModal({
                   Map location
                 </div>
                 <div className="text-[11px] text-slate-600 mt-0.5">
-                  Pin where this gym is on the map. Members use this for "near me" search and directions.
+                  Pin where this branch is on the map. Members use this for "near me" search and directions.
                 </div>
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -946,7 +946,7 @@ function EditGymModal({
               <Activity className="h-4 w-4" /> Workout types
             </div>
             <p className="text-[11px] text-slate-500 mb-3">
-              Choose the workouts your gym offers. Then add session times for
+              Choose the workouts your branch offers. Then add session times for
               each one below.
             </p>
             {workoutCatalog.length === 0 ? (
@@ -1073,7 +1073,7 @@ function EditGymModal({
                   />
                 ))}
                 <div className="text-[11px] text-slate-500">
-                  Times are local to the gym. Use 24h format.
+                  Times are local to the branch. Use 24h format.
                 </div>
               </div>
             )}

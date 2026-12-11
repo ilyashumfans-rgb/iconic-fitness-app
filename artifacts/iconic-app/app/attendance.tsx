@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { AppText } from "@/components/AppText";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { KioskQrCard } from "@/components/KioskQrCard";
 import { Screen } from "@/components/Screen";
 import { LoadingView } from "@/components/ui-bits";
 import { memberAuthHref } from "@/lib/memberAuth";
@@ -41,6 +42,7 @@ function MemberAttendance({ accountId }: { accountId: string }) {
     <AppText muted>Your time at the gym, all in one place. All times are IST.</AppText>
     <Button label={query.data?.activeVisit ? "Scan to check out" : "Scan to check in"}
       icon="maximize" onPress={() => router.push({ pathname: "/check-in", params: { action: query.data?.activeVisit ? "checkout" : "checkin" } })} />
+    <KioskQrCard accountId={accountId} />
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
       <Button label="Previous" variant="secondary" full={false} disabled={offset <= -119} onPress={() => setOffset(value => Math.max(-119, value - 1))} />
       <AppText weight="700">{selected.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })}</AppText>

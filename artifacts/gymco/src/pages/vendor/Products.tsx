@@ -50,12 +50,24 @@ export default function VendorProducts() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<FormState>(blank("apparel"));
   const [err, setErr] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const load = () => {
-    vendorApi.products.list().then(setRows).catch(() => setRows([]));
+  const load = async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setRows(await vendorApi.products.list());
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not load your products.");
+    } finally {
+      setLoading(false);
+    }
   };
-  useEffect(load, []);
+  useEffect(() => {
+    void load();
+  }, []);
   useEffect(() => {
     storeApi.listCategories().then(setCategories).catch(() => setCategories([]));
   }, []);
@@ -147,7 +159,23 @@ export default function VendorProducts() {
           <div className="text-sm font-bold">Your catalog</div>
           <div className="text-xs text-slate-500">({rows.length})</div>
         </div>
-        {rows.length === 0 ? (
+        {loading ? (
+          <div className="p-12 text-center text-sm text-slate-500" role="status">
+            Loading your products…
+          </div>
+        ) : loadError ? (
+          <div className="p-8 text-center" role="alert">
+            <p className="text-sm font-medium text-rose-700">Products could not be loaded.</p>
+            <p className="mt-1 text-sm text-slate-500">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="mt-4 rounded-lg border border-lime-200 px-4 py-2 text-sm font-semibold text-lime-700 hover:bg-lime-50"
+            >
+              Try again
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
           <div className="p-12 text-center text-sm text-slate-500">
             No products yet. Add your first product to start selling.
           </div>

@@ -384,7 +384,9 @@ function NotificationSoundCard() {
   );
 }
 
-export default function AdminNotifications() {
+export default function AdminNotifications({
+  embedded = false,
+}: { embedded?: boolean; params?: import("wouter").RouteComponentProps["params"] } = {}) {
   const [sent, setSent] = useState<Sent[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -400,8 +402,8 @@ export default function AdminNotifications() {
     void load();
   }, []);
 
-  return (
-    <AdminLayout title="Notifications">
+  const content = (
+    <>
       <div className="space-y-6">
         <Composer onSent={load} />
 
@@ -501,6 +503,7 @@ export default function AdminNotifications() {
           </div>
         </AdminCard>
       </div>
-    </AdminLayout>
+    </>
   );
+  return embedded ? content : <AdminLayout title="Notifications">{content}</AdminLayout>;
 }

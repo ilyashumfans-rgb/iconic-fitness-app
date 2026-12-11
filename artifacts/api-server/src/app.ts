@@ -7,12 +7,14 @@ import { publishableKeyFromHost } from "@clerk/shared/keys";
 import router from "./routes";
 import healthRouter from "./routes/health";
 import { logger } from "./lib/logger";
-import { sessionMiddleware } from "./lib/adminAuth";
+import { requireAdmin, sessionMiddleware } from "./lib/adminAuth";
+import { requirePartner } from "./lib/partnerAuth";
 import { requireUser } from "./lib/currentUser";
 import { seedDefaultAdmin } from "./lib/seedAdmin";
 import { seedFromSnapshot } from "./lib/seedFromSnapshot";
 import { ensureClerkNativeRedirectUrls } from "./lib/clerkNativeRedirects";
 import { ensureFitnessSetupTable } from "./lib/fitnessSetup";
+import { startBiometricDeliveryWorker } from "./lib/biometricDelivery";
 import {
   CLERK_PROXY_PATH,
   clerkProxyMiddleware,
@@ -53,10 +55,11 @@ app.use(
     logger,
     serializers: {
       req(req) {
+        const pathname = req.url?.split("?")[0] ?? "";
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: pathname.replace(/(\/(?:api\/)?biometric\/adms\/)[^/]+/i, "$1[redacted]"),
         };
       },
       res(res) {
@@ -105,6 +108,8 @@ app.get("/api/auth/config", (req, res) => {
 
 // Excel lead imports post up to 1000 parsed rows in one JSON body.
 app.use("/api/admin/leads/import", express.json({ limit: "5mb" }));
+app.use("/api/partner/leads/import", express.json({ limit: "5mb" }));
+app.use("/api/staff/leads/import", express.json({ limit: "5mb" }));
 app.use(sessionMiddleware);
 app.use(
   clerkMiddleware((req) => ({
@@ -113,6 +118,18 @@ app.use(
       process.env.CLERK_PUBLISHABLE_KEY,
     ),
   })),
+);
+
+// Authorize workbook imports before parsing their larger JSON payloads.
+app.post(
+  "/api/admin/yoactiv/members/import",
+  requireAdmin,
+  express.json({ limit: "10mb" }),
+);
+app.post(
+  "/api/partner/yoactiv/members/import",
+  requirePartner,
+  express.json({ limit: "10mb" }),
 );
 
 // Authenticate the only large member JSON request *before* buffering its two
@@ -125,6 +142,18 @@ app.post(
   communityUploadRateLimit,
   express.json({ limit: "23mb" }),
 );
+// Native ADMS requests are plain text, not JSON. Bound their size and parse
+// before the global JSON/urlencoded middleware sees the same requests.
+app.use(
+  "/api/biometric/adms",
+  express.text({ type: ["text/plain", "application/octet-stream"], limit: "256kb" }),
+);
+// eSSL eBioServer webhook: parse as text so sample payloads with curly quotes
+// and encrypted {data} bodies are both handled by the route itself.
+app.use(
+  "/api/biometric/ebioserver",
+  express.text({ type: () => true, limit: "2mb" }),
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -134,5 +163,8 @@ void seedDefaultAdmin();
 void seedFromSnapshot();
 void ensureClerkNativeRedirectUrls();
 void ensureFitnessSetupTable();
+void startBiometricDeliveryWorker().catch((error) => {
+  logger.error({ err: error }, "biometric delivery worker could not start");
+});
 
 export default app;

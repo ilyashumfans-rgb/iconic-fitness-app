@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq, sql, asc, desc } from "drizzle-orm";
 import { microCache } from "../lib/microCache";
+import { withGymReviewStats } from "../lib/gymReviewStats";
 import { isClassVisibleToMembers } from "../lib/classVisibility";
 import { resolveGymSchedule } from "../lib/resolveGymSchedule";
 import { ensureUpcomingClassSessions } from "../lib/ensureClassSessions";
@@ -47,6 +48,7 @@ router.get("/gyms", microCache(GYMS_TTL_MS), async (req, res): Promise<void> => 
     .select()
     .from(gymsTable)
     .where(eq(gymsTable.isVerified, true));
+  rows = await withGymReviewStats(rows);
 
   // When the user shares their coordinates, replace the static distanceKm with
   // the real great-circle distance from the user to each gym (haversine).
@@ -106,7 +108,7 @@ router.get("/gyms/featured", microCache(GYMS_TTL_MS), async (_req, res): Promise
     .where(and(eq(gymsTable.featured, true), eq(gymsTable.isVerified, true)));
   res.json(
     ListFeaturedGymsResponse.parse(
-      rows.map((g) => ({ ...g, onlinePurchase: g.yoactivBranchId != null })),
+      (await withGymReviewStats(rows)).map((g) => ({ ...g, onlinePurchase: g.yoactivBranchId != null })),
     ),
   );
 });
@@ -201,7 +203,7 @@ router.get("/gyms/:gymId", microCache(GYMS_TTL_MS), async (req, res): Promise<vo
   );
   res.json(
     GetGymResponse.parse({
-      ...gym,
+      ...(await withGymReviewStats([gym]))[0],
       trainers,
       upcomingClasses,
     }),

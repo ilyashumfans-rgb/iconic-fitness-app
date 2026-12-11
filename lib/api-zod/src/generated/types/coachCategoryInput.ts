@@ -8,6 +8,11 @@
 
 export interface CoachCategoryInput {
   /**
+     * Parent category for a single-level subcategory; immutable after creation
+     * @nullable
+     */
+  parentId?: string | null;
+  /**
      * @minLength 1
      * @maxLength 80
      */

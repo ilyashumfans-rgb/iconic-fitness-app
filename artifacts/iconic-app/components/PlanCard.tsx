@@ -25,6 +25,10 @@ export function PlanCard({
 }) {
   const colors = useColors();
   const router = useRouter();
+  const packageType = plan.packageType || "membership";
+  const periodLabel = plan.durationLabel
+    ? `/${plan.durationLabel}`
+    : PERIOD_SUFFIX[plan.billingPeriod] ?? "";
   const savings =
     plan.originalPriceInr > plan.priceInr
       ? Math.round(
@@ -45,6 +49,11 @@ export function PlanCard({
           <AppText weight="700" size={18}>
             {plan.name}
           </AppText>
+          {plan.catalogCategory ? (
+            <AppText muted size={12} style={{ marginTop: 2 }}>
+              {plan.catalogCategory}
+            </AppText>
+          ) : null}
           {plan.tagline ? (
             <AppText muted size={13} style={{ marginTop: 2 }}>
               {plan.tagline}
@@ -72,7 +81,7 @@ export function PlanCard({
           ₹{plan.priceInr.toLocaleString("en-IN")}
         </AppText>
         <AppText muted size={14} style={{ marginBottom: 5 }}>
-          {PERIOD_SUFFIX[plan.billingPeriod] ?? ""}
+          {periodLabel}
         </AppText>
         {savings > 0 ? (
           <View
@@ -98,8 +107,15 @@ export function PlanCard({
       ) : null}
 
       <View style={{ gap: 8, marginTop: 2 }}>
-        <Perk text={`${plan.gymsIncluded}+ premium gyms`} />
-        <Perk text={`${plan.classesPerMonth} classes / month`} />
+        {packageType === "personal_training" && plan.sessionCount != null ? (
+          <Perk text={`${plan.sessionCount} PT sessions`} />
+        ) : null}
+        {packageType === "membership" && plan.gymsIncluded > 0 ? (
+          <Perk text={`${plan.gymsIncluded}+ premium gyms`} />
+        ) : null}
+        {packageType === "membership" && plan.classesPerMonth > 0 ? (
+          <Perk text={`${plan.classesPerMonth} classes / month`} />
+        ) : null}
         {plan.perks.map((perk) => (
           <Perk key={perk} text={perk} />
         ))}

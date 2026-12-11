@@ -5,6 +5,7 @@ import { RequestWhatsappOtpBody, VerifyWhatsappOtpBody, CompleteWhatsappOtpBody 
 import { OtpError, sendWhatsappOtp, WhatsappOtpService, type OtpIdentity } from "../lib/whatsappOtp";
 import { provisionWhatsappClerkUser } from "../lib/whatsappClerkProvisioning";
 import { grantSignupBonus } from "../lib/signupBonus";
+import { fetchMemberSyncProfile } from "../lib/memberSyncProfile";
 
 const router: IRouter = Router();
 type ClerkUser = Awaited<ReturnType<typeof clerkClient.users.getUser>>;
@@ -34,6 +35,18 @@ function service() {
     })),
     ticket: async (id) => (await clerkClient.signInTokens.createSignInToken({ userId: id, expiresInSeconds: 300 })).token,
     signupBonus: grantSignupBonus,
+    // The WhatsApp OTP proves this number, so record the same private sync
+    // receipt an explicit membership sync would, from the saved CRM record.
+    afterSignIn: async (clerkId, phone) => {
+      const mobile = phone.slice(2);
+      const profile = await fetchMemberSyncProfile(mobile, { kind: "all" });
+      if (!profile) return;
+      await clerkClient.users.updateUserMetadata(clerkId, {
+        privateMetadata: {
+          iconicMobileSync: { version: 1, mobile, memberId: profile.memberId, syncedAt: Date.now() },
+        },
+      });
+    },
   });
 }
 function fail(res: Response, error: unknown) {

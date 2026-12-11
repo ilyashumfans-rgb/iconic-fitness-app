@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { PartnerLayout, PartnerCard } from "@/components/partner/PartnerLayout";
+import BranchWorkforce from "@/components/partner/BranchWorkforce";
+import PartnerBranchTrainerDirectory from "@/components/partner/PartnerBranchTrainerDirectory";
 import {
   partnerApi,
   type Partner,
   type PartnerStaff,
-  PARTNER_STAFF_PERMISSIONS,
-  PARTNER_STAFF_PERMISSION_LABELS,
+  type PartnerStaffPermissionFeature,
 } from "@/lib/partnerApi";
 import {
   Loader2,
@@ -24,7 +25,12 @@ type Msg = { type: "ok" | "err"; text: string } | null;
 export default function PartnerTeam() {
   const [, navigate] = useLocation();
   const [loadingMe, setLoadingMe] = useState(true);
+  const [canManageTeam, setCanManageTeam] = useState(false);
+  const [canManageWorkforce, setCanManageWorkforce] = useState(false);
+  const [canViewTrainers, setCanViewTrainers] = useState(false);
+  const [directoryView, setDirectoryView] = useState<"staff" | "trainers">("staff");
   const [staff, setStaff] = useState<PartnerStaff[]>([]);
+  const [permissionFeatures, setPermissionFeatures] = useState<PartnerStaffPermissionFeature[]>([]);
   const [listMsg, setListMsg] = useState<Msg>(null);
 
   // Create form
@@ -36,17 +42,39 @@ export default function PartnerTeam() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    partnerApi
-      .me()
-      .then((p: Partner) => {
+    let active = true;
+    partnerApi.me()
+      .then(async (p: Partner) => {
         // Team members cannot manage the team — bounce them to the dashboard.
         if (p.isStaff) {
           navigate("/partner");
           return;
         }
+        const manageTeam = p.permissions?.includes("partner.team.manage") ?? false;
+        const manageWorkforce = p.permissions?.includes("partner.workforce.manage") ?? false;
+        const viewTrainers = p.permissions?.includes("classes") ?? false;
+        if (active) {
+          setCanManageTeam(manageTeam);
+          setCanManageWorkforce(manageWorkforce);
+          setCanViewTrainers(viewTrainers);
+        }
+        if (!manageTeam && !manageWorkforce) {
+          navigate("/partner");
+          return;
+        }
+        try {
+          if (manageTeam) {
+            const options = await partnerApi.staff.permissionOptions();
+            if (active) setPermissionFeatures(options.features);
+          }
+        } catch (error) {
+          if (active) setListMsg({ type: "err", text: error instanceof Error ? error.message : "Could not load access options." });
+        }
+        if (!active) return;
         setLoadingMe(false);
       })
       .catch(() => navigate("/partner/login"));
+    return () => { active = false; };
   }, [navigate]);
 
   const loadStaff = () => {
@@ -59,8 +87,8 @@ export default function PartnerTeam() {
   };
 
   useEffect(() => {
-    if (!loadingMe) loadStaff();
-  }, [loadingMe]);
+    if (!loadingMe && canManageTeam) loadStaff();
+  }, [loadingMe, canManageTeam]);
 
   const togglePerm = (perm: string) => {
     setPerms((prev) =>
@@ -104,7 +132,7 @@ export default function PartnerTeam() {
 
   if (loadingMe) {
     return (
-      <PartnerLayout title="Team">
+      <PartnerLayout title="Staff Management">
         <div className="flex items-center gap-2 text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading...
         </div>
@@ -113,8 +141,49 @@ export default function PartnerTeam() {
   }
 
   return (
-    <PartnerLayout title="Team">
-      <div className="max-w-4xl space-y-6">
+    <PartnerLayout title="Staff Management">
+      {canViewTrainers && (
+        <div
+          className="mb-5 inline-flex overflow-hidden rounded-lg border border-orange-200 bg-white p-1"
+          role="group"
+          aria-label="Staff management sections"
+        >
+          <button
+            type="button"
+            aria-pressed={directoryView === "staff"}
+            onClick={() => setDirectoryView("staff")}
+            className={`rounded-md px-4 py-2 text-sm font-bold transition-colors ${
+              directoryView === "staff"
+                ? "bg-[#ff6933] text-white"
+                : "text-slate-700 hover:bg-orange-50"
+            }`}
+          >
+            Staff
+          </button>
+          <button
+            type="button"
+            aria-pressed={directoryView === "trainers"}
+            onClick={() => setDirectoryView("trainers")}
+            className={`rounded-md px-4 py-2 text-sm font-bold transition-colors ${
+              directoryView === "trainers"
+                ? "bg-[#ff6933] text-white"
+                : "text-slate-700 hover:bg-orange-50"
+            }`}
+          >
+            Trainers
+          </button>
+        </div>
+      )}
+      {directoryView === "trainers" && canViewTrainers ? (
+        <PartnerBranchTrainerDirectory />
+      ) : (
+        <>
+          {canManageWorkforce && <BranchWorkforce />}
+          {canManageTeam && <details className="mt-4 max-w-4xl rounded-md border border-zinc-200 bg-white">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-zinc-700">
+              Partner portal team logins
+            </summary>
+            <div className="space-y-6 border-t border-zinc-200 p-4">
         <PartnerCard className="p-5">
           <div className="flex items-center gap-2 mb-1">
             <UserPlus className="h-5 w-5 text-lime-600" />
@@ -171,13 +240,13 @@ export default function PartnerTeam() {
                 What can they access?
               </div>
               <div className="flex flex-wrap gap-2">
-                {PARTNER_STAFF_PERMISSIONS.map((perm) => {
-                  const on = perms.includes(perm);
+                {permissionFeatures.map((feature) => {
+                  const on = perms.includes(feature.key);
                   return (
                     <button
                       type="button"
-                      key={perm}
-                      onClick={() => togglePerm(perm)}
+                      key={feature.key}
+                      onClick={() => togglePerm(feature.key)}
                       className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors ${
                         on
                           ? "bg-lime-500 border-lime-500 text-white"
@@ -189,7 +258,7 @@ export default function PartnerTeam() {
                       ) : (
                         <ShieldCheck className="h-3.5 w-3.5" />
                       )}
-                      {PARTNER_STAFF_PERMISSION_LABELS[perm] ?? perm}
+                      {feature.label}
                     </button>
                   );
                 })}
@@ -238,21 +307,26 @@ export default function PartnerTeam() {
           ) : (
             <div className="space-y-3">
               {staff.map((s) => (
-                <StaffRow key={s.id} member={s} onChanged={loadStaff} />
+                <StaffRow key={s.id} member={s} features={permissionFeatures} onChanged={loadStaff} />
               ))}
             </div>
           )}
         </PartnerCard>
-      </div>
+            </div>
+          </details>}
+        </>
+      )}
     </PartnerLayout>
   );
 }
 
 function StaffRow({
   member,
+  features,
   onChanged,
 }: {
   member: PartnerStaff;
+  features: PartnerStaffPermissionFeature[];
   onChanged: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -353,7 +427,7 @@ function StaffRow({
                     key={p}
                     className="rounded-full bg-lime-50 px-2 py-0.5 text-[11px] font-medium text-lime-700"
                   >
-                    {PARTNER_STAFF_PERMISSION_LABELS[p] ?? p}
+                    {features.find((feature) => feature.key === p)?.label ?? p}
                   </span>
                 ))
               )}
@@ -401,13 +475,13 @@ function StaffRow({
             Sections this person can access
           </div>
           <div className="flex flex-wrap gap-2">
-            {PARTNER_STAFF_PERMISSIONS.map((perm) => {
-              const on = perms.includes(perm);
+            {features.map((feature) => {
+              const on = perms.includes(feature.key);
               return (
                 <button
                   type="button"
-                  key={perm}
-                  onClick={() => togglePerm(perm)}
+                  key={feature.key}
+                  onClick={() => togglePerm(feature.key)}
                   className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors ${
                     on
                       ? "bg-lime-500 border-lime-500 text-white"
@@ -419,7 +493,7 @@ function StaffRow({
                   ) : (
                     <ShieldCheck className="h-3.5 w-3.5" />
                   )}
-                  {PARTNER_STAFF_PERMISSION_LABELS[perm] ?? perm}
+                  {feature.label}
                 </button>
               );
             })}

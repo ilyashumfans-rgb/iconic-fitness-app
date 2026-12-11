@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { request } from "@/lib/adminApi";
 
-type TrainerOption = { id: string; name: string; gymId: number; branchName: string };
+type TrainerOption = { id: string; staffId: number; name: string; gymId: number; branchName: string; linkedToYoactiv: boolean };
 type Certificate = { title: string; url: string };
 type TrainerProfile = {
   coverPhotoUrl: string;
@@ -64,9 +64,9 @@ function TrainerProfilesContent() {
   const [saved, setSaved] = useState(false);
 
   const trainersQuery = useQuery({
-    queryKey: ["/api/admin/reviews/trainers", "profile-options"],
-    queryFn: ({ signal }) => request<{ trainers: TrainerOption[] }>("/admin/reviews/trainers", { signal }),
-    staleTime: 60_000,
+    queryKey: ["/api/admin/trainer-profiles"],
+    queryFn: ({ signal }) => request<{ trainers: TrainerOption[] }>("/admin/trainer-profiles", { signal }),
+    staleTime: 0,
     retry: false,
   });
   const trainers = trainersQuery.data?.trainers ?? [];
@@ -74,7 +74,7 @@ function TrainerProfilesContent() {
   const profileQuery = useQuery({
     queryKey: ["/api/admin/trainers/live/profile", selected?.id, selected?.gymId],
     queryFn: ({ signal }) => request<{ profile: TrainerProfile }>(
-      `/admin/trainers/live/${encodeURIComponent(selected!.id)}/profile?gymId=${selected!.gymId}`,
+        `/admin/staff/${selected!.staffId}/coach-profile`,
       { signal },
     ),
     enabled: !!selected,
@@ -84,8 +84,11 @@ function TrainerProfilesContent() {
 
   useEffect(() => { document.title = "Trainer Profiles | Iconic Fitness Admin"; }, []);
   useEffect(() => {
-    if (!selectedKey && trainers.length > 0) setSelectedKey(optionKey(trainers[0]));
-  }, [selectedKey, trainers]);
+    if (trainersQuery.isSuccess && !trainers.some(trainer => optionKey(trainer) === selectedKey)) {
+      setSelectedKey(trainers[0] ? optionKey(trainers[0]) : "");
+      form.reset(EMPTY);
+    }
+  }, [selectedKey, trainers, trainersQuery.isSuccess, form]);
   useEffect(() => {
     if (profileQuery.data?.profile && selected) {
       form.reset(toForm(profileQuery.data.profile));
@@ -115,6 +118,8 @@ function TrainerProfilesContent() {
     if (form.formState.isDirty && !window.confirm("Discard unsaved changes and reload this profile?")) return;
     setSaveError(null);
     setSaved(false);
+    await trainersQuery.refetch();
+    if (!selected) return;
     const refreshed = await profileQuery.refetch();
     if (refreshed.data?.profile) form.reset(toForm(refreshed.data.profile));
   };
@@ -136,7 +141,7 @@ function TrainerProfilesContent() {
     };
     try {
       await request<{ profile: TrainerProfile }>(
-        `/admin/trainers/live/${encodeURIComponent(selected.id)}/profile?gymId=${selected.gymId}`,
+        `/admin/staff/${selected.staffId}/coach-profile`,
         { method: "PUT", body: JSON.stringify(profile) },
       );
       await client.invalidateQueries({ queryKey: ["/api/admin/trainers/live/profile", selected.id, selected.gymId] });
@@ -158,8 +163,8 @@ function TrainerProfilesContent() {
     <AdminCard className="p-5">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Live trainer profiles</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Select a live trainer and maintain the honest profile details members see. Empty fields stay empty.</p>
+          <h2 className="text-lg font-semibold text-foreground">Online coach profiles</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">In Staff Management, tick Online coach and save. Active coaches appear here and can edit their own profile in the staff app.</p>
         </div>
         <div className="w-full lg:w-[28rem]">
           <Label htmlFor="trainer-profile-select">Trainer and branch</Label>
@@ -172,10 +177,10 @@ function TrainerProfilesContent() {
               disabled={trainersQuery.isLoading || saving}
               className="flex h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {trainers.length === 0 && <option value="">No live trainers available</option>}
+              {trainers.length === 0 && <option value="">No online coaches selected</option>}
               {trainers.map((trainer) => <option key={optionKey(trainer)} value={optionKey(trainer)}>{trainer.name} — {trainer.branchName}</option>)}
             </select>
-            <Button data-testid="button-refresh-trainer-profile" type="button" size="icon" variant="outline" aria-label="Refresh selected profile" disabled={!selected || saving || profileQuery.isFetching} onClick={() => void refreshProfile()}><RefreshCw className={`h-4 w-4 ${profileQuery.isFetching ? "animate-spin" : ""}`} /></Button>
+            <Button data-testid="button-refresh-trainer-profile" type="button" size="icon" variant="outline" aria-label="Refresh coaches and selected profile" disabled={saving || profileQuery.isFetching || trainersQuery.isFetching} onClick={() => void refreshProfile()}><RefreshCw className={`h-4 w-4 ${profileQuery.isFetching ? "animate-spin" : ""}`} /></Button>
           </div>
         </div>
       </div>
@@ -183,11 +188,11 @@ function TrainerProfilesContent() {
 
     {trainersQuery.isLoading ? <AdminCard className="flex items-center justify-center gap-2 p-12" data-testid="status-trainer-options-loading"><Loader2 className="h-5 w-5 animate-spin" />Loading trainers…</AdminCard>
       : trainersQuery.isError ? <AdminCard className="space-y-3 p-8 text-center"><p role="alert" data-testid="error-trainer-options">{errorMessage(trainersQuery.error)}</p><Button data-testid="button-retry-trainers" variant="outline" onClick={() => void trainersQuery.refetch()}>Retry</Button></AdminCard>
-      : trainers.length === 0 ? <AdminCard className="p-10 text-center text-muted-foreground" data-testid="text-trainers-empty">No live trainers are available to edit.</AdminCard>
+      : trainers.length === 0 ? <AdminCard className="p-10 text-center text-muted-foreground" data-testid="text-trainers-empty">Open Staff Management and tick Online coach on an active staff profile. It will appear here automatically.</AdminCard>
       : profileQuery.isLoading ? <AdminCard className="flex items-center justify-center gap-2 p-12" data-testid="status-trainer-profile-loading"><Loader2 className="h-5 w-5 animate-spin" />Loading profile…</AdminCard>
       : profileQuery.isError ? <AdminCard className="space-y-3 p-8 text-center"><p role="alert" data-testid="error-trainer-profile">{errorMessage(profileQuery.error)}</p><Button data-testid="button-retry-trainer-profile" variant="outline" onClick={() => void profileQuery.refetch()}><RefreshCw className="mr-2 h-4 w-4" />Retry</Button></AdminCard>
       : selected && <>
-      <TrainerCategoryAssignment key={selectedKey} trainerId={selected.id} gymId={selected.gymId} trainerName={selected.name} branchName={selected.branchName} />
+      {selected.linkedToYoactiv && <TrainerCategoryAssignment key={selectedKey} trainerId={selected.id} gymId={selected.gymId} trainerName={selected.name} branchName={selected.branchName} />}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(save)} className="space-y-5">
           <AdminCard className="overflow-hidden">

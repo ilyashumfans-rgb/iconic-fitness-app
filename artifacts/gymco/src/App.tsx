@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useTawkVisibility } from "@/lib/useTawkVisibility";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClerkProvider, Show } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
@@ -20,6 +21,7 @@ const ClassDetail = lazy(() => import("@/pages/ClassDetail"));
 const Bookings = lazy(() => import("@/pages/Bookings"));
 const Memberships = lazy(() => import("@/pages/Memberships"));
 const Offers = lazy(() => import("@/pages/Offers"));
+const BeamemberCheckout = lazy(() => import("@/pages/BeamemberCheckout"));
 const Trainers = lazy(() => import("@/pages/Trainers"));
 const TrainerDetail = lazy(() => import("@/pages/TrainerDetail"));
 const Wallet = lazy(() => import("@/pages/Wallet"));
@@ -30,6 +32,7 @@ import SignInPage from "@/pages/SignInPage";
 import SignUpPage from "@/pages/SignUpPage";
 
 import AdminLogin from "@/pages/admin/Login";
+import { adminApi } from "@/lib/adminApi";
 import PartnerLogin from "@/pages/partner/Login";
 const PartnerDashboard = lazy(() => import("@/pages/partner/Dashboard"));
 const PartnerGyms = lazy(() => import("@/pages/partner/Gyms"));
@@ -39,9 +42,14 @@ const PartnerTrainers = lazy(() => import("@/pages/partner/Trainers"));
 const PartnerSchedule = lazy(() => import("@/pages/partner/Schedule"));
 const PartnerGxBookings = lazy(() => import("@/pages/partner/GxBookings"));
 const PartnerLeads = lazy(() => import("@/pages/partner/Leads"));
+const PartnerEnquiryTasks = lazy(() => import("@/pages/EnquiryCallTaskboardRoutes").then((m) => ({ default: m.PartnerEnquiryTasksRoute })));
 const PartnerTrainerBookings = lazy(() => import("@/pages/partner/TrainerBookings"));
 const PartnerPackageBookings = lazy(() => import("@/pages/partner/PackageBookings"));
 const PartnerMembers = lazy(() => import("@/pages/partner/Members"));
+const PartnerClients = lazy(() => import("@/pages/partner/Clients"));
+const PartnerClientRenewals = lazy(() => import("@/pages/partner/ClientRenewals"));
+const PartnerMemberProfile = lazy(() => import("@/pages/partner/MemberProfile"));
+const StaffMemberProfile = lazy(() => import("@/pages/partner/MemberProfile").then((m) => ({ default: m.StaffMemberProfile })));
 const PartnerProducts = lazy(() => import("@/pages/partner/PartnerProducts"));
 const PartnerSettings = lazy(() => import("@/pages/partner/Settings"));
 const PartnerTeam = lazy(() => import("@/pages/partner/Team"));
@@ -65,7 +73,10 @@ import BeAMember from "@/pages/BeAMember";
 import BookGxClass from "@/pages/BookGxClass";
 import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
+import PaymentSuccess from "@/pages/PaymentSuccess";
+import ThankYouPage from "@/pages/ThankYouPage";
 const AdminDashboard = lazy(() => import("@/pages/admin/Dashboard"));
+const AdminHrms = lazy(() => import("@/pages/admin/Hrms"));
 const AdminPartners = lazy(() => import("@/pages/admin/Partners"));
 const AdminPartnerOnboarding = lazy(() => import("@/pages/admin/PartnerOnboarding"));
 const AdminResetPartnerPassword = lazy(() => import("@/pages/admin/ResetPartnerPassword"));
@@ -86,12 +97,17 @@ const AdminOrders = lazy(() => import("@/pages/admin/Orders"));
 const AdminVendors = lazy(() => import("@/pages/admin/Vendors"));
 import AdminSsoCallback from "@/pages/admin/SsoCallback";
 const AdminStaffManagement = lazy(() => import("@/pages/admin/StaffManagement"));
+const AdminStaffManagementRoute = () => <AdminStaffManagement />;
 const AdminTeam = lazy(() => import("@/pages/admin/AdminUsers"));
 const AdminAgencies = lazy(() => import("@/pages/admin/Agencies"));
+const AdminMaintenance = lazy(() => import("@/pages/admin/Maintenance"));
+const AdminFranchisees = lazy(() => import("@/pages/admin/Franchisees"));
 const AdminReferrals = lazy(() => import("@/pages/admin/Referrals"));
 const AdminTrainerBookings = lazy(() => import("@/pages/admin/TrainerBookings"));
 const AdminPackageBookings = lazy(() => import("@/pages/admin/PackageBookings"));
 const AdminYoactivMembers = lazy(() => import("@/pages/admin/YoactivMembers"));
+const AdminClients = lazy(() => import("@/pages/admin/Clients"));
+const AdminClientRenewals = lazy(() => import("@/pages/admin/ClientRenewals"));
 const AdminYoactivPlans = lazy(() => import("@/pages/admin/YoactivPlans"));
 const AdminHomeSlides = lazy(() => import("@/pages/admin/HomeSlides"));
 const AdminFaqs = lazy(() => import("@/pages/admin/Faqs"));
@@ -102,30 +118,52 @@ const AdminNetworkCoach = lazy(() => import("@/pages/admin/NetworkCoach"));
 const AdminOnlineBilling = lazy(() => import("@/pages/admin/OnlineBilling"));
 const PartnerOnlineBilling = lazy(() => import("@/pages/partner/OnlineBilling"));
 const AdminCoupons = lazy(() => import("@/pages/admin/Coupons"));
+const AdminEmployeeDiscounts = lazy(() => import("@/pages/admin/EmployeeDiscounts"));
+const AdminMemberBillNotes = lazy(() => import("@/pages/admin/MemberBillNotes"));
 const AdminNotifications = lazy(() => import("@/pages/admin/Notifications"));
+const AdminAppBranding = lazy(() => import("@/pages/admin/AppBranding"));
 const AdminLeads = lazy(() => import("@/pages/admin/Leads"));
+const AdminEnquiryTasks = lazy(() => import("@/pages/EnquiryCallTaskboardRoutes").then((m) => ({ default: m.AdminEnquiryTasksRoute })));
 const AdminBlogManagement = lazy(() => import("@/pages/admin/BlogManagement"));
 const AdminPtManager = lazy(() => import("@/pages/admin/PtManager"));
+const AdminBranchSalesTargets = lazy(() => import("@/pages/admin/BranchSalesTargets"));
+const AdminIncentivesLab = lazy(() => import("@/pages/admin/IncentivesLab"));
 const AdminMemberEngagement = lazy(() => import("@/pages/admin/MemberEngagement"));
 const AdminMessagingSettings = lazy(() => import("@/pages/admin/MessagingSettings"));
 const AdminCommunity = lazy(() => import("@/pages/admin/Community"));
 import StaffLogin from "@/pages/staff/Login";
-const StaffDashboard = lazy(() => import("@/pages/staff/Dashboard"));
+const StaffDashboard = lazy(() => import("@/pages/partner/Dashboard").then((module) => ({ default: module.StaffBranchDashboard })));
+const StaffHrms = lazy(() => import("@/pages/staff/Hrms").then((module) => ({ default: module.StaffHrmsPage })));
+const StaffMyHr = lazy(() => import("@/pages/staff/Hrms").then((module) => ({ default: module.StaffMyHrPage })));
+const StaffGeneralTrainerDashboard = lazy(() => import("@/pages/staff/GeneralTrainerDashboard"));
 const StaffPartnerOnboarding = lazy(() => import("@/pages/staff/PartnerOnboarding"));
 const StaffPartners = lazy(() => import("@/pages/staff/Partners"));
 const StaffPartnerDocuments = lazy(() => import("@/pages/staff/PartnerDocuments"));
 const StaffResetPartnerPassword = lazy(() => import("@/pages/staff/ResetPartnerPassword"));
 const StaffGymManagement = lazy(() => import("@/pages/staff/GymManagement"));
-const StaffLeads = lazy(() => import("@/pages/staff/Leads"));
+const StaffLeads = lazy(() => import("@/pages/partner/Leads").then((module) => ({ default: module.StaffBranchLeads })));
+const StaffEnquiryTasks = lazy(() => import("@/pages/EnquiryCallTaskboardRoutes").then((m) => ({ default: m.StaffEnquiryTasksRoute })));
 const StaffBlogManagement = lazy(() => import("@/pages/staff/BlogManagement"));
 const StaffPtDashboard = lazy(() => import("@/pages/staff/PtDashboard"));
+const StaffFinanceApprovals = lazy(() => import("@/pages/staff/FinanceApprovals"));
+const StaffSalesTarget = lazy(() => import("@/pages/staff/SalesTarget"));
+const StaffClients = lazy(() => import("@/pages/staff/Clients"));
+const StaffClientRenewals = lazy(() => import("@/pages/staff/ClientRenewals"));
 import Support from "@/pages/Support";
 const AdminTickets = lazy(() => import("@/pages/admin/Tickets"));
 const StaffTickets = lazy(() => import("@/pages/staff/Tickets"));
+const StaffKioskAttendance = lazy(() => import("@/pages/staff/KioskAttendance"));
+const StaffKioskFace = lazy(() => import("@/pages/staff/KioskFace"));
+const PartnerKioskAttendance = lazy(() => import("@/pages/partner/KioskAttendance"));
+const AdminKioskAttendance = lazy(() => import("@/pages/admin/KioskAttendance"));
+const Kiosk = lazy(() => import("@/pages/kiosk/Kiosk"));
 const PartnerTickets = lazy(() => import("@/pages/partner/Tickets"));
 const PartnerComplaints = lazy(() => import("@/pages/partner/Complaints"));
 const PartnerAttendanceQr = lazy(() => import("@/pages/partner/AttendanceQr"));
+const AdminBiometricDevices = lazy(() => import("@/pages/admin/BiometricDevices"));
 const AdminComplaints = lazy(() => import("@/pages/admin/Complaints"));
+const AdminCentralPanel = lazy(() => import("@/pages/admin/CentralPanel"));
+const AdminAiBrain = lazy(() => import("@/pages/admin/AiBrain"));
 
 const queryClient = new QueryClient();
 
@@ -214,6 +252,7 @@ const PUBLIC_ROUTES = [
   "/memberships",
   "/offers",
   "/be-a-member",
+  "/beamember",
   "/store",
   "/cart",
   "/checkout",
@@ -231,6 +270,7 @@ const PUBLIC_ROUTES = [
   "/safety",
   "/refund",
   "/privacy",
+  "/delete-account",
   "/terms",
   "/cookies",
   "/download",
@@ -240,6 +280,14 @@ function isPublicPath(path: string) {
   return PUBLIC_ROUTES.some(
     (p) => path === p || path === p.replace(/\/$/, "") || path.startsWith(p),
   );
+}
+
+function LegacyStaffCollectionsRedirect() {
+  const [, navigate] = useLocation();
+  useEffect(() => {
+    navigate("/staff/sales", { replace: true });
+  }, [navigate]);
+  return null;
 }
 
 function HomeRoute() {
@@ -272,6 +320,7 @@ function MemberShellRoutes() {
         <Route path="/memberships" component={Memberships} />
         <Route path="/offers" component={Offers} />
         <Route path="/be-a-member" component={BeAMember} />
+        <Route path="/beamember" component={BeamemberCheckout} />
         <Route path="/trainers" component={Trainers} />
         <Route path="/trainers/:trainerId" component={TrainerDetail} />
         <Route path="/wallet" component={Wallet} />
@@ -296,6 +345,7 @@ function MemberShellRoutes() {
         <Route path="/safety" component={() => <InfoPage slug="safety" />} />
         <Route path="/refund" component={() => <InfoPage slug="refund" />} />
         <Route path="/privacy" component={() => <InfoPage slug="privacy" />} />
+        <Route path="/delete-account" component={() => <InfoPage slug="delete-account" />} />
         <Route path="/terms" component={() => <InfoPage slug="terms" />} />
         <Route path="/download" component={Download} />
         <Route path="/cookies" component={() => <InfoPage slug="cookies" />} />
@@ -307,9 +357,14 @@ function MemberShellRoutes() {
 
 function AppShell() {
   const [location] = useLocation();
+  useTawkVisibility(location);
 
   if (location === "/") {
     return <HomeRoute />;
+  }
+
+  if (location === "/thank-you" || location === "/thank-you/") {
+    return <ThankYouPage />;
   }
 
   if (location.startsWith("/sign-in") || location.startsWith("/sign-up")) {
@@ -319,6 +374,14 @@ function AppShell() {
         <Route path="/sign-up/*?" component={SignUpPage} />
       </Switch>
     );
+  }
+
+  if (location === "/payment-success" || location === "/payment-success/") {
+    return <PaymentSuccess />;
+  }
+
+  if (location === "/kiosk" || location.startsWith("/kiosk/")) {
+    return <Kiosk />;
   }
 
   if (location.startsWith("/book-gx")) {
@@ -346,13 +409,18 @@ function AppShell() {
         <Route path="/partner" component={PartnerDashboard} />
         <Route path="/partner/gyms" component={PartnerGyms} />
         <Route path="/partner/bookings" component={PartnerBookings} />
+        <Route path="/partner/members/:branchId/:memberId" component={PartnerMemberProfile} />
+        <Route path="/partner/clients" component={PartnerClients} />
+        <Route path="/partner/client-renewals" component={PartnerClientRenewals} />
         <Route path="/partner/members" component={PartnerMembers} />
         <Route path="/partner/attendance-qr"><PartnerAttendanceQr /></Route>
         <Route path="/partner/classes" component={PartnerClasses} />
         <Route path="/partner/trainers" component={PartnerTrainers} />
         <Route path="/partner/schedule" component={PartnerSchedule} />
         <Route path="/partner/gx-bookings" component={PartnerGxBookings} />
-        <Route path="/partner/leads" component={PartnerLeads} />
+        <Route path="/partner/new-enquiries"><PartnerLeads newOnly /></Route>
+        <Route path="/partner/leads"><PartnerLeads /></Route>
+        <Route path="/partner/enquiries" component={PartnerEnquiryTasks} />
         <Route path="/partner/trainer-bookings" component={PartnerTrainerBookings} />
         <Route path="/partner/package-bookings" component={PartnerPackageBookings} />
         <Route path="/partner/online-billing" component={PartnerOnlineBilling} />
@@ -360,6 +428,7 @@ function AppShell() {
         <Route path="/partner/staff" component={PartnerTeam} />
         <Route path="/partner/tickets" component={PartnerTickets} />
         <Route path="/partner/complaints" component={PartnerComplaints} />
+        <Route path="/partner/kiosk-attendance" component={PartnerKioskAttendance} />
         <Route path="/partner/settings" component={PartnerSettings} />
         <Route component={NotFound} />
       </Switch>
@@ -381,9 +450,13 @@ function AppShell() {
 
   if (location.startsWith("/admin")) {
     return (
+      <AdminPortalAccess>
       <Switch>
         <Route path="/admin/login" component={AdminLogin} />
         <Route path="/admin/sso-callback" component={AdminSsoCallback} />
+        <Route path="/admin/central-panel" component={AdminCentralPanel} />
+        <Route path="/admin/ai-brain" component={AdminAiBrain} />
+        <Route path="/admin/hrms" component={AdminHrms} />
         <Route path="/admin" component={AdminDashboard} />
         <Route path="/admin/partners/:partnerId/attendance-qr">
           {(params) => <PartnerAttendanceQr key={params.partnerId} adminPartnerId={Number(params.partnerId)} />}
@@ -406,16 +479,23 @@ function AppShell() {
         <Route path="/admin/products" component={AdminProducts} />
         <Route path="/admin/categories" component={AdminCategories} />
         <Route path="/admin/orders" component={AdminOrders} />
-        <Route path="/admin/staff" component={AdminStaffManagement} />
+        <Route path="/admin/staff" component={AdminStaffManagementRoute} />
         <Route path="/admin/admins" component={AdminTeam} />
         <Route path="/admin/agencies" component={AdminAgencies} />
+        <Route path="/admin/maintenance" component={AdminMaintenance} />
+        <Route path="/admin/franchisees" component={AdminFranchisees} />
         <Route path="/admin/referrals" component={AdminReferrals} />
+        <Route path="/admin/iconic-rewards" component={AdminReferrals} />
         <Route path="/admin/trainer-bookings" component={AdminTrainerBookings} />
         <Route path="/admin/package-bookings" component={AdminPackageBookings} />
+        <Route path="/admin/clients" component={AdminClients} />
+        <Route path="/admin/client-renewals" component={AdminClientRenewals} />
         <Route path="/admin/yoactiv-members" component={AdminYoactivMembers} />
         <Route path="/admin/yoactiv-plans" component={AdminYoactivPlans} />
         <Route path="/admin/notifications" component={AdminNotifications} />
+        <Route path="/admin/app-branding" component={AdminAppBranding} />
         <Route path="/admin/leads" component={AdminLeads} />
+        <Route path="/admin/enquiries" component={AdminEnquiryTasks} />
         <Route path="/admin/home-slider" component={AdminHomeSlides} />
         <Route path="/admin/faqs" component={AdminFaqs} />
         <Route path="/admin/reviews" component={AdminReviews} />
@@ -424,16 +504,23 @@ function AppShell() {
         <Route path="/admin/network-coach" component={AdminNetworkCoach} />
         <Route path="/admin/online-billing" component={AdminOnlineBilling} />
         <Route path="/admin/coupons" component={AdminCoupons} />
+        <Route path="/admin/employee-discounts" component={AdminEmployeeDiscounts} />
+        <Route path="/admin/bill-notes" component={AdminMemberBillNotes} />
         <Route path="/admin/blogs" component={AdminBlogManagement} />
         <Route path="/admin/pt" component={AdminPtManager} />
+        <Route path="/admin/sales-targets" component={AdminBranchSalesTargets} />
+        <Route path="/admin/incentives-lab" component={AdminIncentivesLab} />
         <Route path="/admin/member-engagement" component={AdminMemberEngagement} />
         <Route path="/admin/member-engagement/journey/:userId" component={AdminMemberEngagement} />
         <Route path="/admin/messaging" component={AdminMessagingSettings} />
         <Route path="/admin/community" component={AdminCommunity} />
         <Route path="/admin/tickets" component={AdminTickets} />
         <Route path="/admin/complaints" component={AdminComplaints} />
+        <Route path="/admin/biometric" component={AdminBiometricDevices} />
+        <Route path="/admin/kiosk" component={AdminKioskAttendance} />
         <Route component={NotFound} />
       </Switch>
+      </AdminPortalAccess>
     );
   }
 
@@ -441,6 +528,8 @@ function AppShell() {
     return (
       <Switch>
         <Route path="/staff/login" component={StaffLogin} />
+        <Route path="/staff/hrms" component={StaffHrms} />
+        <Route path="/staff/my-hr" component={StaffMyHr} />
         <Route path="/staff/member-journey" component={StaffMemberJourney} />
         <Route path="/staff/member-journey/:userId" component={StaffMemberJourney} />
         <Route path="/staff" component={StaffDashboard} />
@@ -450,15 +539,81 @@ function AppShell() {
         <Route path="/staff/reset-partner-password" component={StaffResetPartnerPassword} />
         <Route path="/staff/gym-management" component={StaffGymManagement} />
         <Route path="/staff/leads" component={StaffLeads} />
+        <Route path="/staff/enquiries" component={StaffEnquiryTasks} />
         <Route path="/staff/blogs" component={StaffBlogManagement} />
         <Route path="/staff/pt" component={StaffPtDashboard} />
+        <Route path="/staff/finance-approvals" component={StaffFinanceApprovals} />
+        <Route path="/staff/sales-target" component={StaffSalesTarget} />
+        <Route path="/staff/clients" component={StaffClients} />
+        <Route path="/staff/clients/:branchId/:memberId" component={StaffMemberProfile} />
+        <Route path="/staff/client-renewals" component={StaffClientRenewals} />
+        <Route path="/staff/sales" component={StaffDashboard} />
+        <Route path="/staff/collections" component={LegacyStaffCollectionsRedirect} />
+        <Route path="/staff/general" component={StaffGeneralTrainerDashboard} />
         <Route path="/staff/tickets" component={StaffTickets} />
+        <Route path="/staff/kiosk-attendance" component={StaffKioskAttendance} />
+        <Route path="/staff/kiosk-face" component={StaffKioskFace} />
         <Route component={NotFound} />
       </Switch>
     );
   }
 
   return <MemberShellRoutes />;
+}
+
+function AdminPortalAccess({ children }: { children: ReactNode }) {
+  const [location, navigate] = useLocation();
+  const [access, setAccess] = useState<{
+    location: string;
+    role: "admin" | "superadmin" | "unauthenticated";
+  } | null>(null);
+  const isPublicAdminRoute =
+    location === "/admin/login" ||
+    location.startsWith("/admin/login/") ||
+    location === "/admin/sso-callback" ||
+    location.startsWith("/admin/sso-callback/") ||
+    location === "/admin/central-panel" ||
+    location.startsWith("/admin/central-panel/") ||
+    location === "/admin/ai-brain" ||
+    location.startsWith("/admin/ai-brain/");
+  const needsRoleCheck = location.startsWith("/admin") && !isPublicAdminRoute;
+
+  useEffect(() => {
+    if (!needsRoleCheck) return;
+    let active = true;
+    setAccess(null);
+    adminApi.me()
+      .then((user) => {
+        if (!active) return;
+        if (user.role !== "admin" && user.role !== "superadmin") {
+          setAccess({ location, role: "unauthenticated" });
+          navigate("/admin/login");
+          return;
+        }
+        setAccess({ location, role: user.role });
+        if (user.role === "admin") {
+          navigate("/admin/central-panel?view=dashboard");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAccess({ location, role: "unauthenticated" });
+        navigate("/admin/login");
+      });
+    return () => {
+      active = false;
+    };
+  }, [location, navigate, needsRoleCheck]);
+
+  if (!needsRoleCheck) return children;
+  if (access?.location !== location || access.role !== "superadmin") {
+    return (
+      <div className="theme-portal flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground" role="status">
+        {access?.role === "admin" ? "Opening Central Panel…" : "Checking admin access…"}
+      </div>
+    );
+  }
+  return children;
 }
 
 function ScrollToTop() {

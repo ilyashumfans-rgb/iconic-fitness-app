@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mappedPtTrainers } from "./ptTrainerDirectories";
+import { mappedPtTrainers, PtTrainerDirectoryFetchError } from "./ptTrainerDirectories";
 import { eligiblePtTrainers } from "./ptTrainerPolicy";
 
 test("includes regular and PT IDs, retaining photo lookup identity", async () => {
@@ -44,6 +44,6 @@ test("failure in either mapped branch is not silently ignored", async () => {
     await assert.rejects(mappedPtTrainers(1, 2, async id => {
       if (id === failing) throw new Error("Directory unavailable");
       return [];
-    }), /Directory unavailable/);
+    }), error => error instanceof PtTrainerDirectoryFetchError && error.branchId === failing);
   }
 });

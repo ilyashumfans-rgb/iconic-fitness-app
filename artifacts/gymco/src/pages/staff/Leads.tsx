@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { StaffLayout, StaffCard, PermissionGate } from "@/components/staff/StaffLayout";
 import { staffApi } from "@/lib/staffApi";
+import { EnquiryRegisterHeader, EnquirySummaryPanels, exportEnquiryRows } from "@/components/enquiries/EnquiryRegisterChrome";
+import { inDateRange, type DateRange } from "@/lib/enquiryFilters";
 import {
   Inbox,
   Loader2,
@@ -12,6 +14,7 @@ import {
   X,
   Search,
   Filter,
+  Download,
 } from "lucide-react";
 
 type Lead = {
@@ -31,6 +34,7 @@ type Lead = {
   source: string;
   status: string;
   assignedTo: string;
+  assignedStaffId: number | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -53,30 +57,39 @@ function StaffLeadsInner() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
+  const [rangeDraft, setRangeDraft] = useState<DateRange>("all");
+  const [range, setRange] = useState<DateRange>("all");
   const [editing, setEditing] = useState<Lead | null>(null);
 
   const load = () => {
     setBusy(true);
     setErr(null);
+    const leadIdParam = new URLSearchParams(window.location.search).get("leadId");
+    const leadId = leadIdParam === null ? undefined : Number(leadIdParam);
     staffApi.leads
-      .list()
+      .list(undefined, leadId)
       .then((r) => setRows(r as Lead[]))
       .catch((e) => setErr(e?.message ?? String(e)))
       .finally(() => setBusy(false));
   };
   useEffect(load, []);
 
+  const scopedRows = useMemo(
+    () => rows.filter((row) => inDateRange(row.createdAt, range)),
+    [rows, range],
+  );
+
   const counts = useMemo(() => {
-    const m: Record<string, number> = { all: rows.length };
+    const m: Record<string, number> = { all: scopedRows.length };
     for (const s of STATUSES) m[s.key] = 0;
-    for (const r of rows) m[r.status] = (m[r.status] ?? 0) + 1;
+    for (const r of scopedRows) m[r.status] = (m[r.status] ?? 0) + 1;
     return m;
-  }, [rows]);
+  }, [scopedRows]);
 
   const filtered = useMemo(() => {
     const ql = q.toLowerCase().trim();
-    return rows.filter((r) => {
+    return scopedRows.filter((r) => {
       if (filter !== "all" && r.status !== filter) return false;
       if (!ql) return true;
       return (
@@ -88,7 +101,9 @@ function StaffLeadsInner() {
         r.city.toLowerCase().includes(ql)
       );
     });
-  }, [rows, filter, q]);
+  }, [scopedRows, filter, q]);
+
+  const exportVisible = () => exportEnquiryRows(filtered, "iconic-fitness-enquiries.xlsx");
 
   const update = async (id: number, patch: Record<string, unknown>) => {
     try {
@@ -112,39 +127,45 @@ function StaffLeadsInner() {
   };
 
   return (
-    <StaffLayout title="Leads (CRM)">
-      <div className="space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-          <button
-            onClick={() => setFilter("all")}
-            className={`text-left rounded-2xl p-4 border transition ${
-              filter === "all"
-                ? "bg-gradient-to-br from-lime-500 to-green-500 text-white border-transparent shadow-md"
-                : "bg-white border-lime-100 hover:border-lime-300"
-            }`}
-          >
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-              All Leads
-            </div>
-            <div className="text-2xl font-black mt-1">{counts.all}</div>
-          </button>
-          {STATUSES.map((s) => (
+    <StaffLayout title="Enquiries">
+      <div className="space-y-3 rounded-lg bg-slate-100 p-1 -m-1">
+        <EnquiryRegisterHeader
+          rangeDraft={rangeDraft}
+          onRangeDraftChange={setRangeDraft}
+          onApplyRange={() => setRange(rangeDraft)}
+          rangeApplied={range !== rangeDraft}
+          actions={<>
             <button
-              key={s.key}
-              onClick={() => setFilter(s.key)}
-              className={`text-left rounded-2xl p-4 border transition ${
-                filter === s.key
-                  ? "bg-gradient-to-br from-lime-500 to-green-500 text-white border-transparent shadow-md"
-                  : "bg-white border-lime-100 hover:border-lime-300"
-              }`}
+              type="button"
+              onClick={() => setFilter((current) => current === "lost" ? "all" : "lost")}
+              aria-pressed={filter === "lost"}
+              data-testid="button-toggle-lost"
+              className={`h-8 rounded border px-3 text-sm font-medium ${filter === "lost" ? "border-orange-400 bg-orange-50 text-orange-700" : "border-slate-300 bg-white text-slate-800 hover:border-orange-400"}`}
             >
-              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                {s.label}
-              </div>
-              <div className="text-2xl font-black mt-1">{counts[s.key] ?? 0}</div>
+              {filter === "lost" ? "Show all enquiries" : "Lost enquiries"}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={exportVisible}
+              disabled={!filtered.length}
+              data-testid="button-export-enquiries"
+              className="inline-flex h-8 items-center gap-1 rounded border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:border-orange-400 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" /> Export Enquiries
+            </button>
+          </>}
+        />
+        <div className="bg-white p-3">
+          <EnquirySummaryPanels
+            total={busy ? null : counts.all}
+            open={busy ? null : (counts.new ?? 0) + (counts.contacted ?? 0) + (counts.qualified ?? 0)}
+            converted={busy ? null : (counts.converted ?? 0)}
+            lost={busy ? null : (counts.lost ?? 0)}
+            fresh={busy ? null : (counts.new ?? 0)}
+            contacted={busy ? null : (counts.contacted ?? 0)}
+            qualified={busy ? null : (counts.qualified ?? 0)}
+            trialMessage="Not tracked in current enquiry records"
+          />
         </div>
 
         {/* Search + filter row */}
@@ -155,11 +176,23 @@ function StaffLeadsInner() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                aria-label="Search enquiries"
+                data-testid="input-search"
                 placeholder="Search by name, phone, email, gym, class..."
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-lime-100 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500/60 text-sm"
               />
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-lime-50 border border-lime-100 text-lime-700 text-xs font-bold">
+            <select
+              aria-label="Filter enquiry stage"
+              data-testid="select-status-filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            >
+              <option value="all">All stages ({filtered.length})</option>
+              {STATUSES.map((status) => <option key={status.key} value={status.key}>{status.label} ({counts[status.key] ?? 0})</option>)}
+            </select>
+            <div className="hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-lime-50 border border-lime-100 text-lime-700 text-xs font-bold">
               <Filter className="h-3.5 w-3.5" />
               {filter === "all" ? "All statuses" : STATUSES.find((s) => s.key === filter)?.label}
               <span className="ml-1 text-slate-500">({filtered.length})</span>
@@ -391,15 +424,9 @@ function StaffLeadsInner() {
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Assigned To
                 </label>
-                <input
-                  defaultValue={editing.assignedTo}
-                  onBlur={(e) =>
-                    e.target.value !== editing.assignedTo &&
-                    update(editing.id, { assignedTo: e.target.value })
-                  }
-                  placeholder="Sales rep name or email"
-                  className="mt-2 w-full px-3 py-2 rounded-xl border border-lime-100 text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
-                />
+                <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                  {editing.assignedTo || "Unassigned"}
+                </p>
               </div>
 
               <div>
@@ -435,7 +462,7 @@ function StaffLeadsInner() {
 
 export default function StaffLeads() {
   return (
-    <PermissionGate perm="lead.manage">
+    <PermissionGate perm="enquiry.manage">
       <StaffLeadsInner />
     </PermissionGate>
   );

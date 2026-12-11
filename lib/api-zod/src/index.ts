@@ -6,3 +6,5 @@ export * from "./generated/types";
 export { GetPackageBookingParams, ApplyReferralCodeBody, StoreCheckoutResponse, SetNotificationSoundBody } from "./generated/api";
 export { EnrollMemberJourneyBody, SubmitMyMemberJourneyFeedbackBody } from "./generated/api";
 export { GetAdminTrainerCategoriesParams, ListCoachCategoryTrainersParams, UpdateAdminTrainerCategoriesParams } from "./generated/api";
+export { ListPartnerMemberProfileActionsParams } from "./generated/api";
+export { RemoveStaffYoactivTrainerPhotoParams, SetStaffYoactivTrainerPhotoBody } from "./generated/api";

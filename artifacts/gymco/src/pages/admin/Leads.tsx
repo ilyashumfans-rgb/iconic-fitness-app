@@ -3,6 +3,8 @@ import * as XLSX from "xlsx";
 import { AdminLayout, AdminCard } from "@/components/admin/AdminLayout";
 import { adminApi } from "@/lib/adminApi";
 import { MemberAvatar } from "@/components/admin/MemberAvatar";
+import { EnquiryRegisterHeader, EnquirySummaryPanels, exportEnquiryRows } from "@/components/enquiries/EnquiryRegisterChrome";
+import { inDateRange, type DateRange } from "@/lib/enquiryFilters";
 import {
   Inbox,
   Loader2,
@@ -21,7 +23,9 @@ import {
   CheckCheck,
   XCircle,
   Clock,
+  History,
   Send,
+  Download as DownloadIcon,
 } from "lucide-react";
 
 type LeadMessage = {
@@ -35,6 +39,21 @@ type LeadMessage = {
   twilioSid: string | null;
   errorMessage: string | null;
   createdAt: string;
+};
+
+type LeadAssignmentEvent = {
+  id: number;
+  eventType: string;
+  fromAssigneeType: string | null;
+  fromAssigneeId: number | null;
+  fromAssigneeName: string | null;
+  toAssigneeType: string | null;
+  toAssigneeId: number | null;
+  toAssigneeName: string | null;
+  actorType: string;
+  actorId: number | null;
+  actorName: string;
+  occurredAt: string;
 };
 
 type Lead = {
@@ -54,6 +73,7 @@ type Lead = {
   source: string;
   status: string;
   assignedTo: string;
+  assignedStaffId: number | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -111,21 +131,43 @@ type ImportResult = {
   errors: { row: number; error: string }[];
 };
 
-export default function AdminLeads() {
+export default function AdminLeads({
+  embedded = false,
+}: { embedded?: boolean; params?: import("wouter").RouteComponentProps["params"] } = {}) {
   const [rows, setRows] = useState<Lead[]>([]);
+  const [assignableStaff, setAssignableStaff] = useState<
+    { id: number; name: string; email: string; isActive: boolean }[]
+  >([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
+  const [rangeDraft, setRangeDraft] = useState<DateRange>("all");
+  const [range, setRange] = useState<DateRange>("all");
   const [editing, setEditing] = useState<Lead | null>(null);
   const [leadMessages, setLeadMessages] = useState<LeadMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [assignmentHistory, setAssignmentHistory] = useState<LeadAssignmentEvent[]>([]);
+  const [assignmentHistoryLoading, setAssignmentHistoryLoading] = useState(false);
+  const [assignmentHistoryError, setAssignmentHistoryError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [importErr, setImportErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    adminApi.staff
+      .list()
+      .then((staff) => setAssignableStaff(staff as {
+        id: number;
+        name: string;
+        email: string;
+        isActive: boolean;
+      }[]))
+      .catch((e) => setErr(e?.message ?? String(e)));
+  }, []);
 
   // Load delivery log whenever a lead drawer is opened.
   useEffect(() => {
@@ -140,6 +182,22 @@ export default function AdminLeads() {
       .then((msgs) => setLeadMessages(msgs))
       .catch(() => setLeadMessages([]))
       .finally(() => setMessagesLoading(false));
+  }, [editing?.id]);
+
+  useEffect(() => {
+    setAssignmentHistoryError(null);
+    if (!editing) {
+      setAssignmentHistory([]);
+      return;
+    }
+    setAssignmentHistoryLoading(true);
+    adminApi.leads
+      .assignmentHistory(editing.id)
+      .then((events) => setAssignmentHistory(events))
+      .catch((e) =>
+        setAssignmentHistoryError(e?.message ?? "Could not load assignment history."),
+      )
+      .finally(() => setAssignmentHistoryLoading(false));
   }, [editing?.id]);
 
   // Manually (re)send the lead welcome WhatsApp/SMS and refresh the log.
@@ -275,16 +333,21 @@ export default function AdminLeads() {
   };
   useEffect(load, []);
 
+  const scopedRows = useMemo(
+    () => rows.filter((row) => inDateRange(row.createdAt, range)),
+    [rows, range],
+  );
+
   const counts = useMemo(() => {
-    const m: Record<string, number> = { all: rows.length };
+    const m: Record<string, number> = { all: scopedRows.length };
     for (const s of STATUSES) m[s.key] = 0;
-    for (const r of rows) m[r.status] = (m[r.status] ?? 0) + 1;
+    for (const r of scopedRows) m[r.status] = (m[r.status] ?? 0) + 1;
     return m;
-  }, [rows]);
+  }, [scopedRows]);
 
   const filtered = useMemo(() => {
     const ql = q.toLowerCase().trim();
-    return rows.filter((r) => {
+    return scopedRows.filter((r) => {
       if (filter !== "all" && r.status !== filter) return false;
       if (!ql) return true;
       return (
@@ -296,7 +359,9 @@ export default function AdminLeads() {
         r.city.toLowerCase().includes(ql)
       );
     });
-  }, [rows, filter, q]);
+  }, [scopedRows, filter, q]);
+
+  const exportVisible = () => exportEnquiryRows(filtered, "iconic-fitness-enquiries.xlsx");
 
   const update = async (id: number, patch: Record<string, unknown>) => {
     try {
@@ -319,10 +384,7 @@ export default function AdminLeads() {
     }
   };
 
-  return (
-    <AdminLayout
-      title="Leads (CRM)"
-      actions={
+  const actions = (
         <div className="flex items-center gap-2">
           <button
             onClick={downloadTemplate}
@@ -353,9 +415,37 @@ export default function AdminLeads() {
             }}
           />
         </div>
-      }
-    >
-      <div className="space-y-6">
+  );
+  const content = (
+    <>
+      {embedded && <div className="mb-3 flex justify-end">{actions}</div>}
+      <div className="space-y-3 rounded-lg bg-slate-100 p-1 -m-1">
+        <EnquiryRegisterHeader
+          rangeDraft={rangeDraft}
+          onRangeDraftChange={setRangeDraft}
+          onApplyRange={() => setRange(rangeDraft)}
+          rangeApplied={range !== rangeDraft}
+          actions={<>
+            <button
+              type="button"
+              onClick={() => setFilter((current) => current === "lost" ? "all" : "lost")}
+              aria-pressed={filter === "lost"}
+              data-testid="button-toggle-lost"
+              className={`h-8 rounded border px-3 text-sm font-medium ${filter === "lost" ? "border-orange-400 bg-orange-50 text-orange-700" : "border-slate-300 bg-white text-slate-800 hover:border-orange-400"}`}
+            >
+              {filter === "lost" ? "Show all enquiries" : "Lost enquiries"}
+            </button>
+            <button
+              type="button"
+              onClick={exportVisible}
+              disabled={!filtered.length}
+              data-testid="button-export-enquiries"
+              className="inline-flex h-8 items-center gap-1 rounded border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:border-orange-400 disabled:opacity-50"
+            >
+              <DownloadIcon className="h-3.5 w-3.5" /> Export Enquiries
+            </button>
+          </>}
+        />
         {(importErr || importResult) && (
           <AdminCard className="p-4">
             {importErr && (
@@ -396,37 +486,17 @@ export default function AdminLeads() {
             )}
           </AdminCard>
         )}
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-          <button
-            onClick={() => setFilter("all")}
-            className={`text-left rounded-2xl p-4 border transition ${
-              filter === "all"
-                ? "bg-gradient-to-br from-lime-500 to-green-500 text-white border-transparent shadow-md"
-                : "bg-white border-lime-100 hover:border-lime-300"
-            }`}
-          >
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-              All Leads
-            </div>
-            <div className="text-2xl font-black mt-1">{counts.all}</div>
-          </button>
-          {STATUSES.map((s) => (
-            <button
-              key={s.key}
-              onClick={() => setFilter(s.key)}
-              className={`text-left rounded-2xl p-4 border transition ${
-                filter === s.key
-                  ? "bg-gradient-to-br from-lime-500 to-green-500 text-white border-transparent shadow-md"
-                  : "bg-white border-lime-100 hover:border-lime-300"
-              }`}
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                {s.label}
-              </div>
-              <div className="text-2xl font-black mt-1">{counts[s.key] ?? 0}</div>
-            </button>
-          ))}
+        <div className="bg-white p-3">
+          <EnquirySummaryPanels
+            total={busy ? null : counts.all}
+            open={busy ? null : (counts.new ?? 0) + (counts.contacted ?? 0) + (counts.qualified ?? 0)}
+            converted={busy ? null : (counts.converted ?? 0)}
+            lost={busy ? null : (counts.lost ?? 0)}
+            fresh={busy ? null : (counts.new ?? 0)}
+            contacted={busy ? null : (counts.contacted ?? 0)}
+            qualified={busy ? null : (counts.qualified ?? 0)}
+            trialMessage="Not tracked in current enquiry records"
+          />
         </div>
 
         {/* Search + filter row */}
@@ -437,11 +507,23 @@ export default function AdminLeads() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                aria-label="Search enquiries"
+                data-testid="input-search"
                 placeholder="Search by name, phone, email, gym, class..."
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-lime-100 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500/60 text-sm"
               />
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-lime-50 border border-lime-100 text-lime-700 text-xs font-bold">
+            <select
+              aria-label="Filter enquiry stage"
+              data-testid="select-status-filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+            >
+              <option value="all">All stages ({filtered.length})</option>
+              {STATUSES.map((status) => <option key={status.key} value={status.key}>{status.label} ({counts[status.key] ?? 0})</option>)}
+            </select>
+            <div className="hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-lime-50 border border-lime-100 text-lime-700 text-xs font-bold">
               <Filter className="h-3.5 w-3.5" />
               {filter === "all" ? "All statuses" : STATUSES.find((s) => s.key === filter)?.label}
               <span className="ml-1 text-slate-500">({filtered.length})</span>
@@ -678,15 +760,36 @@ export default function AdminLeads() {
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Assigned To
                 </label>
-                <input
-                  defaultValue={editing.assignedTo}
-                  onBlur={(e) =>
-                    e.target.value !== editing.assignedTo &&
-                    update(editing.id, { assignedTo: e.target.value })
+                <select
+                  value={
+                    editing.assignedStaffId ??
+                    (editing.assignedTo ? "legacy" : "")
                   }
-                  placeholder="Sales rep name or email"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    update(editing.id, {
+                      assignedStaffId: value ? Number(value) : null,
+                    });
+                  }}
                   className="mt-2 w-full px-3 py-2 rounded-xl border border-lime-100 text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
-                />
+                >
+                  <option value="">Unassigned</option>
+                  {assignableStaff.map((person) => (
+                    <option
+                      key={person.id}
+                      value={person.id}
+                      disabled={!person.isActive}
+                    >
+                      {person.name} · {person.email}
+                      {!person.isActive ? " · inactive" : ""}
+                    </option>
+                  ))}
+                  {editing.assignedTo && editing.assignedStaffId === null && (
+                    <option value="legacy" disabled>
+                      {editing.assignedTo} · legacy or ambiguous
+                    </option>
+                  )}
+                </select>
               </div>
 
               <div>
@@ -706,6 +809,60 @@ export default function AdminLeads() {
                 <div className="text-[10px] text-slate-400 mt-1">
                   Auto-saves when you click out of the field.
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-lime-100 p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <History className="h-3.5 w-3.5 text-lime-600" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Assignment history
+                  </span>
+                </div>
+                {assignmentHistoryLoading ? (
+                  <div className="text-xs text-slate-400 flex items-center gap-1.5">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Loading history…
+                  </div>
+                ) : assignmentHistoryError ? (
+                  <div className="text-xs text-red-600">{assignmentHistoryError}</div>
+                ) : assignmentHistory.length === 0 ? (
+                  <div className="text-xs text-slate-400">
+                    No recorded handoffs for this lead.
+                  </div>
+                ) : (
+                  <ol className="space-y-3">
+                    {assignmentHistory.map((event) => {
+                      const from = event.fromAssigneeName || "Unassigned";
+                      const to = event.toAssigneeName || "Unassigned";
+                      const summary =
+                        event.eventType === "baseline"
+                          ? `Known assignment: ${to}`
+                          : event.eventType === "unassigned"
+                          ? `${from} → Unassigned`
+                          : event.eventType === "reassigned"
+                            ? `${from} → ${to}`
+                            : `Assigned to ${to}`;
+                      const actor =
+                        event.actorName ||
+                        (event.actorId === null
+                          ? event.actorType
+                          : `${event.actorType} #${event.actorId}`);
+                      return (
+                        <li
+                          key={event.id}
+                          className="border-l-2 border-lime-300 pl-3 text-xs"
+                        >
+                          <div className="font-semibold text-slate-800">{summary}</div>
+                          <div className="text-slate-500 mt-0.5">
+                            {new Date(event.occurredAt).toLocaleString("en-IN")}
+                            {event.eventType === "baseline"
+                              ? " · current assignment when tracking began; earlier handoffs are unavailable"
+                              : ` · by ${actor}`}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
               </div>
 
               {/* Message delivery log */}
@@ -831,6 +988,7 @@ export default function AdminLeads() {
           </div>
         </div>
       ) : null}
-    </AdminLayout>
+    </>
   );
+  return embedded ? content : <AdminLayout title="Enquiries" actions={actions}>{content}</AdminLayout>;
 }

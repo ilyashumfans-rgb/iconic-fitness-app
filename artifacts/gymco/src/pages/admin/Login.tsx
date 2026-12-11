@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useSignIn, useUser, useClerk } from "@clerk/react";
 import { adminApi } from "@/lib/adminApi";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { CrmLogo } from "@/components/CrmLogo";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -62,8 +63,8 @@ export default function AdminLogin() {
     setErr(null);
     setBusy(true);
     try {
-      await adminApi.login(email, password);
-      navigate("/admin");
+      const admin = await adminApi.login(email, password);
+      navigate(admin.role === "superadmin" ? "/admin" : "/admin/central-panel?view=dashboard");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Login failed");
     } finally {
@@ -146,8 +147,8 @@ export default function AdminLogin() {
     setErr(null);
     setGoogleBusy(true);
     try {
-      await adminApi.googleLogin();
-      navigate("/admin");
+      const admin = await adminApi.googleLogin();
+      navigate(admin.role === "superadmin" ? "/admin" : "/admin/central-panel?view=dashboard");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Not authorized as admin");
     } finally {
@@ -170,9 +171,7 @@ export default function AdminLogin() {
     <div className="min-h-screen bg-gradient-to-br from-lime-50 via-white to-green-50 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-br from-lime-500 to-green-500 shadow-lg shadow-lime-500/30">
-            <ShieldCheck className="h-7 w-7 text-white" />
-          </div>
+          <CrmLogo className="mx-auto h-20 w-20" />
           <div className="mt-4 text-3xl font-extrabold tracking-tight bg-gradient-to-r from-lime-500 to-green-500 bg-clip-text text-transparent">
             Iconic Fitness
           </div>

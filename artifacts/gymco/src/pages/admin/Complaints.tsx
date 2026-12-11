@@ -51,7 +51,7 @@ function lastActivityAt(r: Complaint) {
   return Math.max(created, followed);
 }
 
-export default function AdminComplaints() {
+export function ComplaintsContent() {
   const [rows, setRows] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -106,7 +106,6 @@ export default function AdminComplaints() {
   }, [rows, q, statusFilter]);
 
   return (
-    <AdminLayout title="Complaints">
       <div className="space-y-4">
         <AdminCard className="p-3 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
@@ -272,6 +271,13 @@ export default function AdminComplaints() {
           </div>
         )}
       </div>
+  );
+}
+
+export default function AdminComplaints() {
+  return (
+    <AdminLayout title="Complaints">
+      <ComplaintsContent />
     </AdminLayout>
   );
 }

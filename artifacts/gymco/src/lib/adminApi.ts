@@ -1,4 +1,15 @@
 import type { Ticket, TicketDetail, NewTicketInput } from "./tickets";
+import type {
+  ManualInvoice,
+  ManualInvoiceCustomer,
+  ManualInvoiceCustomerInviteInput,
+  ManualInvoiceCustomerInviteResponse,
+  ManualInvoiceDeliveryInput,
+  ManualInvoiceInput,
+  ManualInvoicePaymentInput,
+  AdminStaffSalesSettingsResponse,
+  StaffSalesSettingsUpdate,
+} from "@workspace/api-client-react";
 
 const BASE = "/api";
 
@@ -7,6 +18,15 @@ export type AdminUser = {
   email: string;
   name: string;
   role: string;
+};
+
+export type AccessFeature = {
+  key: string;
+  label: string;
+  help: string;
+  group: string;
+  accounts: string[];
+  partnerTeamAssignable?: boolean;
 };
 
 export type HomeSlide = {
@@ -28,6 +48,7 @@ export type YoactivBranchOption = {
   gymId: number | null;
   branchName: string | null;
   gymLabel: string | null;
+  ptBranchId: number | null;
 };
 
 export type YoactivAdminPackage = {
@@ -49,6 +70,7 @@ export type YoactivStaffTrainer = {
   name: string;
   mobile: string;
   photoUrl: string | null;
+  sourceBranchId?: number;
 };
 
 export type YoactivMemberRow = {
@@ -58,23 +80,34 @@ export type YoactivMemberRow = {
   email: string;
   status: string;
   photoUrl: string | null;
+  sourceBranchId?: number;
 };
 
 export type YoactivMemberDetail = {
   memberId: number | null;
   name: string;
-  memberships: {
-    branchId: number;
-    branchName: string;
-    planName: string;
-    serviceName: string;
-    status: string;
-    startDate: string | null;
-    expiryDate: string | null;
-    sessionsTotal: number | null;
-    sessionsUsed: number | null;
-    amountInr: number | null;
-  }[];
+  memberships: YoactivMembershipRow[];
+};
+
+export type YoactivMembershipRow = {
+  branchId: number;
+  branchName: string;
+  planName: string;
+  serviceName: string;
+  status: string;
+  startDate: string | null;
+  expiryDate: string | null;
+  sessionsTotal: number | null;
+  sessionsUsed: number | null;
+  billId: string;
+  invoiceDate: string | null;
+  amountInr: number | null;
+  discountInr: number | null;
+};
+
+export type YoactivMemberWorkbook = {
+  members: Array<YoactivMemberRow & { branchId: number }>;
+  memberships: (YoactivMembershipRow & { memberId: number })[];
 };
 
 export type PackageCategoryRow = {
@@ -211,10 +244,10 @@ export const adminApi = {
         method: "POST",
         body: JSON.stringify({ password }),
       }),
-    impersonate: (id: number) =>
+    impersonate: (id: number, gymId?: number) =>
       request<{ ok: true; redirectTo: string }>(
         `/admin/partners/${id}/impersonate`,
-        { method: "POST" },
+        { method: "POST", ...(gymId !== undefined ? { body: JSON.stringify({ gymId }) } : {}) },
       ),
     qrLogin: (id: number) =>
       request<{
@@ -240,6 +273,10 @@ export const adminApi = {
         }>;
       }>(`/admin/partners/${id}/documents`),
   },
+  accessCatalog: () =>
+    request<{ rights: AccessFeature[]; partnerRights: AccessFeature[] }>(
+      "/admin/staff-categories",
+    ),
   products: {
     list: () => request<any[]>("/admin/products"),
     create: (body: Record<string, unknown>) =>
@@ -297,6 +334,36 @@ export const adminApi = {
     list: () => request<any[]>("/admin/orders"),
     update: (id: number, body: Record<string, unknown>) =>
       request<any>(`/admin/orders/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+  },
+  manualInvoices: {
+    searchCustomers: (q?: string) =>
+      request<ManualInvoiceCustomer[]>(
+        `/admin/manual-invoices/customers${q ? `?q=${encodeURIComponent(q)}` : ""}`,
+      ),
+    inviteCustomer: (body: ManualInvoiceCustomerInviteInput) =>
+      request<ManualInvoiceCustomerInviteResponse>(
+        "/admin/manual-invoices/customers/invite",
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+        },
+      ),
+    list: () => request<ManualInvoice[]>("/admin/manual-invoices"),
+    create: (body: ManualInvoiceInput) =>
+      request<ManualInvoice>("/admin/manual-invoices", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    deliver: (id: number, body: ManualInvoiceDeliveryInput) =>
+      request<ManualInvoice>(`/admin/manual-invoices/${id}/deliver`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    markPaid: (id: number, body: ManualInvoicePaymentInput) =>
+      request<ManualInvoice>(`/admin/manual-invoices/${id}/payment`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -386,6 +453,18 @@ export const adminApi = {
   },
   staff: {
     list: () => request<any[]>("/admin/staff"),
+    rosterDownloads: () =>
+      request<
+        {
+          id: number;
+          staffId: number;
+          staffName: string;
+          staffEmail: string;
+          gymId: number;
+          gymName: string;
+          downloadedAt: string;
+        }[]
+      >("/admin/staff/roster-downloads"),
     branches: () =>
       request<
         {
@@ -494,6 +573,21 @@ export const adminApi = {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
+    assignmentHistory: (id: number) =>
+      request<{
+        id: number;
+        eventType: string;
+        fromAssigneeType: string | null;
+        fromAssigneeId: number | null;
+        fromAssigneeName: string | null;
+        toAssigneeType: string | null;
+        toAssigneeId: number | null;
+        toAssigneeName: string | null;
+        actorType: string;
+        actorId: number | null;
+        actorName: string;
+        occurredAt: string;
+      }[]>(`/admin/leads/${id}/assignment-history`),
     remove: (id: number) =>
       request<{ ok: true }>(`/admin/leads/${id}`, { method: "DELETE" }),
     import: (rows: Record<string, unknown>[]) =>
@@ -515,6 +609,9 @@ export const adminApi = {
         whatsappFrom: string;
         smsEnabled: boolean;
         whatsappEnabled: boolean;
+        billingEmailFrom: string;
+        billingWhatsappContentSid: string;
+        w4uInvoiceTemplateName: string;
         leadWelcomeTemplate: string;
         memberWelcomeTemplate: string;
         nudgeEnabled: boolean;
@@ -588,6 +685,25 @@ export const adminApi = {
       }),
     remove: (id: number) =>
       request<{ ok: true }>(`/admin/faqs/${id}`, { method: "DELETE" }),
+  },
+  memberBillNotes: {
+    list: (status: "pending" | "approved" | "rejected" | "all") =>
+      request<import("@/components/staff/MemberBillsPanel").MemberBillRow[]>(
+        `/admin/member-bills/notes?status=${status}`,
+      ),
+    review: (id: number, status: "approved" | "rejected") =>
+      request<{ ok: true }>(`/admin/member-bills/${id}/note-status`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      }),
+  },
+  employeeDiscounts: {
+    list: () => request<EmployeeDiscountRecord[]>("/admin/employee-discounts"),
+    create: (body: EmployeeDiscountBody) =>
+      request<EmployeeDiscountRecord>("/admin/employee-discounts", { method: "POST", body: JSON.stringify(body) }),
+    update: (id: number, body: EmployeeDiscountBody) =>
+      request<EmployeeDiscountRecord>(`/admin/employee-discounts/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+    remove: (id: number) => request<{ ok: true }>(`/admin/employee-discounts/${id}`, { method: "DELETE" }),
   },
   coupons: {
     list: () => request<any[]>("/admin/coupons"),
@@ -718,14 +834,37 @@ export const adminApi = {
       request<YoactivBranchOption[]>("/admin/yoactiv/branches"),
     members: (branchId: number) =>
       request<YoactivMemberRow[]>(`/admin/yoactiv/members?branchId=${branchId}`),
-    memberDetail: (mobile: string) =>
+    refreshMembers: (branchId: number) =>
+      request<{ memberCount: number; detailsRefreshed: number; detailsFailed: number }>(
+        "/admin/yoactiv/members/refresh",
+        { method: "POST", body: JSON.stringify({ branchId }) },
+      ),
+    exportMembers: (branchId: number) =>
+      request<YoactivMemberWorkbook>(`/admin/yoactiv/members/export?branchId=${branchId}`),
+    importMembers: (branchId: number, members: unknown[], memberships: unknown[]) =>
+      request<{ ok: true; importedMembers: number; importedMemberships: number }>(
+        "/admin/yoactiv/members/import",
+        { method: "POST", body: JSON.stringify({ branchId, members, memberships }) },
+      ),
+    memberDetail: (mobile: string, branchId?: number, memberId?: number) =>
       request<YoactivMemberDetail>(
-        `/admin/yoactiv/members/detail?mobile=${encodeURIComponent(mobile)}`,
+        `/admin/yoactiv/members/detail?${new URLSearchParams({
+          ...(mobile ? { mobile } : {}),
+          ...(branchId !== undefined ? { branchId: String(branchId) } : {}),
+          ...(memberId !== undefined ? { memberId: String(memberId) } : {}),
+        })}`,
       ),
     trainers: (branchId: number) =>
       request<YoactivStaffTrainer[]>(
         `/admin/yoactiv/trainers?branchId=${branchId}`,
       ),
+    syncTrainerDirectory: () =>
+      request<{
+        branchCount: number;
+        branchesSucceeded: number;
+        branchesFailed: number;
+        trainersSaved: number;
+      }>("/admin/yoactiv/trainers/sync", { method: "POST" }),
     staff: (branchId: number) =>
       request<
         (YoactivStaffTrainer & {
@@ -929,6 +1068,42 @@ export const adminApi = {
         body: JSON.stringify(body),
       }),
   },
+  branchSalesTargets: {
+    list: (month?: string) =>
+      request<{
+        month: string;
+        branches: {
+          gymId: number;
+          gymName: string;
+          ownerPartnerId: number | null;
+          targetInr: number | null;
+          incentiveRatePct: number | null;
+        }[];
+      }>(
+        `/admin/branch-sales-targets${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      ),
+    save: (body: {
+      gymId: number;
+      month: string;
+      targetInr: number;
+      incentiveRatePct: number;
+    }) =>
+      request<{ ok: true }>("/admin/branch-sales-targets", {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+  },
+  staffSalesSettings: {
+    list: (month?: string) =>
+      request<AdminStaffSalesSettingsResponse>(
+        `/admin/staff-sales-settings${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+      ),
+    save: (staffId: number, body: StaffSalesSettingsUpdate) =>
+      request<{ ok: boolean }>(`/admin/staff-sales-settings/${staffId}`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+  },
   engagement: {
     overview: () =>
       request<
@@ -982,3 +1157,13 @@ export const adminApi = {
       { method: "POST" },
     ),
 };
+
+export type EmployeeDiscountBody = {
+  employeeName: string;
+  mobile: string;
+  code: string;
+  discountType: "percent" | "flat";
+  discountValue: number;
+  isActive: boolean;
+};
+export type EmployeeDiscountRecord = EmployeeDiscountBody & { id: number; createdAt: string };

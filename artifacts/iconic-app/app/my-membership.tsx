@@ -32,6 +32,7 @@ import {
   RenewalSkeleton,
 } from "@/components/RenewalPanel";
 import { Screen } from "@/components/Screen";
+import { AppBrandMark } from "@/components/AppBrandMark";
 import { ErrorView, LoadingView } from "@/components/ui-bits";
 import { istDateStr, istToday } from "@/lib/dates";
 import { resolveImageUrl } from "@/lib/images";
@@ -445,10 +446,8 @@ function NoLinkedMembershipCard({
       style={styles.membershipCard}
     >
       <View style={styles.brandRow}>
-        <ExpoImage
-          source={require("@/assets/images/auth-logo-mark.png")}
+        <AppBrandMark
           style={styles.brandMark}
-          contentFit="contain"
           accessibilityLabel="Iconic Fitness logo mark"
         />
         <View style={styles.wordmark} accessibilityLabel="Iconic Fitness">

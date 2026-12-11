@@ -29,8 +29,10 @@ export default function AdminSsoCallback() {
     let cancelled = false;
     (async () => {
       try {
-        await adminApi.googleLogin();
-        if (!cancelled) navigate("/admin");
+        const admin = await adminApi.googleLogin();
+        if (!cancelled) {
+          navigate(admin.role === "superadmin" ? "/admin" : "/admin/central-panel?view=dashboard");
+        }
       } catch (e) {
         if (!cancelled) {
           setErr(

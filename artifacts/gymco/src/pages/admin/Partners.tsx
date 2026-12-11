@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AdminLayout, AdminCard } from "@/components/admin/AdminLayout";
-import { adminApi, type YoactivBranchOption } from "@/lib/adminApi";
+import { adminApi, type AccessFeature, type YoactivBranchOption } from "@/lib/adminApi";
 import {
   KeyRound,
   LogIn,
@@ -29,6 +29,7 @@ export default function AdminPartners() {
     name: "",
     phone: "",
     city: "",
+    accessPermissions: [] as string[],
   });
   const [editBusy, setEditBusy] = useState(false);
   const [editGyms, setEditGyms] = useState<any[]>([]);
@@ -37,6 +38,7 @@ export default function AdminPartners() {
     Record<number, { yoactivBranchId: string; yoactivPtBranchId: string }>
   >({});
   const [yoBranches, setYoBranches] = useState<YoactivBranchOption[]>([]);
+  const [partnerAccessFeatures, setPartnerAccessFeatures] = useState<AccessFeature[]>([]);
   const [docsFor, setDocsFor] = useState<any | null>(null);
   const [docs, setDocs] = useState<
     Awaited<ReturnType<typeof adminApi.partners.documents>>["documents"]
@@ -65,6 +67,7 @@ export default function AdminPartners() {
       name: p.name ?? "",
       phone: p.phone ?? "",
       city: p.city ?? "",
+      accessPermissions: Array.isArray(p.accessPermissions) ? p.accessPermissions : [],
     });
     setMsg(null);
     setErr(null);
@@ -126,6 +129,7 @@ export default function AdminPartners() {
         name: editForm.name.trim(),
         phone: editForm.phone.trim(),
         city: editForm.city.trim(),
+        accessPermissions: editForm.accessPermissions,
       });
       for (const g of editGyms) {
         const f = gymBranchForm[g.id];
@@ -160,6 +164,11 @@ export default function AdminPartners() {
       .finally(() => setBusy(false));
   };
   useEffect(load, []);
+  useEffect(() => {
+    void adminApi.accessCatalog()
+      .then((catalog) => setPartnerAccessFeatures(catalog.partnerRights))
+      .catch((error) => setErr(error instanceof Error ? error.message : "Could not load the access catalog."));
+  }, []);
 
   const updateStatus = async (id: number, status: string) => {
     await adminApi.partners.update(id, { status });
@@ -316,6 +325,52 @@ export default function AdminPartners() {
                 }
                 className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-lime-500/60"
               />
+            </div>
+            <div className="sm:col-span-3 rounded-xl border border-slate-700 bg-slate-900/50 p-4">
+              <h4 className="text-sm font-semibold text-white">Partner owner access</h4>
+              <p className="mt-1 text-xs text-slate-400">
+                Choose the features this partner can use. Team logins can only receive features enabled here and marked for team access.
+              </p>
+              {partnerAccessFeatures.length === 0 ? (
+                <p className="mt-3 text-xs text-amber-300">Loading access features…</p>
+              ) : (
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {[...new Set(partnerAccessFeatures.map((feature) => feature.group))].map((group) => (
+                    <fieldset key={group} className="rounded-lg border border-slate-700 p-3">
+                      <legend className="px-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">{group}</legend>
+                      <div className="space-y-2">
+                        {partnerAccessFeatures.filter((feature) => feature.group === group).map((feature) => {
+                          const checked = editForm.accessPermissions.includes(feature.key);
+                          return (
+                            <label key={feature.key} className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-slate-800">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => setEditForm((current) => ({
+                                  ...current,
+                                  accessPermissions: checked
+                                    ? current.accessPermissions.filter((permission) => permission !== feature.key)
+                                    : [...current.accessPermissions, feature.key],
+                                }))}
+                                className="mt-0.5 accent-lime-500"
+                              />
+                              <span className="min-w-0">
+                                <span className="block text-xs font-semibold text-slate-200">
+                                  {feature.label}
+                                  {feature.partnerTeamAssignable
+                                    ? <span className="ml-1.5 text-[10px] font-medium text-lime-300">Can share with team</span>
+                                    : <span className="ml-1.5 text-[10px] font-medium text-slate-500">Owner only</span>}
+                                </span>
+                                <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{feature.help}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="sm:col-span-3 flex gap-2 mt-1">
               <button

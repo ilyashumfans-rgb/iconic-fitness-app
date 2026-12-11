@@ -8,6 +8,7 @@ import {
   waterLogsTable,
   mealLogsTable,
   workoutLogsTable,
+  gymsTable,
 } from "@workspace/db";
 import { asc } from "drizzle-orm";
 import {
@@ -26,10 +27,10 @@ const router: IRouter = Router();
 const SYSTEM_PROMPT = `You are the friendly AI assistant for Iconic Fitness, one of Bengaluru's leading fitness chains. Answer member and visitor questions clearly, warmly, and concisely. Only use the information below. If you don't know an answer, say so politely and suggest contacting the team on WhatsApp at +91 94800 00248. Do not invent prices, timings, or branches. Keep replies short and helpful. Do not use emojis.
 
 ABOUT
-Iconic Fitness is one of Bengaluru's leading fitness chains, offering premium gym facilities, certified personal training, group classes, and in-house diet consultations across 17 branches in Bengaluru. The mission is to help members transform their fitness safely and effectively through expert coaching and a supportive community.
+Iconic Fitness is one of Bengaluru's leading fitness chains, offering premium gym facilities, certified personal training, group classes, and in-house diet consultations across {{BRANCH_COUNT}} verified branches in Bengaluru. The mission is to help members transform their fitness safely and effectively through expert coaching and a supportive community.
 
 BRANCHES (all memberships give access to every location)
-Koramangala (1st Block, ST Bed, 5th Block, 7th Block), BTM Layout & Thavarekere, Maruti Nagar, HSR Layout (Sector 2 & 7), Indiranagar (80 Feet Road), JP Nagar (7th Phase & Puttanahalli), Bellandur (Green Glen Layout & next to Centro Mall), Marathahalli, Whitefield - Seegehalli, and Sarjapur.
+{{BRANCH_LIST}}
 
 OPERATING HOURS
 Most branches: 5:00 AM to 11:00 PM. Some branches open until 12:00 AM. Open 7 days a week, all year round.
@@ -72,6 +73,36 @@ Iconic Fitness is open for franchise partnerships. For franchise queries, contac
 
 CONTACT
 For membership and general enquiries: call +91 70263 22322 (IVR), email support@iconicfitnessindia.com or iconicfitnessindia@gmail.com, or visit www.iconicfitnessindia.com. WhatsApp: +91 94800 00248.`;
+
+async function loadVerifiedGymNames(): Promise<string[]> {
+  const gyms = await db
+    .select({ name: gymsTable.name })
+    .from(gymsTable)
+    .where(eq(gymsTable.isVerified, true))
+    .orderBy(asc(gymsTable.name));
+  return gyms.map((gym) => gym.name.trim()).filter(Boolean);
+}
+
+async function buildSystemPrompt(): Promise<string> {
+  const branchNames = await loadVerifiedGymNames();
+  return SYSTEM_PROMPT
+    .replaceAll("{{BRANCH_COUNT}}", String(branchNames.length))
+    .replace(
+      "{{BRANCH_LIST}}",
+      branchNames.length > 0
+        ? branchNames.join(", ")
+        : "No verified gym locations are currently listed.",
+    );
+}
+
+async function buildGymDirectoryContext(): Promise<string> {
+  const branchNames = await loadVerifiedGymNames();
+  return `CURRENT VERIFIED GYM DIRECTORY\n${branchNames.length} verified locations: ${
+    branchNames.length > 0
+      ? branchNames.join(", ")
+      : "No verified gym locations are currently listed."
+  }`;
+}
 
 // Admin-managed FAQ knowledge: whatever staff add in the admin panel is
 // appended to the AI's system prompt so it can answer with that content.
@@ -133,7 +164,7 @@ router.post("/ai/chat", async (req, res): Promise<void> => {
       model: "gpt-5.4",
       max_completion_tokens: 8192,
       messages: [
-        { role: "system", content: `${SYSTEM_PROMPT}${await loadFaqKnowledge()}` },
+        { role: "system", content: `${await buildSystemPrompt()}${await loadFaqKnowledge()}` },
         ...parsed.data.messages.map((m) => ({
           role: m.role,
           content: m.content,
@@ -933,7 +964,7 @@ router.post("/ai/coach", requireUser, async (req, res): Promise<void> => {
     const messages: any[] = [
       {
         role: "system",
-        content: `${COACH_SYSTEM_PROMPT}\n\n${context}${await loadFaqKnowledge()}`,
+        content: `${COACH_SYSTEM_PROMPT}\n\n${await buildGymDirectoryContext()}\n\n${context}${await loadFaqKnowledge()}`,
       },
       ...parsed.data.messages.map((m) => ({ role: m.role, content: m.content })),
     ];

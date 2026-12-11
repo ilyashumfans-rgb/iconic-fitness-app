@@ -4,6 +4,9 @@ import type { OnlineBill } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MemberAvatar } from "@/components/admin/MemberAvatar";
+import { CrmLogo } from "@/components/CrmLogo";
+import { BILLING_COMPANY_NAME, BILLING_GSTIN } from "@/lib/billingIdentity";
 
 type Query = {
   data?: OnlineBill[];
@@ -106,7 +109,7 @@ export function OnlineBillingList({ query, scopeNote }: { query: Query; scopeNot
             return <tr key={`${b.kind}-${b.id}`} className={c === "refund_pending" ? "bg-red-50/40" : "hover:bg-lime-50/30"} data-testid={`row-bill-${b.kind}-${b.id}`}>
               <td className="px-4 py-3"><span className={`mr-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${b.kind === "plan" ? "bg-violet-100 text-violet-800" : "bg-slate-100 text-slate-700"}`}>{b.kind}</span><span className="font-medium">{b.description}</span>
                 {b.invoiceNumber && <div className="mt-0.5 font-mono text-[11px] text-slate-500">{b.invoiceNumber}</div>}</td>
-              <td className="px-4 py-3">{b.memberName}</td>
+              <td className="px-4 py-3"><div className="flex items-center gap-2"><MemberAvatar name={b.memberName} avatarUrl={b.memberAvatarUrl} size={32} /><span>{b.memberName}</span></div></td>
               <td className="px-4 py-3">{b.trainerName}<div className="text-xs text-slate-500">{b.branchName}</div></td>
               <td className="px-4 py-3 whitespace-nowrap text-xs">{b.startsAt ? (b.kind === "plan" ? istD(b.startsAt) : istDT(b.startsAt)) : "—"}{b.endsAt && b.kind === "plan" ? ` – ${istD(b.endsAt)}` : ""}</td>
               <td className="px-4 py-3 text-xs">{STATUS_LABEL[b.status] ?? b.status}</td>
@@ -148,15 +151,17 @@ function InvoiceModal({ bill: b, onClose }: { bill: OnlineBill; onClose: () => v
     <div role="dialog" aria-modal="true" aria-labelledby="receipt-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
       <div className="flex items-start justify-between bg-slate-900 p-5 text-white">
         <div>
-          <img src={`${import.meta.env.BASE_URL}media/iconic-fitness-logo-transparent.png`} alt="Iconic Fitness" className="h-10 w-auto" />
+          <CrmLogo className="h-10 w-10" />
           <p id="receipt-title" className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-lime-300">Payment receipt · Online coaching</p>
           <p className="mt-1 font-mono text-sm">{b.invoiceNumber}</p>
+          <p className="mt-2 text-[11px] text-slate-300">{BILLING_COMPANY_NAME} · GSTIN {BILLING_GSTIN}</p>
         </div>
         <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 hover:bg-white/10"><X className="h-5 w-5" /></button>
       </div>
       <div className="space-y-4 p-5">
         <section className="divide-y rounded-xl border px-4 py-1">
-          <Row l="Member" v={b.memberName} /><Row l="Coach" v={b.trainerName} /><Row l="Branch" v={b.branchName} />
+          <div className="flex items-center justify-between gap-4 py-1.5 text-sm"><span className="text-slate-500">Member</span><span className="flex items-center gap-2 text-right font-medium"><MemberAvatar name={b.memberName} avatarUrl={b.memberAvatarUrl} size={28} />{b.memberName}</span></div>
+          <Row l="Coach" v={b.trainerName} /><Row l="Branch" v={b.branchName} />
         </section>
         <section className="divide-y rounded-xl border px-4 py-1">
           <Row l="Description" v={b.description} />

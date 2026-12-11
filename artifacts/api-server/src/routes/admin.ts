@@ -28,7 +28,14 @@ import {
   packageBookingsTable,
   packageCategoriesTable,
   appSettingsTable,
+  pool,
 } from "@workspace/db";
+import { ListAdminYoactivBranchesResponse } from "@workspace/api-zod";
+import {
+  EXISTING_PARTNER_OWNER_DEFAULTS,
+  PARTNER_ACCESS_FEATURES,
+  cleanPartnerPermissions,
+} from "../lib/accessCatalog";
 import { SHIPPING_SETTING_KEY, storeShippingInr } from "./store";
 import {
   SIGNUP_BONUS_SETTING_KEY,
@@ -41,7 +48,12 @@ import {
   requireSuperAdmin,
   verifyPassword,
 } from "../lib/adminAuth";
-import { STAFF_PERMISSIONS } from "../lib/staffAuth";
+import { expandLegacyStaffPermissions, STAFF_PERMISSIONS } from "../lib/staffAuth";
+import {
+  enforceStaffCategoryPermissionCeiling,
+  getAssignedStaffCategoryKey,
+  isRestrictedLegacyCategory,
+} from "../lib/staffCategoryPolicy";
 import {
   MEMBER_USERNAME_RULE,
   normalizeMemberUsername,
@@ -50,9 +62,10 @@ import {
   forceReseedFromSnapshot,
   syncMissingPackageCatalog,
 } from "../lib/seedFromSnapshot";
+import { listStaffRosterDownloads } from "../lib/staffRosterAudit";
+import { staffEmployeeCode } from "../lib/staffEmployeeCode";
+import { normalizeOtpPhone } from "../lib/whatsappOtp";
 import {
-  fetchYoactivMemberByMobile,
-  fetchYoactivMemberList,
   fetchYoactivBranchTrainers,
   fetchYoactivBranchStaff,
   normalizeMobile,
@@ -67,13 +80,17 @@ import {
 } from "../lib/yoactivPackagePrefs";
 import {
   yoactivBranchName,
-  yoactivMembershipBranchId,
   yoactivPeopleDirectoryBranchId,
 } from "../lib/yoactivBranchNames";
+import { listBranchMembers } from "../lib/memberDirectoryStore";
 import {
   fetchTrainerEnquiryRows,
   TRAINER_ENQUIRY_SOURCE,
 } from "../lib/trainerEnquiryLeads";
+import {
+  currentYoactivTrainersForGym,
+  syncYoactivTrainerDirectory,
+} from "../lib/yoactivTrainerDirectory";
 import {
   fetchPtAssignmentMap,
   ptAssignTargetGymId,
@@ -93,6 +110,7 @@ import {
 } from "../lib/trainerPhotos";
 import { DEFAULT_PRODUCT_CATEGORIES } from "../lib/productCategories.js";
 import { checkPrivilegedSsoPasswordGate } from "../lib/privilegedSsoPasswordGate";
+import { isStaffCategory } from "../lib/staffCategories";
 
 const loadAdminRole = async (id: number): Promise<string | undefined> => {
   const [row] = await db
@@ -761,6 +779,11 @@ router.get(
         notes: p.notes,
         kind: p.kind,
         commissionPct: p.commissionPct,
+        accessPermissions: p.accessPermissionsConfigured
+          ? cleanPartnerPermissions(p.accessPermissions)
+          : p.kind === "vendor" || p.status === "suspended"
+            ? []
+            : [...EXISTING_PARTNER_OWNER_DEFAULTS],
         createdAt: p.createdAt,
       })),
     );
@@ -849,6 +872,8 @@ router.post(
             : {}),
           passwordHash,
           pendingAmenityIds,
+          accessPermissions: [],
+          accessPermissionsConfigured: true,
         })
         .returning();
     } catch (e: unknown) {
@@ -879,8 +904,30 @@ router.patch(
   requireAdmin,
   async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);
-    const { name, phone, status, city, notes, kind, commissionPct } =
-      (req.body ?? {}) as Record<string, unknown>;
+    const {
+      name,
+      phone,
+      status,
+      city,
+      notes,
+      kind,
+      commissionPct,
+      accessPermissions,
+    } = (req.body ?? {}) as Record<string, unknown>;
+    let cleanedAccessPermissions: string[] | undefined;
+    if (accessPermissions !== undefined) {
+      const allowed = new Set(PARTNER_ACCESS_FEATURES.map((feature) => feature.key));
+      if (
+        !Array.isArray(accessPermissions) ||
+        accessPermissions.some((permission) =>
+          typeof permission !== "string" || !allowed.has(permission),
+        )
+      ) {
+        res.status(400).json({ error: "Invalid partner access permissions." });
+        return;
+      }
+      cleanedAccessPermissions = cleanPartnerPermissions(accessPermissions);
+    }
     const commission = clampCommission(commissionPct);
     const [updated] = await db
       .update(partnersTable)
@@ -891,6 +938,10 @@ router.patch(
         ...(city !== undefined && { city: String(city) }),
         ...(notes !== undefined && { notes: String(notes) }),
         ...(typeof kind === "string" && VALID_KINDS.has(kind) && { kind }),
+        ...(cleanedAccessPermissions !== undefined && {
+          accessPermissions: cleanedAccessPermissions,
+          accessPermissionsConfigured: true,
+        }),
         ...(commissionPct !== undefined && commission !== undefined
           ? { commissionPct: commission }
           : {}),
@@ -994,6 +1045,32 @@ router.post(
       });
       return;
     }
+    // Central Panel entry is tied to the selected saved gym, not a name match
+    // or an owner ID trusted from the browser.
+    if (req.body?.gymId !== undefined) {
+      const role = await loadAdminRole(req.session.adminId!);
+      if (role !== "admin" && role !== "superadmin") {
+        res.status(403).json({ error: "Central Panel requires admin access." });
+        return;
+      }
+      const gymId = req.body.gymId;
+      if (!Number.isSafeInteger(gymId) || gymId <= 0) {
+        res.status(400).json({ error: "Invalid branch." });
+        return;
+      }
+      const [gym] = await db
+        .select({ ownerPartnerId: gymsTable.ownerPartnerId })
+        .from(gymsTable)
+        .where(eq(gymsTable.id, gymId));
+      if (!gym || gym.ownerPartnerId !== partner.id) {
+        res.status(409).json({ error: "The selected branch account has changed. Reload the branch list." });
+        return;
+      }
+    }
+    // An earlier team-member session must not constrain or impersonate the
+    // newly selected owner account.
+    delete req.session.partnerStaffId;
+    delete req.session.partnerStaffPermissions;
     req.session.partnerId = partner.id;
     req.session.partnerEmail = partner.email;
     req.session.partnerName = partner.name;
@@ -1592,6 +1669,20 @@ router.delete(
 
 // ───────────────────────────── Memberships ─────────────────────────────
 
+async function validateMembershipCrmGymIds(value: unknown): Promise<number[] | null> {
+  if (!Array.isArray(value)) return null;
+  const parsedIds = value.map((id) => Number(id));
+  if (parsedIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) return null;
+  const ids = [...new Set(parsedIds)];
+  if (ids.length === 0) return [];
+  const existing = await db
+    .select({ id: gymsTable.id })
+    .from(gymsTable)
+    .where(inArray(gymsTable.id, ids));
+  const existingIds = new Set(existing.map((branch) => branch.id));
+  return ids.filter((id) => existingIds.has(id));
+}
+
 router.get(
   "/admin/memberships",
   requireAdmin,
@@ -1605,6 +1696,18 @@ router.get(
   },
 );
 
+function parsePriceLimit(value: unknown): number | null | "invalid" {
+  if (value === null || value === "" || value === undefined) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 && n <= 10_000_000 ? n : "invalid";
+}
+function priceLimitError(price: number, min: number | null, max: number | null): string | null {
+  if (min !== null && max !== null && min > max) return "Minimum price cannot be more than the maximum price.";
+  if (min !== null && price < min) return "Selling price cannot be below the minimum price.";
+  if (max !== null && price > max) return "Selling price cannot be above the maximum price.";
+  return null;
+}
+
 router.post(
   "/admin/memberships",
   requireAdmin,
@@ -1614,9 +1717,44 @@ router.post(
       res.status(400).json({ error: "name and priceInr required" });
       return;
     }
+    const crmGymIds = await validateMembershipCrmGymIds(b.crmGymIds ?? []);
+    if (!crmGymIds) {
+      res.status(400).json({ error: "crmGymIds must contain existing branch IDs" });
+      return;
+    }
+    if (b.showOnline !== undefined && typeof b.showOnline !== "boolean") {
+      res.status(400).json({ error: "showOnline must be a boolean" });
+      return;
+    }
+    const packageType = String(b.packageType ?? "membership");
+    if (!["membership", "personal_training", "one_time_fee", "group_class"].includes(packageType)) {
+      res.status(400).json({ error: "Invalid packageType" });
+      return;
+    }
+    const sessionCount =
+      b.sessionCount == null || b.sessionCount === ""
+        ? null
+        : Number(b.sessionCount);
+    if (sessionCount !== null && (!Number.isInteger(sessionCount) || sessionCount < 0)) {
+      res.status(400).json({ error: "sessionCount must be a non-negative integer or null" });
+      return;
+    }
+    const minPriceInr = parsePriceLimit(b.minPriceInr);
+    const maxPriceInr = parsePriceLimit(b.maxPriceInr);
+    if (minPriceInr === "invalid" || maxPriceInr === "invalid") {
+      res.status(400).json({ error: "Minimum and maximum price must be whole rupee amounts." });
+      return;
+    }
+    const createLimitError = priceLimitError(Number(b.priceInr), minPriceInr, maxPriceInr);
+    if (createLimitError) {
+      res.status(400).json({ error: createLimitError });
+      return;
+    }
     const [created] = await db
       .insert(membershipsTable)
       .values({
+        minPriceInr,
+        maxPriceInr,
         name: String(b.name),
         tagline: String(b.tagline ?? ""),
         billingPeriod: ["monthly", "quarterly", "half_yearly", "yearly", "annual"].includes(String(b.billingPeriod))
@@ -1630,7 +1768,14 @@ router.post(
         badge: String(b.badge ?? ""),
         popular: Boolean(b.popular ?? false),
         imageUrl: String(b.imageUrl ?? ""),
+        showOnline: b.showOnline !== false,
+        crmGymIds,
         categoryId: Math.max(0, Math.trunc(Number(b.categoryId) || 0)),
+        packageType,
+        catalogCategory: String(b.catalogCategory ?? ""),
+        serviceName: String(b.serviceName ?? ""),
+        durationLabel: String(b.durationLabel ?? ""),
+        sessionCount,
       })
       .returning();
     res.status(201).json(created);
@@ -1644,8 +1789,41 @@ router.patch(
     const id = Number(req.params.id);
     const b = (req.body ?? {}) as Record<string, unknown>;
     const patch: Record<string, unknown> = {};
+    if (b.showOnline !== undefined) {
+      if (typeof b.showOnline !== "boolean") {
+        res.status(400).json({ error: "showOnline must be a boolean" });
+        return;
+      }
+      patch.showOnline = b.showOnline;
+    }
+    if (b.crmGymIds !== undefined) {
+      const crmGymIds = await validateMembershipCrmGymIds(b.crmGymIds);
+      if (!crmGymIds) {
+        res.status(400).json({ error: "crmGymIds must contain existing branch IDs" });
+        return;
+      }
+      patch.crmGymIds = crmGymIds;
+    }
     for (const k of ["name", "tagline", "badge", "imageUrl"]) {
       if (b[k] !== undefined) patch[k] = String(b[k]);
+    }
+    if (b.packageType !== undefined) {
+      const packageType = String(b.packageType);
+      if (!["membership", "personal_training", "one_time_fee", "group_class"].includes(packageType)) {
+        res.status(400).json({ error: "Invalid packageType" });
+        return;
+      }
+      patch.packageType = packageType;
+    }
+    for (const k of ["catalogCategory", "serviceName", "durationLabel"]) {
+      if (b[k] !== undefined) patch[k] = String(b[k]);
+    }
+    if (b.sessionCount !== undefined) {
+      if (b.sessionCount !== null && (!Number.isInteger(Number(b.sessionCount)) || Number(b.sessionCount) < 0)) {
+        res.status(400).json({ error: "sessionCount must be a non-negative integer or null" });
+        return;
+      }
+      patch.sessionCount = b.sessionCount === null ? null : Number(b.sessionCount);
     }
     if (b.billingPeriod !== undefined) {
       const bp = String(b.billingPeriod);
@@ -1664,6 +1842,31 @@ router.patch(
       patch.categoryId = Math.max(0, Math.trunc(Number(b.categoryId) || 0));
     }
     if (Array.isArray(b.perks)) patch.perks = b.perks as string[];
+    for (const k of ["minPriceInr", "maxPriceInr"] as const) {
+      if (b[k] === undefined) continue;
+      const limit = parsePriceLimit(b[k]);
+      if (limit === "invalid") {
+        res.status(400).json({ error: "Minimum and maximum price must be whole rupee amounts." });
+        return;
+      }
+      patch[k] = limit;
+    }
+    if (patch.priceInr !== undefined || patch.minPriceInr !== undefined || patch.maxPriceInr !== undefined) {
+      const [current] = await db.select().from(membershipsTable).where(eq(membershipsTable.id, id));
+      if (!current) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      const limitError = priceLimitError(
+        (patch.priceInr as number | undefined) ?? current.priceInr,
+        patch.minPriceInr !== undefined ? (patch.minPriceInr as number | null) : current.minPriceInr,
+        patch.maxPriceInr !== undefined ? (patch.maxPriceInr as number | null) : current.maxPriceInr,
+      );
+      if (limitError) {
+        res.status(400).json({ error: limitError });
+        return;
+      }
+    }
     const [updated] = await db
       .update(membershipsTable)
       .set(patch)
@@ -2525,6 +2728,14 @@ function normalizeStaffUsername(
   return v;
 }
 
+function normalizeStaffWhatsappMobile(input: unknown): string | null | false {
+  if (input === null || input === undefined) return null;
+  if (typeof input !== "string") return false;
+  const value = input.trim();
+  if (!value) return null;
+  return normalizeOtpPhone(value) ?? false;
+}
+
 router.get(
   "/admin/staff",
   requireAdmin,
@@ -2535,19 +2746,27 @@ router.get(
         name: staffTable.name,
         email: staffTable.email,
         username: staffTable.username,
+        whatsappMobile: staffTable.whatsappMobile,
         gymId: staffTable.gymId,
+        staffCategory: staffTable.staffCategory,
+        employeeCode: staffTable.employeeCode,
+        incentiveRatePct: staffTable.incentiveRatePct,
         gymName: gymsTable.name,
         yoactivStaffId: staffTable.yoactivStaffId,
         journeyGymIds: staffTable.journeyGymIds,
         journeyRole: staffTable.journeyRole,
         isActive: staffTable.isActive,
+        archivedAt: staffTable.archivedAt,
         permissions: staffTable.permissions,
         createdAt: staffTable.createdAt,
       })
       .from(staffTable)
       .leftJoin(gymsTable, eq(staffTable.gymId, gymsTable.id))
       .orderBy(desc(staffTable.createdAt));
-    res.json(rows);
+    res.json(rows.map((row) => ({
+      ...row,
+      permissions: expandLegacyStaffPermissions(row.permissions ?? []),
+    })));
   },
 );
 
@@ -2556,6 +2775,14 @@ router.get(
   requireAdmin,
   (_req: Request, res: Response): void => {
     res.json({ permissions: Array.from(STAFF_PERMS) });
+  },
+);
+
+router.get(
+  "/admin/staff/roster-downloads",
+  requireAdmin,
+  async (_req: Request, res: Response): Promise<void> => {
+    res.json(await listStaffRosterDownloads());
   },
 );
 
@@ -2589,21 +2816,25 @@ router.post(
       name,
       email,
       username,
+      whatsappMobile,
       password,
       permissions,
       isActive,
       gymId,
       yoactivStaffId,
+      staffCategory,
     } =
       (req.body ?? {}) as {
         name?: string;
         email?: string;
         username?: string;
+        whatsappMobile?: string | null;
         password?: string;
         permissions?: unknown;
         isActive?: boolean;
         gymId?: number | null;
         yoactivStaffId?: string | null;
+        staffCategory?: unknown;
       };
     if (!name || !email || !password) {
       res.status(400).json({ error: "name, email, password required" });
@@ -2621,6 +2852,13 @@ router.post(
       });
       return;
     }
+    const cleanWhatsappMobile = normalizeStaffWhatsappMobile(whatsappMobile);
+    if (cleanWhatsappMobile === false) {
+      res.status(400).json({
+        error: "Enter a valid 10-digit Indian WhatsApp number.",
+      });
+      return;
+    }
     const perms = sanitizePermissions(permissions);
     const cleanYoactivStaffId =
       String(yoactivStaffId ?? "").trim() || null;
@@ -2635,6 +2873,10 @@ router.post(
     }
     if (cleanGymId === null) {
       res.status(400).json({ error: "Select a branch for this staff member" });
+      return;
+    }
+    if (staffCategory !== null && !isStaffCategory(staffCategory)) {
+      res.status(400).json({ error: "Select a valid staff category" });
       return;
     }
     if (perms.includes("pt.manage") && cleanYoactivStaffId === null) {
@@ -2676,7 +2918,9 @@ router.post(
           name,
           email: email.toLowerCase().trim(),
           username: cleanUsername,
+          whatsappMobile: cleanWhatsappMobile,
           gymId: cleanGymId,
+          staffCategory,
           yoactivStaffId: cleanYoactivStaffId,
           passwordHash,
           permissions: perms,
@@ -2687,7 +2931,9 @@ router.post(
           name: staffTable.name,
           email: staffTable.email,
           username: staffTable.username,
+          whatsappMobile: staffTable.whatsappMobile,
           gymId: staffTable.gymId,
+          staffCategory: staffTable.staffCategory,
           yoactivStaffId: staffTable.yoactivStaffId,
           journeyGymIds: staffTable.journeyGymIds,
           journeyRole: staffTable.journeyRole,
@@ -2695,13 +2941,18 @@ router.post(
           permissions: staffTable.permissions,
           createdAt: staffTable.createdAt,
         });
-      res.status(201).json(created);
+      const employeeCode = staffEmployeeCode(created.id);
+      await db
+        .update(staffTable)
+        .set({ employeeCode })
+        .where(eq(staffTable.id, created.id));
+      res.status(201).json({ ...created, employeeCode });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Failed";
       if (/unique|duplicate/i.test(msg)) {
         res.status(409).json({
           error:
-            "A staff member with this email or username already exists",
+            "A staff member with this email, username, or WhatsApp number already exists",
         });
         return;
       }
@@ -2721,6 +2972,7 @@ router.patch(
         gymId: staffTable.gymId,
         yoactivStaffId: staffTable.yoactivStaffId,
         journeyRole: staffTable.journeyRole,
+        archivedAt: staffTable.archivedAt,
       })
       .from(staffTable)
       .where(eq(staffTable.id, id));
@@ -2728,15 +2980,23 @@ router.patch(
       res.status(404).json({ error: "Not found" });
       return;
     }
-    const { name, username, permissions, isActive, gymId, yoactivStaffId } = (
+    if (current.archivedAt) {
+      res.status(409).json({ error: "Archived staff records are view-only." });
+      return;
+    }
+    const assignedCategoryKey = await getAssignedStaffCategoryKey(id);
+    const restrictedCategory = isRestrictedLegacyCategory(assignedCategoryKey);
+    const { name, username, whatsappMobile, permissions, isActive, gymId, yoactivStaffId, staffCategory } = (
       req.body ?? {}
     ) as {
       name?: string;
       username?: string | null;
+      whatsappMobile?: string | null;
       permissions?: unknown;
       isActive?: boolean;
       gymId?: number | null;
       yoactivStaffId?: string | null;
+      staffCategory?: unknown;
     };
     const patch: Record<string, unknown> = {};
     if (name !== undefined) patch.name = name;
@@ -2751,8 +3011,22 @@ router.patch(
       }
       patch.username = cleanUsername;
     }
-    if (permissions !== undefined)
-      patch.permissions = sanitizePermissions(permissions);
+    if (whatsappMobile !== undefined) {
+      const cleanWhatsappMobile = normalizeStaffWhatsappMobile(whatsappMobile);
+      if (cleanWhatsappMobile === false) {
+        res.status(400).json({
+          error: "Enter a valid 10-digit Indian WhatsApp number.",
+        });
+        return;
+      }
+      patch.whatsappMobile = cleanWhatsappMobile;
+    }
+    if (permissions !== undefined || restrictedCategory) {
+      patch.permissions = enforceStaffCategoryPermissionCeiling(
+        assignedCategoryKey,
+        permissions !== undefined ? sanitizePermissions(permissions) : current.permissions ?? [],
+      );
+    }
     if (isActive !== undefined) patch.isActive = Boolean(isActive);
     if (gymId !== undefined) {
       if (gymId === null) {
@@ -2770,10 +3044,22 @@ router.patch(
       patch.yoactivStaffId =
         String(yoactivStaffId ?? "").trim() || null;
     }
-    const finalPermissions =
+    if (staffCategory !== undefined) {
+      if (staffCategory === null) {
+        patch.staffCategory = null;
+      } else if (isStaffCategory(staffCategory)) {
+        patch.staffCategory = staffCategory;
+      } else {
+        res.status(400).json({ error: "Select a valid staff category" });
+        return;
+      }
+    }
+    const finalPermissions = enforceStaffCategoryPermissionCeiling(
+      assignedCategoryKey,
       permissions !== undefined
         ? sanitizePermissions(permissions)
-        : current.permissions;
+        : current.permissions ?? [],
+    );
     try {
       Object.assign(patch, await journeyStaffFields(req.body ?? {}, finalPermissions, current));
     } catch (e) {
@@ -2834,11 +3120,14 @@ router.patch(
           name: staffTable.name,
           email: staffTable.email,
           username: staffTable.username,
+          whatsappMobile: staffTable.whatsappMobile,
           gymId: staffTable.gymId,
+          staffCategory: staffTable.staffCategory,
           yoactivStaffId: staffTable.yoactivStaffId,
           journeyGymIds: staffTable.journeyGymIds,
           journeyRole: staffTable.journeyRole,
           isActive: staffTable.isActive,
+          archivedAt: staffTable.archivedAt,
           permissions: staffTable.permissions,
           createdAt: staffTable.createdAt,
         });
@@ -2852,7 +3141,7 @@ router.patch(
       if (/unique|duplicate/i.test(msg)) {
         res
           .status(409)
-          .json({ error: "That username or YoActiv trainer is already linked" });
+          .json({ error: "That username, WhatsApp number, or YoActiv trainer is already linked" });
         return;
       }
       res.status(500).json({ error: msg });
@@ -2889,6 +3178,34 @@ router.delete(
   requireAdmin,
   async (req: Request, res: Response): Promise<void> => {
     const id = Number(req.params.id);
+    const [employee] = await db
+      .select({ name: staffTable.name, email: staffTable.email })
+      .from(staffTable)
+      .where(eq(staffTable.id, id));
+    const [assignedLead] = await db
+      .select({ id: leadsTable.id })
+      .from(leadsTable)
+      .where(
+        or(
+          eq(leadsTable.assignedStaffId, id),
+          employee
+            ? and(
+                isNull(leadsTable.assignedStaffId),
+                isNull(leadsTable.partnerEnquiry),
+                sql`lower(trim(${leadsTable.assignedTo})) IN (
+                  lower(trim(${employee.name})), lower(trim(${employee.email}))
+                )`,
+              )
+            : undefined,
+        ),
+      )
+      .limit(1);
+    if (assignedLead) {
+      res.status(409).json({
+        error: "Reassign this employee's leads before deleting the account.",
+      });
+      return;
+    }
     await db.delete(staffTable).where(eq(staffTable.id, id));
     res.json({ ok: true });
   },
@@ -3134,61 +3451,28 @@ router.get(
   },
 );
 
-// ─── YoActiv member directory (read-only) ───────────────────────────────────
-
-async function resolveYoactivMemberBranchId(
-  requestedBranchId: number,
-): Promise<number | null> {
-  const configs = await yoactivKeyConfigs();
-  if (!configs.some((config) => config.branchIds.includes(requestedBranchId))) {
-    return null;
-  }
-  const [gym] = await db
-    .select({
-      membershipBranchId: gymsTable.yoactivBranchId,
-      ptBranchId: gymsTable.yoactivPtBranchId,
-    })
-    .from(gymsTable)
-    .where(
-      or(
-        eq(gymsTable.yoactivBranchId, requestedBranchId),
-        eq(gymsTable.yoactivPtBranchId, requestedBranchId),
-      ),
-    )
-    .limit(1);
-
-  if (
-    gym?.ptBranchId === requestedBranchId &&
-    gym.membershipBranchId
-  ) {
-    return gym.membershipBranchId;
-  }
-  return yoactivMembershipBranchId(requestedBranchId);
-}
-
-// Branches available for the member directory: every configured YoActiv
-// branch id, labelled with the mapped gym name when one exists.
+// Branches available in the locally stored member directory.
 router.get(
   "/admin/yoactiv/branches",
   requireAdmin,
   async (_req: Request, res: Response): Promise<void> => {
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
-    const configs = await yoactivKeyConfigs();
-    const branchIds = [...new Set(configs.flatMap((c) => c.branchIds))];
-    const gyms = branchIds.length
-      ? await db
-          .select({
-            gymId: gymsTable.id,
-            name: gymsTable.name,
-            area: gymsTable.area,
-            yoactivBranchId: gymsTable.yoactivBranchId,
-            yoactivPtBranchId: gymsTable.yoactivPtBranchId,
-          })
-          .from(gymsTable)
-      : [];
+    const gyms = await db
+      .select({
+        gymId: gymsTable.id,
+        name: gymsTable.name,
+        area: gymsTable.area,
+        yoactivBranchId: gymsTable.yoactivBranchId,
+        yoactivPtBranchId: gymsTable.yoactivPtBranchId,
+      })
+      .from(gymsTable);
+    const savedBranches = await pool.query<{ branch_id: number }>(
+      "SELECT DISTINCT branch_id FROM branch_member_directory",
+    );
+    const branchIds = [...new Set([
+      ...gyms.map((gym) => gym.yoactivBranchId).filter((id): id is number => !!id),
+      ...gyms.map((gym) => gym.yoactivPtBranchId).filter((id): id is number => !!id),
+      ...savedBranches.rows.map((row) => Number(row.branch_id)),
+    ])];
     const labelByBranch = new Map<number, string>();
     const gymIdByBranch = new Map<number, number>();
     for (const g of gyms) {
@@ -3196,18 +3480,21 @@ router.get(
         labelByBranch.set(g.yoactivBranchId, `${g.name} (${g.area})`);
         gymIdByBranch.set(g.yoactivBranchId, g.gymId);
       }
+    }
+    for (const g of gyms) {
       if (g.yoactivPtBranchId && !labelByBranch.has(g.yoactivPtBranchId)) {
-        labelByBranch.set(g.yoactivPtBranchId, `${g.name} (${g.area})`);
+        labelByBranch.set(g.yoactivPtBranchId, `${g.name} (${g.area}) · PT Sales`);
         gymIdByBranch.set(g.yoactivPtBranchId, g.gymId);
       }
     }
     res.json(
-      branchIds.map((branchId) => ({
+      ListAdminYoactivBranchesResponse.parse(branchIds.map((branchId) => ({
         branchId,
         gymId: gymIdByBranch.get(branchId) ?? null,
         branchName: yoactivBranchName(branchId),
         gymLabel: labelByBranch.get(branchId) ?? null,
-      })),
+        ptBranchId: gyms.find((gym) => gym.yoactivBranchId === branchId)?.yoactivPtBranchId ?? null,
+      }))),
     );
   },
 );
@@ -3325,32 +3612,19 @@ router.put(
   },
 );
 
-// Full member list for one branch (name, mobile, active/inactive status).
-router.get(
-  "/admin/yoactiv/members",
+// PT trainer roster for one branch (name + mobile, staff-facing only).
+router.post(
+  "/admin/yoactiv/trainers/sync",
   requireAdmin,
-  async (req: Request, res: Response): Promise<void> => {
-    const branchId = Number(req.query.branchId);
-    if (!Number.isFinite(branchId) || branchId <= 0) {
-      res.status(400).json({ error: "branchId required" });
-      return;
-    }
+  async (_req: Request, res: Response): Promise<void> => {
     if (!yoactivConfigured()) {
-      res.json([]);
+      res.status(503).json({ error: "YoActiv is not configured" });
       return;
     }
-    const memberBranchId = await resolveYoactivMemberBranchId(branchId);
-    if (!memberBranchId) {
-      res.status(400).json({ error: "Unknown YoActiv branch" });
-      return;
-    }
-    const members = await fetchYoactivMemberList(memberBranchId);
-    // Member photos come straight from YoActiv (display-only, no uploads).
-    res.json(members);
+    res.json(await syncYoactivTrainerDirectory());
   },
 );
 
-// PT trainer roster for one branch (name + mobile, staff-facing only).
 router.get(
   "/admin/yoactiv/trainers",
   requireAdmin,
@@ -3360,12 +3634,19 @@ router.get(
       res.status(400).json({ error: "branchId required" });
       return;
     }
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
+    const [mappedGym] = await db
+      .select({ gymId: gymsTable.id })
+      .from(gymsTable)
+      .where(eq(gymsTable.yoactivBranchId, branchId));
+    const saved = mappedGym
+      ? await currentYoactivTrainersForGym(mappedGym.gymId)
+      : [];
     const directoryBranchId = yoactivPeopleDirectoryBranchId(branchId);
-    const trainers = await fetchYoactivBranchTrainers(directoryBranchId);
+    const trainers = saved.length > 0
+      ? saved
+      : yoactivConfigured()
+        ? await fetchYoactivBranchTrainers(directoryBranchId)
+        : [];
     const photos = await trainerPhotoMap(trainers.map((t) => t.id));
     res.json(
       trainers.map((t) => ({ ...t, photoUrl: photos.get(t.id) ?? null })),
@@ -3384,23 +3665,25 @@ router.get(
       res.status(400).json({ error: "branchId required" });
       return;
     }
-    if (!yoactivConfigured()) {
-      res.json([]);
-      return;
-    }
-    const memberBranchId = await resolveYoactivMemberBranchId(branchId);
-    if (!memberBranchId) {
-      res.status(400).json({ error: "Unknown YoActiv branch" });
-      return;
-    }
     const directoryBranchId = yoactivPeopleDirectoryBranchId(branchId);
-    const staff = await fetchYoactivBranchStaff(directoryBranchId);
+    const [mappedGym] = await db
+      .select({ gymId: gymsTable.id })
+      .from(gymsTable)
+      .where(eq(gymsTable.yoactivBranchId, branchId));
+    const savedTrainers = mappedGym
+      ? await currentYoactivTrainersForGym(mappedGym.gymId)
+      : [];
+    const upstreamStaff = yoactivConfigured()
+      ? await fetchYoactivBranchStaff(directoryBranchId)
+      : [];
+    const staffById = new Map(upstreamStaff.map((staff) => [staff.id, staff]));
+    for (const trainer of savedTrainers) {
+      staffById.set(trainer.id, trainer);
+    }
+    const staff = [...staffById.values()];
     const [photos, members] = await Promise.all([
       trainerPhotoMap(staff.map((s) => s.id)),
-      // YoActiv attaches emails to MEMBER registrations only, never to staff
-      // records. Many trainers/MCs are also registered as members, so match
-      // by mobile number to surface the email they registered with.
-      fetchYoactivMemberList(memberBranchId).catch(() => []),
+      listBranchMembers(branchId),
     ]);
     const emailByMobile = new Map<string, string>();
     for (const m of members) {
@@ -3454,40 +3737,6 @@ router.delete(
     }
     await removeTrainerPhoto(trainerId);
     res.json({ ok: true });
-  },
-);
-
-// Plan details (plan name, status, start/expiry dates) for one member.
-router.get(
-  "/admin/yoactiv/members/detail",
-  requireAdmin,
-  async (req: Request, res: Response): Promise<void> => {
-    const mobile = String(req.query.mobile ?? "").trim();
-    if (!mobile) {
-      res.status(400).json({ error: "mobile required" });
-      return;
-    }
-    const profile = await fetchYoactivMemberByMobile(mobile);
-    if (!profile) {
-      res.json({ memberId: null, name: "", memberships: [] });
-      return;
-    }
-    res.json({
-      memberId: profile.memberId,
-      name: profile.name,
-      memberships: profile.memberships.map((m) => ({
-        branchId: m.branchId,
-        branchName: m.branchName,
-        planName: m.planName,
-        serviceName: m.serviceName,
-        status: m.status,
-        startDate: m.startDate,
-        expiryDate: m.expiryDate,
-        sessionsTotal: m.sessionsTotal,
-        sessionsUsed: m.sessionsUsed,
-        amountInr: m.amountInr,
-      })),
-    });
   },
 );
 

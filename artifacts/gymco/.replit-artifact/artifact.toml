@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "GYMCO"
+title = "Iconic Fitness"
 version = "1.0.0"
 id = "artifacts/gymco"
 router = "path"

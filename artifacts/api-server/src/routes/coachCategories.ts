@@ -4,9 +4,10 @@ import { PtCheckoutError } from "../lib/ptTrainerPolicy";
 import { resolvePtTrainerRoster } from "../lib/ptTrainerResolver";
 import { trainerPhotoMap } from "../lib/trainerPhotos";
 import { trainerBranch, trainerProfileMap, verifiedTrainer } from "../lib/liveTrainerProfiles";
+import { managedCoachDirectory } from "../lib/managedCoachProfiles";
 import {
   assignedRoster, assignmentInput, categoryId, coachCategoryInput, createCategory, deleteCategory,
-  getAssignment, getCategory, listCategories, reorderCategories, setAssignment, updateCategory,
+  getAssignment, getCategory, listCategories, publishedCategories, reorderCategories, setAssignment, updateCategory,
 } from "../lib/coachCategories";
 import { z } from "zod";
 
@@ -36,15 +37,27 @@ export function createCoachCategoriesRouter(deps: {
     const gymId = trainerBranch(req.query.gymId);
     const [categories, trainers] = await Promise.all([listCategories(), assignedRoster(gymId, roster)]);
     res.setHeader("Cache-Control", "no-store");
-    res.json(categories.filter(c => c.published).map(c => ({
-      ...c, coachCount: trainers.filter(t => t.categoryIds.includes(c.id)).length,
+    res.json(publishedCategories(categories).map(c => ({
+      ...c, hasSubcategories: categories.some(child => child.parentId === c.id),
+      coachCount: trainers.filter(t => {
+        const children = categories.filter(child => child.parentId === c.id);
+        return children.length
+          ? children.some(child => child.published && t.categoryIds.includes(child.id))
+          : t.categoryIds.includes(c.id);
+      }).length,
     })));
   }));
   router.get("/coach-categories/:categoryId/trainers", handle(async (req, res) => {
     const gymId = trainerBranch(req.query.gymId);
     const id = categoryId(req.params.categoryId);
-    const category = await getCategory(id);
-    if (!category || !category.published) throw new PtCheckoutError(404, "Category not found.");
+    const all = await listCategories();
+    const category = publishedCategories(all).find(c => c.id === id);
+    if (!category) throw new PtCheckoutError(404, "Category not found.");
+    if (all.some(c => c.parentId === id)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.json([]);
+      return;
+    }
     const trainers = (await assignedRoster(gymId, roster)).filter(t => t.categoryIds.includes(id));
     const ids = trainers.map(t => t.id);
     const [photoMap, profileMap] = await Promise.all([photos(ids), profiles(gymId, ids)]);
@@ -75,7 +88,9 @@ export function createCoachCategoriesRouter(deps: {
   router.get("/admin/trainers/live/:trainerId/categories", requireAdmin, handle(async (req, res) => {
     const gymId = trainerBranch(req.query.gymId);
     const trainerId = String(req.params.trainerId);
-    await verify(gymId, trainerId);
+    if (!(await managedCoachDirectory()).some(coach => coach.gymId === gymId && coach.id === trainerId)) {
+      await verify(gymId, trainerId);
+    }
     res.json(await getAssignment(gymId, trainerId));
   }));
   router.put("/admin/trainers/live/:trainerId/categories", requireAdmin, handle(async (req, res) => {
@@ -83,7 +98,9 @@ export function createCoachCategoriesRouter(deps: {
     if (!parsed.success) { bad(res, parsed.error); return; }
     const gymId = trainerBranch(req.query.gymId);
     const trainerId = String(req.params.trainerId);
-    await verify(gymId, trainerId);
+    if (!(await managedCoachDirectory()).some(coach => coach.gymId === gymId && coach.id === trainerId)) {
+      await verify(gymId, trainerId);
+    }
     res.json(await setAssignment(gymId, trainerId, parsed.data.categoryIds));
   }));
   return router;

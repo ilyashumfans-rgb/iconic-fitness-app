@@ -2,12 +2,17 @@ import { useAuth } from "@clerk/expo";
 import { Feather } from "@expo/vector-icons";
 import {
   getGetMeQueryKey,
+  getGetMyIconicRewardsQueryKey,
   getGetMyMembershipQueryKey,
   getGetMyReferralInfoQueryKey,
+  getGetElectronicCityMembershipPlansQueryKey,
   getGetPackageBookingQueryKey,
   getListMembershipPackagesQueryKey,
+  useCreateElectronicCityMembershipBooking,
   useCreatePackageBooking,
+  useGetElectronicCityMembershipPlans,
   useGetMe,
+  useGetMyIconicRewards,
   useGetMyReferralInfo,
   useGetPackageBooking,
   useListGyms,
@@ -39,6 +44,8 @@ import { submitLead } from "@/lib/leads";
 import { openPayment } from "@/lib/links";
 import { memberAuthHref } from "@/lib/memberAuth";
 
+const ELECTRONIC_CITY_SLUG = "electronic-city";
+
 export default function BookPackageScreen() {
   const router = useRouter();
   const colors = useColors();
@@ -62,18 +69,52 @@ export default function BookPackageScreen() {
     Number.isInteger(paramGymId) && paramGymId > 0 ? paramGymId : null,
   );
   const selectedGym = gyms.find((g) => g.id === gymId) ?? null;
+  // Electronic City sells admin-managed plans through Airpay instead of
+  // YoActiv; the in-app steps stay the same, only the source and gateway differ.
+  const isElectronicCity = selectedGym?.slug === ELECTRONIC_CITY_SLUG;
 
   const pkgParams = gymId !== null ? { gymId } : { gymId: 0 };
-  const packagesQuery = useListMembershipPackages(pkgParams, {
+  const yoactivPackagesQuery = useListMembershipPackages(pkgParams, {
     query: {
-      enabled: gymId !== null,
+      enabled: gymId !== null && !!selectedGym && !isElectronicCity,
       queryKey: getListMembershipPackagesQueryKey(pkgParams),
     },
   });
-  const packages = useMemo(
-    () => packagesQuery.data ?? [],
-    [packagesQuery.data],
-  );
+  const electronicCityPlansQuery = useGetElectronicCityMembershipPlans({
+    query: {
+      enabled: isElectronicCity,
+      queryKey: getGetElectronicCityMembershipPlansQueryKey(),
+    },
+  });
+  const packagesQuery = isElectronicCity
+    ? electronicCityPlansQuery
+    : yoactivPackagesQuery;
+  // Map Electronic City plans into the shared package shape; keep each
+  // numeric id linked to its server plan id for checkout.
+  const electronicCityPlanIds = useMemo(() => {
+    const map = new Map<number, string>();
+    (electronicCityPlansQuery.data?.plans ?? []).forEach((plan, index) => {
+      map.set(index + 1, plan.id);
+    });
+    return map;
+  }, [electronicCityPlansQuery.data]);
+  const packages = useMemo<TrainerPackage[]>(() => {
+    if (isElectronicCity) {
+      return (electronicCityPlansQuery.data?.plans ?? [])
+        .filter((plan) => plan.amountInr >= 1)
+        .map((plan, index) => ({
+          id: index + 1,
+          serviceName: plan.serviceName,
+          name: plan.name,
+          amountInr: plan.amountInr,
+          sessions: null,
+          duration: plan.durationDays > 0 ? `${plan.durationDays} days` : "",
+          pt: false,
+          description: plan.description,
+        }));
+    }
+    return yoactivPackagesQuery.data ?? [];
+  }, [isElectronicCity, electronicCityPlansQuery.data, yoactivPackagesQuery.data]);
   // Explicit state gating (never show the enquiry fallback while the package
   // list is still loading or after a fetch error, or paying members get
   // misrouted away from checkout): loading → spinner; error → retry; success
@@ -98,14 +139,23 @@ export default function BookPackageScreen() {
       queryKey: getGetMyReferralInfoQueryKey(),
     },
   });
+  const iconicRewardsQuery = useGetMyIconicRewards({
+    query: {
+      enabled: isLoaded && !!isSignedIn,
+      queryKey: getGetMyIconicRewardsQueryKey(),
+    },
+  });
   const pointsAvailable = referralQuery.data?.balanceInr ?? 0;
   const [usePoints, setUsePoints] = useState(false);
+  const [useIconicRewards, setUseIconicRewards] = useState(false);
+  const iconicRewardsAvailable = iconicRewardsQuery.data?.pointsAvailable ?? 0;
 
   const [pkgId, setPkgId] = useState<number | null>(null);
   const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [gender, setGender] = useState<"male" | "female" | "other" | null>(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [date, setDate] = useState(istToday());
   const [busy, setBusy] = useState(false);
@@ -129,6 +179,8 @@ export default function BookPackageScreen() {
   }, [meQuery.data]);
 
   const createBooking = useCreatePackageBooking();
+  const createElectronicCityBooking = useCreateElectronicCityMembershipBooking();
+
   const pollParams = bookingToken ? { token: bookingToken } : undefined;
   const statusQuery = useGetPackageBooking(bookingId ?? 0, pollParams, {
     query: {
@@ -158,8 +210,20 @@ export default function BookPackageScreen() {
   const pointsDiscount = selectedPkg
     ? Math.min(pointsAvailable, Math.max(0, afterCoupon - 1))
     : 0;
+  const afterWallet = selectedPkg
+    ? afterCoupon - (usePoints && !isElectronicCity ? pointsDiscount : 0)
+    : 0;
+  const iconicRewardsPointsToRedeem = selectedPkg
+    ? Math.floor(
+        Math.min(
+          iconicRewardsAvailable,
+          Math.floor((afterWallet * 0.2 * 10) / 10) * 10,
+        ) / 10,
+      ) * 10
+    : 0;
+  const iconicRewardsDiscountInr = iconicRewardsPointsToRedeem / 10;
   const payableInr = selectedPkg
-    ? afterCoupon - (usePoints ? pointsDiscount : 0)
+    ? afterWallet - (useIconicRewards ? iconicRewardsDiscountInr : 0)
     : 0;
 
   // A coupon is validated against one package's price — reset it if the
@@ -202,6 +266,20 @@ export default function BookPackageScreen() {
     return true;
   }
 
+  function electronicCityDetailsValid(): boolean {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setCheckoutError("Email required — please enter a valid email address.");
+      setCheckoutStep(2);
+      return false;
+    }
+    if (!gender) {
+      setCheckoutError("Gender required — please choose your gender.");
+      setCheckoutStep(2);
+      return false;
+    }
+    return true;
+  }
+
   function continueToDetails() {
     setCheckoutError(null);
     if (!selectedPkg) {
@@ -219,6 +297,7 @@ export default function BookPackageScreen() {
       setCheckoutStep(2);
       return;
     }
+    if (isElectronicCity && !electronicCityDetailsValid()) return;
     setCheckoutStep(3);
   }
 
@@ -246,8 +325,30 @@ export default function BookPackageScreen() {
         );
         return;
       }
+      if (isElectronicCity && !electronicCityDetailsValid()) return;
       setBusy(true);
-      const created = await createBooking.mutateAsync({
+      const electronicCityPlanId = electronicCityPlanIds.get(selectedPkg.id);
+      if (isElectronicCity && (!electronicCityPlanId || !gender)) {
+        setCheckoutError("Pick a package — please choose a package to continue.");
+        setCheckoutStep(1);
+        return;
+      }
+      const created = isElectronicCity
+        ? await createElectronicCityBooking.mutateAsync({
+            data: {
+              planId: electronicCityPlanId!,
+              name: name.trim(),
+              mobile: phone.trim(),
+              email: email.trim(),
+              gender: gender!,
+              startDate: date,
+              ...(coupon ? { couponCode: coupon.code } : {}),
+              ...(useIconicRewards && iconicRewardsPointsToRedeem > 0
+                ? { iconicRewardPoints: iconicRewardsPointsToRedeem }
+                : {}),
+            },
+          })
+        : await createBooking.mutateAsync({
         data: {
           gymId,
           packageId: selectedPkg.id,
@@ -258,6 +359,9 @@ export default function BookPackageScreen() {
           ...(coupon ? { couponCode: coupon.code } : {}),
           ...(usePoints && pointsDiscount > 0
             ? { redeemPoints: pointsDiscount }
+            : {}),
+          ...(useIconicRewards && iconicRewardsPointsToRedeem > 0
+            ? { iconicRewardPoints: iconicRewardsPointsToRedeem }
             : {}),
         },
       });
@@ -497,7 +601,16 @@ export default function BookPackageScreen() {
         ) : (
           <View style={{ gap: 12 }}>
             {gyms.map((g) => (
-              <BranchRow key={g.id} gym={g} onPress={() => setGymId(g.id)} />
+              <BranchRow
+                key={g.id}
+                gym={g}
+                onPress={() => setGymId(g.id)}
+                onBuyOnline={
+                  g.slug === ELECTRONIC_CITY_SLUG || g.onlinePurchase
+                    ? () => setGymId(g.id)
+                    : undefined
+                }
+              />
             ))}
           </View>
         )}
@@ -775,13 +888,52 @@ export default function BookPackageScreen() {
               <>
                 <View style={{ height: 12 }} />
                 <Field
-                  label="Email ID"
+                  label={isElectronicCity ? "Email ID (required)" : "Email ID"}
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@email.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
+                {isElectronicCity ? (
+                  <>
+                    <View style={{ height: 12 }} />
+                    <AppText weight="600" size={13} style={{ marginBottom: 8 }}>
+                      Gender
+                    </AppText>
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                      {(["male", "female", "other"] as const).map((option) => {
+                        const active = gender === option;
+                        return (
+                          <Pressable
+                            key={option}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: active }}
+                            onPress={() => setGender(option)}
+                            style={{
+                              flex: 1,
+                              minHeight: 40,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: 999,
+                              borderWidth: 1,
+                              borderColor: active ? colors.primary : colors.border,
+                              backgroundColor: active ? `${colors.primary}14` : "transparent",
+                            }}
+                          >
+                            <AppText
+                              weight="600"
+                              size={13}
+                              color={active ? colors.primary : undefined}
+                            >
+                              {option === "male" ? "Male" : option === "female" ? "Female" : "Other"}
+                            </AppText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
               </>
             ) : null}
           </>
@@ -865,7 +1017,11 @@ export default function BookPackageScreen() {
           />
         ) : null}
 
-        {paidFlow && checkoutStep === 3 && isSignedIn && pointsAvailable > 0 ? (
+        {paidFlow &&
+        checkoutStep === 3 &&
+        isSignedIn &&
+        !isElectronicCity &&
+        pointsAvailable > 0 ? (
           <Pressable
             onPress={() => setUsePoints((v) => !v)}
             style={{
@@ -893,6 +1049,41 @@ export default function BookPackageScreen() {
                 {selectedPkg
                   ? `₹${pointsDiscount.toLocaleString("en-IN")} of your ${pointsAvailable.toLocaleString("en-IN")} points will be applied.`
                   : `You have ${pointsAvailable.toLocaleString("en-IN")} points (₹${pointsAvailable.toLocaleString("en-IN")}).`}
+              </AppText>
+            </View>
+          </Pressable>
+        ) : null}
+
+        {paidFlow &&
+        checkoutStep === 3 &&
+        isSignedIn &&
+        iconicRewardsAvailable > 0 ? (
+          <Pressable
+            onPress={() => setUseIconicRewards((value) => !value)}
+            style={{
+              marginTop: 10,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: useIconicRewards ? "#B6FF35" : colors.border,
+              backgroundColor: useIconicRewards ? "#B6FF3514" : "transparent",
+            }}
+          >
+            <Feather
+              name={useIconicRewards ? "check-square" : "square"}
+              size={20}
+              color={useIconicRewards ? "#B6FF35" : colors.mutedForeground}
+            />
+            <View style={{ flex: 1 }}>
+              <AppText weight="600" size={13}>
+                Use separate ICONIC REWARDS points
+              </AppText>
+              <AppText muted size={11} style={{ marginTop: 2 }}>
+                {iconicRewardsPointsToRedeem.toLocaleString("en-IN")} points = ₹
+                {iconicRewardsDiscountInr.toLocaleString("en-IN")} off · maximum 20% after coupon · rupee wallet unchanged
               </AppText>
             </View>
           </Pressable>
@@ -992,12 +1183,34 @@ function CheckoutError({ message }: { message: string }) {
   );
 }
 
-function BranchRow({ gym, onPress }: { gym: Gym; onPress: () => void }) {
+function BranchRow({
+  gym,
+  onPress,
+  onBuyOnline,
+}: {
+  gym: Gym;
+  onPress: () => void;
+  onBuyOnline?: () => void;
+}) {
   const colors = useColors();
   return (
-    <Pressable onPress={onPress}>
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <Card>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Choose ${gym.name}`}
+          accessibilityHint="Shows the membership packages for this branch"
+          testID={`button-select-package-branch-${gym.id}`}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
           <View
             style={{
               width: 38,
@@ -1021,26 +1234,33 @@ function BranchRow({ gym, onPress }: { gym: Gym; onPress: () => void }) {
               </AppText>
             ) : null}
           </View>
-          {gym.onlinePurchase ? (
-            <View
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 3,
-                borderRadius: 999,
-                backgroundColor: colors.elevated,
-                borderWidth: 1,
-                borderColor: colors.primary,
-              }}
-            >
-              <AppText weight="700" size={10} color={colors.primary}>
-                BUY ONLINE
-              </AppText>
-            </View>
-          ) : null}
           <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
-        </View>
-      </Card>
-    </Pressable>
+        </Pressable>
+        {onBuyOnline ? (
+          <Pressable
+            onPress={onBuyOnline}
+            accessibilityRole="button"
+            accessibilityLabel={`Buy ${gym.name} membership online`}
+            accessibilityHint="Shows membership plans and checkout for this branch"
+            testID={`button-buy-online-${gym.id}`}
+            style={({ pressed }) => ({
+              minHeight: 36,
+              justifyContent: "center",
+              paddingHorizontal: 8,
+              borderRadius: 999,
+              backgroundColor: colors.elevated,
+              borderWidth: 1,
+              borderColor: colors.primary,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <AppText weight="700" size={10} color={colors.primary}>
+              BUY ONLINE
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 

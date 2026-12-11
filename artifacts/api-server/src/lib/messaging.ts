@@ -31,6 +31,9 @@ export async function ensureMessagingTables(): Promise<void> {
         whatsapp_from          TEXT NOT NULL DEFAULT '',
         sms_enabled            BOOLEAN NOT NULL DEFAULT FALSE,
         whatsapp_enabled       BOOLEAN NOT NULL DEFAULT FALSE,
+        billing_email_from     TEXT NOT NULL DEFAULT '',
+        billing_whatsapp_content_sid TEXT NOT NULL DEFAULT '',
+        w4u_invoice_template_name TEXT NOT NULL DEFAULT '',
         lead_welcome_template  TEXT NOT NULL DEFAULT 'Hi {{name}}! 👋 Thanks for your interest in GYMCO{{gymInfo}}. Our team will reach out shortly to schedule your visit. 💪',
         member_welcome_template TEXT NOT NULL DEFAULT 'Welcome to GYMCO, {{name}}! 🎉 Your fitness journey starts now. We''ll be in touch to schedule your complimentary fitness assessment.',
         updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -66,6 +69,20 @@ export async function ensureMessagingTables(): Promise<void> {
     await db.execute(sql`
       ALTER TABLE lead_messages ADD COLUMN IF NOT EXISTS message_type TEXT NOT NULL DEFAULT 'welcome'
     `);
+    await db.execute(sql`
+      ALTER TABLE messaging_config ADD COLUMN IF NOT EXISTS billing_email_from TEXT NOT NULL DEFAULT ''
+    `);
+    await db.execute(sql`
+      UPDATE messaging_config
+      SET billing_email_from = ''
+      WHERE billing_email_from = 'Iconic Fitness <support@iconicfitnessindia.com>'
+    `);
+    await db.execute(sql`
+      ALTER TABLE messaging_config ADD COLUMN IF NOT EXISTS billing_whatsapp_content_sid TEXT NOT NULL DEFAULT ''
+    `);
+    await db.execute(sql`
+      ALTER TABLE messaging_config ADD COLUMN IF NOT EXISTS w4u_invoice_template_name TEXT NOT NULL DEFAULT ''
+    `);
   } catch {
     // Non-fatal: tables may already exist
     migrationRan = false; // allow retry next call if it was a transient error
@@ -81,6 +98,9 @@ export type MessagingConfig = {
   whatsappFrom: string;
   smsEnabled: boolean;
   whatsappEnabled: boolean;
+  billingEmailFrom: string;
+  billingWhatsappContentSid: string;
+  w4uInvoiceTemplateName: string;
   leadWelcomeTemplate: string;
   memberWelcomeTemplate: string;
   nudgeEnabled: boolean;
@@ -95,6 +115,9 @@ const DEFAULT_CONFIG: MessagingConfig = {
   whatsappFrom: "",
   smsEnabled: false,
   whatsappEnabled: false,
+  billingEmailFrom: "",
+  billingWhatsappContentSid: "",
+  w4uInvoiceTemplateName: "payment_receipt_for_members",
   leadWelcomeTemplate:
     "Hi {{name}}! 👋 Thanks for your interest in GYMCO{{gymInfo}}. Our team will reach out shortly to schedule your visit. 💪",
   memberWelcomeTemplate:
@@ -117,6 +140,13 @@ export async function getMessagingConfig(): Promise<MessagingConfig> {
       whatsappFrom: row.whatsappFrom,
       smsEnabled: row.smsEnabled,
       whatsappEnabled: row.whatsappEnabled,
+      billingEmailFrom: row.billingEmailFrom,
+      billingWhatsappContentSid: row.billingWhatsappContentSid,
+      w4uInvoiceTemplateName:
+        !row.w4uInvoiceTemplateName?.trim() ||
+        row.w4uInvoiceTemplateName.trim().toLowerCase() === "payment_received_only"
+          ? DEFAULT_CONFIG.w4uInvoiceTemplateName
+          : row.w4uInvoiceTemplateName.trim(),
       leadWelcomeTemplate: row.leadWelcomeTemplate,
       memberWelcomeTemplate: row.memberWelcomeTemplate,
       nudgeEnabled: row.nudgeEnabled,
@@ -147,6 +177,15 @@ export async function saveMessagingConfig(
     ...(patch.smsEnabled !== undefined && { smsEnabled: patch.smsEnabled }),
     ...(patch.whatsappEnabled !== undefined && {
       whatsappEnabled: patch.whatsappEnabled,
+    }),
+    ...(patch.billingEmailFrom !== undefined && {
+      billingEmailFrom: patch.billingEmailFrom,
+    }),
+    ...(patch.billingWhatsappContentSid !== undefined && {
+      billingWhatsappContentSid: patch.billingWhatsappContentSid,
+    }),
+    ...(patch.w4uInvoiceTemplateName !== undefined && {
+      w4uInvoiceTemplateName: patch.w4uInvoiceTemplateName,
     }),
     ...(patch.leadWelcomeTemplate !== undefined && {
       leadWelcomeTemplate: patch.leadWelcomeTemplate,
@@ -213,16 +252,21 @@ async function twilioSend(opts: {
   from: string;
   to: string;
   body: string;
+  contentSid?: string;
+  contentVariables?: Record<string, string>;
 }): Promise<SendResult> {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${opts.accountSid}/Messages.json`;
   const creds = Buffer.from(`${opts.accountSid}:${opts.authToken}`).toString(
     "base64",
   );
-  const params = new URLSearchParams({
-    From: opts.from,
-    To: opts.to,
-    Body: opts.body,
-  });
+  const params = new URLSearchParams({ From: opts.from, To: opts.to });
+  if (opts.contentSid) {
+    params.set("ContentSid", opts.contentSid);
+    if (opts.contentVariables)
+      params.set("ContentVariables", JSON.stringify(opts.contentVariables));
+  } else {
+    params.set("Body", opts.body);
+  }
 
   let res: Response;
   try {
@@ -250,6 +294,115 @@ async function twilioSend(opts: {
 }
 
 // ── High-level helpers ────────────────────────────────────────────────────────
+
+export type InvoiceWhatsappOutcome =
+  | { attempted: true; ok: true; sid: string }
+  | { attempted: true; ok: false; error: string }
+  | { attempted: false; reason: string };
+
+/** Send a transactional invoice notice using an approved Twilio WhatsApp template. */
+export async function sendInvoiceWhatsapp(opts: {
+  name: string;
+  phone: string;
+  billId: string;
+  amountInr: number;
+  branchName: string;
+}): Promise<InvoiceWhatsappOutcome> {
+  const cfg = await getMessagingConfig();
+  if (!cfg.whatsappEnabled || !cfg.billingWhatsappContentSid || !cfg.whatsappFrom)
+    return {
+      attempted: false,
+      reason: "WhatsApp is disabled or its approved billing template is not configured.",
+    };
+  if (!cfg.twilioAccountSid || !cfg.twilioAuthToken)
+    return { attempted: false, reason: "Twilio credentials are not configured." };
+
+  const phone = normalizePhone(opts.phone);
+  const to = `whatsapp:${phone}`;
+  const from = cfg.whatsappFrom.startsWith("whatsapp:")
+    ? cfg.whatsappFrom
+    : `whatsapp:${cfg.whatsappFrom}`;
+  const variables = {
+    "1": opts.name.trim().split(/\s+/)[0] || "Member",
+    "2": `₹${Math.round(opts.amountInr).toLocaleString("en-IN")}`,
+    "3": opts.billId,
+    "4": opts.branchName,
+  };
+  const body = `Invoice ${opts.billId} for ₹${Math.round(opts.amountInr).toLocaleString("en-IN")} is ready.`;
+  const result = await twilioSend({
+    accountSid: cfg.twilioAccountSid,
+    authToken: cfg.twilioAuthToken,
+    from,
+    to,
+    body,
+    contentSid: cfg.billingWhatsappContentSid,
+    contentVariables: variables,
+  });
+  await db.insert(leadMessagesTable).values({
+    toNumber: to,
+    body,
+    channel: "whatsapp",
+    messageType: "invoice",
+    status: result.ok ? "sent" : "failed",
+    twilioSid: result.ok ? result.sid : null,
+    errorMessage: result.ok ? null : result.error,
+  });
+  return result.ok
+    ? { attempted: true, ok: true, sid: result.sid }
+    : { attempted: true, ok: false, error: result.error };
+}
+
+export type InvoiceUpdateSmsOutcome =
+  | { attempted: true; ok: true; sid: string }
+  | { attempted: true; ok: false; error: string }
+  | { attempted: false; reason: string };
+
+/** Send a plain transactional SMS when a saved invoice is revised. */
+export async function sendInvoiceUpdateSms(opts: {
+  name: string;
+  phone: string;
+  billId: number | string;
+  totalInr: number;
+  paidInr: number;
+  pendingInr: number;
+  branchName: string;
+}): Promise<InvoiceUpdateSmsOutcome> {
+  const cfg = await getMessagingConfig();
+  if (!cfg.smsEnabled || !cfg.smsFrom) {
+    return { attempted: false, reason: "SMS is disabled or its sender number is not configured." };
+  }
+  if (!cfg.twilioAccountSid || !cfg.twilioAuthToken) {
+    return { attempted: false, reason: "Twilio credentials are not configured." };
+  }
+
+  const phone = normalizePhone(opts.phone);
+  const money = (amount: number) => `₹${Math.round(amount).toLocaleString("en-IN")}`;
+  const body = [
+    `Iconic Fitness: ${opts.name.trim().split(/\s+/)[0] || "Member"}, your invoice ${opts.billId} was updated.`,
+    `Total ${money(opts.totalInr)}; paid ${money(opts.paidInr)}; balance ${money(opts.pendingInr)}.`,
+    opts.branchName ? `Branch: ${opts.branchName}.` : "",
+    "Please check your email for the revised invoice.",
+  ].filter(Boolean).join(" ");
+  const result = await twilioSend({
+    accountSid: cfg.twilioAccountSid,
+    authToken: cfg.twilioAuthToken,
+    from: cfg.smsFrom,
+    to: phone,
+    body,
+  });
+  await db.insert(leadMessagesTable).values({
+    toNumber: phone,
+    body,
+    channel: "sms",
+    messageType: "invoice_update",
+    status: result.ok ? "sent" : "failed",
+    twilioSid: result.ok ? result.sid : null,
+    errorMessage: result.ok ? null : result.error,
+  });
+  return result.ok
+    ? { attempted: true, ok: true, sid: result.sid }
+    : { attempted: true, ok: false, error: result.error };
+}
 
 export type LeadWelcomeOutcome =
   | { attempted: true; ok: boolean; error?: string }
@@ -336,6 +489,54 @@ export async function sendLeadWelcome(opts: {
     reason:
       "No sender number configured — set a WhatsApp or SMS 'from' number in Messaging settings.",
   };
+}
+
+/** True when Twilio and at least one enabled sender channel are configured. */
+export function messagingReady(cfg: MessagingConfig): boolean {
+  return (
+    !!cfg.twilioAccountSid &&
+    !!cfg.twilioAuthToken &&
+    ((cfg.whatsappEnabled && !!cfg.whatsappFrom) || (cfg.smsEnabled && !!cfg.smsFrom))
+  );
+}
+
+/**
+ * Send an already-rendered automation message (AI Brain) over WhatsApp, or
+ * SMS when WhatsApp is not configured, and log it in lead_messages.
+ */
+export async function sendAutomatedMessage(opts: {
+  leadId: number | null;
+  phone: string;
+  body: string;
+  messageType: string;
+}): Promise<{ ok: true; channel: string } | { ok: false; error: string }> {
+  const cfg = await getMessagingConfig();
+  if (!messagingReady(cfg)) return { ok: false, error: "Messaging is not configured." };
+  const toRaw = normalizePhone(opts.phone);
+  const useWhatsapp = cfg.whatsappEnabled && !!cfg.whatsappFrom;
+  const to = useWhatsapp ? `whatsapp:${toRaw}` : toRaw;
+  const from = useWhatsapp
+    ? cfg.whatsappFrom.startsWith("whatsapp:") ? cfg.whatsappFrom : `whatsapp:${cfg.whatsappFrom}`
+    : cfg.smsFrom;
+  const result = await twilioSend({
+    accountSid: cfg.twilioAccountSid,
+    authToken: cfg.twilioAuthToken,
+    from,
+    to,
+    body: opts.body,
+  });
+  const channel = useWhatsapp ? "whatsapp" : "sms";
+  await db.insert(leadMessagesTable).values({
+    leadId: opts.leadId,
+    toNumber: to,
+    body: opts.body,
+    channel,
+    messageType: opts.messageType,
+    status: result.ok ? "sent" : "failed",
+    twilioSid: result.ok ? result.sid : null,
+    errorMessage: result.ok ? null : result.error,
+  });
+  return result.ok ? { ok: true, channel } : { ok: false, error: result.error };
 }
 
 /** Send a welcome WhatsApp/SMS to a newly registered member. Fire-and-forget. */

@@ -472,12 +472,12 @@ export default function AdminUsers() {
                   {u.username ? (
                     `@${u.username}`
                   ) : (
-                    <span className="text-amber-500">Not added</span>
+                    <span className="text-amber-800">Not added</span>
                   )}
                 </td>
                 <td className="px-5 py-3 text-slate-300">{u.email}</td>
                 <td className="px-5 py-3 text-slate-400">
-                  {u.mobile || <span className="text-amber-500">Not added</span>}
+                  {u.mobile || <span className="text-amber-800">Not added</span>}
                 </td>
                 <td className="px-5 py-3 text-slate-400">{u.city}</td>
                 <td className="px-5 py-3">
@@ -518,7 +518,7 @@ export default function AdminUsers() {
                           ? "Set a new login password"
                           : "Member has not created a login account"
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-lime-500/30 bg-lime-500/10 text-lime-300 hover:bg-lime-500/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-lime-300 bg-lime-50 text-lime-900 hover:bg-lime-100 disabled:bg-slate-100 disabled:text-slate-600 disabled:border-slate-300 disabled:cursor-not-allowed"
                     >
                       <KeyRound className="h-3.5 w-3.5" />
                       Set password
@@ -527,7 +527,7 @@ export default function AdminUsers() {
                 </td>
               </tr>
               {expandedUserId === u.id && (
-                <tr className="border-b border-slate-800 bg-slate-950/50">
+                <tr className="border-b border-lime-200 bg-white text-slate-900">
                   <td
                     id={`user-${u.id}-yoactiv-details`}
                      colSpan={9}
@@ -538,7 +538,7 @@ export default function AdminUsers() {
                         Loading YoActiv branch and plan details…
                       </p>
                     ) : detailStates[u.id]?.error ? (
-                      <p className="text-sm text-amber-400">
+                      <p className="text-sm text-amber-800">
                         {detailStates[u.id]?.error}
                       </p>
                     ) : !detailStates[u.id]?.data ||

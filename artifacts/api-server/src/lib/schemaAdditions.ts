@@ -30,4 +30,5 @@ export async function ensureSchemaAdditions(connection: SchemaAdditionConnection
     CREATE UNIQUE INDEX IF NOT EXISTS branch_reviews_member_trainer_unique
       ON branch_reviews (author_user_id, trainer_id, gym_id);
   `);
+
 }

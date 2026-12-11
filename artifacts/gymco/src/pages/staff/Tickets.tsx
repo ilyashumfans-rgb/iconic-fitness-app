@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { StaffLayout, StaffCard } from "@/components/staff/StaffLayout";
+import { PermissionGate, StaffLayout, StaffCard } from "@/components/staff/StaffLayout";
 import { staffApi } from "@/lib/staffApi";
 import {
   type Ticket,
   type TicketDetail,
   type NewTicketInput,
   type TicketStatus,
+  TICKET_CATEGORIES,
   TICKET_STATUSES,
   STATUS_LABELS,
   formatTicketDate,
@@ -59,9 +60,20 @@ function TicketList({
 }
 
 export default function StaffTickets() {
+  return <PermissionGate perm="tickets.manage"><StaffTicketsContent /></PermissionGate>;
+}
+
+function StaffTicketsContent() {
   const [location, navigate] = useLocation();
   const qs = location.includes("?") ? location.split("?")[1] : "";
-  const initialId = new URLSearchParams(qs).get("ticket");
+  const query = new URLSearchParams(qs);
+  const initialId = query.get("ticket");
+  const requestedCategory = query.get("category");
+  const initialCategory = TICKET_CATEGORIES.includes(
+    requestedCategory as (typeof TICKET_CATEGORIES)[number],
+  )
+    ? (requestedCategory as (typeof TICKET_CATEGORIES)[number])
+    : undefined;
 
   const [tab, setTab] = useState<Tab>("assigned");
   const [assigned, setAssigned] = useState<Ticket[]>([]);
@@ -69,7 +81,7 @@ export default function StaffTickets() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(query.get("new") === "1");
   const [submitting, setSubmitting] = useState(false);
 
   const [openId, setOpenId] = useState<number | null>(
@@ -185,6 +197,7 @@ export default function StaffTickets() {
             onSubmit={create}
             onCancel={() => setCreating(false)}
             submitting={submitting}
+            initialCategory={initialCategory}
           />
         </StaffCard>
       ) : openId != null ? (

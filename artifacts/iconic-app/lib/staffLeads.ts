@@ -1,6 +1,6 @@
 import { staffFetch } from "@/lib/staffSession";
 
-/** Staff leads CRM API — needs the `lead.manage` permission. */
+/** Staff leads CRM API — needs the `enquiry.manage` permission. */
 
 export const LEAD_STATUSES = [
   "new",
@@ -28,6 +28,7 @@ export type Lead = {
   source: string;
   status: string;
   assignedTo: string;
+  assignedStaffId: number | null;
   notes: string;
   createdAt: string;
   updatedAt: string;

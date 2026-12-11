@@ -63,7 +63,8 @@ export function MembershipPlanGrid({
       {orderedPlans.map((plan) => {
         const isCurrent = currentPlanId === plan.id;
         const isPopular = plan.popular;
-        const periodLabel = periodSuffix(plan.billingPeriod);
+        const periodLabel = plan.durationLabel || periodSuffix(plan.billingPeriod);
+        const packageType = plan.packageType || "membership";
         const savings = plan.originalPriceInr > plan.priceInr
           ? Math.round(((plan.originalPriceInr - plan.priceInr) / plan.originalPriceInr) * 100)
           : 0;
@@ -144,14 +145,29 @@ export function MembershipPlanGrid({
 
                 {/* Features — full list */}
                 <ul className="space-y-2 mb-5 flex-1 text-left">
-                  <li className={`flex items-start text-xs ${isPopular ? "text-white" : ""}`}>
-                    <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400" : "text-emerald-500"}`} />
-                    <span className="font-medium leading-snug"><strong>{plan.gymsIncluded}+</strong> premium gyms</span>
-                  </li>
-                  <li className={`flex items-start text-xs ${isPopular ? "text-white" : ""}`}>
-                    <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400" : "text-emerald-500"}`} />
-                    <span className="font-medium leading-snug"><strong>{plan.classesPerMonth}</strong> classes / month</span>
-                  </li>
+                  {plan.catalogCategory && (
+                    <li className={`text-xs font-semibold ${isPopular ? "text-amber-300" : "text-lime-700"}`}>
+                      {plan.catalogCategory}
+                    </li>
+                  )}
+                  {packageType === "personal_training" && plan.sessionCount != null && (
+                    <li className={`flex items-start text-xs ${isPopular ? "text-white" : ""}`}>
+                      <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400" : "text-emerald-500"}`} />
+                      <span className="font-medium leading-snug"><strong>{plan.sessionCount}</strong> PT sessions</span>
+                    </li>
+                  )}
+                  {packageType === "membership" && plan.gymsIncluded > 0 && (
+                    <li className={`flex items-start text-xs ${isPopular ? "text-white" : ""}`}>
+                      <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400" : "text-emerald-500"}`} />
+                      <span className="font-medium leading-snug"><strong>{plan.gymsIncluded}+</strong> premium gyms</span>
+                    </li>
+                  )}
+                  {packageType === "membership" && plan.classesPerMonth > 0 && (
+                    <li className={`flex items-start text-xs ${isPopular ? "text-white" : ""}`}>
+                      <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400" : "text-emerald-500"}`} />
+                      <span className="font-medium leading-snug"><strong>{plan.classesPerMonth}</strong> classes / month</span>
+                    </li>
+                  )}
                   {plan.perks.map(perk => (
                     <li key={perk} className={`flex items-start text-xs ${isPopular ? "text-slate-300" : "text-muted-foreground"}`}>
                       <Check className={`h-4 w-4 mr-2 shrink-0 mt-0.5 ${isPopular ? "text-amber-400/80" : "text-lime-500/70"}`} />

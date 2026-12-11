@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
+  Wrench,
   LayoutDashboard,
   UserPlus,
   Users as UsersIcon,
@@ -37,9 +38,20 @@ import {
   Images,
   LayoutGrid,
   Video,
+  Search,
+  Fingerprint,
+  ScanLine,
+  HeartHandshake,
+  Calculator,
+  ChartNoAxesCombined,
+  BrainCircuit,
+  Target,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { adminApi, type AdminUser } from "@/lib/adminApi";
 import { NotificationBell } from "@/components/NotificationBell";
+import { useTheme } from "@/lib/theme";
 
 type Item = {
   label: string;
@@ -57,23 +69,53 @@ const SECTIONS: Section[] = [
         href: "/admin",
         icon: <LayoutDashboard className="h-4 w-4" />,
       },
+      {
+        label: "Sales 360",
+        href: "/admin/central-panel",
+        icon: <ChartNoAxesCombined className="h-4 w-4" />,
+      },
+      {
+        label: "Iconic AI Brain",
+        href: "/admin/ai-brain",
+        icon: <BrainCircuit className="h-4 w-4" />,
+      },
+      {
+        label: "Incentives Lab",
+        href: "/admin/incentives-lab",
+        icon: <Calculator className="h-4 w-4" />,
+      },
     ],
   },
   {
-    title: "Partner Management",
+    title: "People Operations",
     items: [
       {
-        label: "Partner Onboarding",
+        label: "Iconic People HRMS",
+        href: "/admin/hrms",
+        icon: <HeartHandshake className="h-4 w-4" />,
+      },
+    ],
+  },
+  {
+    title: "Branch Management",
+    items: [
+      {
+        label: "Branch Onboarding",
         href: "/admin/partner-onboarding",
         icon: <UserPlus className="h-4 w-4" />,
       },
       {
-        label: "Partners",
+        label: "Branch",
         href: "/admin/partners",
         icon: <UsersIcon className="h-4 w-4" />,
       },
       {
-        label: "Reset Partners Password",
+        label: "Branch Sales Targets",
+        href: "/admin/sales-targets",
+        icon: <Target className="h-4 w-4" />,
+      },
+      {
+        label: "Reset Branch Password",
         href: "/admin/reset-partner-password",
         icon: <KeyRound className="h-4 w-4" />,
       },
@@ -112,6 +154,16 @@ const SECTIONS: Section[] = [
         href: "/admin/workouts",
         icon: <Activity className="h-4 w-4" />,
       },
+      {
+        label: "Biometric devices",
+        href: "/admin/biometric",
+        icon: <Fingerprint className="h-4 w-4" />,
+      },
+      {
+        label: "Kiosk attendance",
+        href: "/admin/kiosk",
+        icon: <ScanLine className="h-4 w-4" />,
+      },
     ],
   },
   {
@@ -148,9 +200,19 @@ const SECTIONS: Section[] = [
         icon: <Settings2 className="h-4 w-4" />,
       },
       {
-        label: "Gym Members (YoActiv)",
-        href: "/admin/yoactiv-members",
+        label: "Clients",
+        href: "/admin/clients",
         icon: <UserCog className="h-4 w-4" />,
+      },
+      {
+        label: "Client Renewals",
+        href: "/admin/client-renewals",
+        icon: <CalendarClock className="h-4 w-4" />,
+      },
+      {
+        label: "YoActiv member browser",
+        href: "/admin/yoactiv-members",
+        icon: <UsersIcon className="h-4 w-4" />,
       },
       {
         label: "YoActiv Plans",
@@ -173,9 +235,19 @@ const SECTIONS: Section[] = [
         icon: <Headset className="h-4 w-4" />,
       },
       {
+        label: "Franchisees",
+        href: "/admin/franchisees",
+        icon: <Store className="h-4 w-4" />,
+      },
+      {
         label: "Agency Accounts",
         href: "/admin/agencies",
         icon: <Building2 className="h-4 w-4" />,
+      },
+      {
+        label: "Maintenance",
+        href: "/admin/maintenance",
+        icon: <Wrench className="h-4 w-4" />,
       },
     ],
   },
@@ -183,9 +255,14 @@ const SECTIONS: Section[] = [
     title: "Leads & CRM",
     items: [
       {
-        label: "Leads (CRM)",
+        label: "Enquiries",
         href: "/admin/leads",
         icon: <Inbox className="h-4 w-4" />,
+      },
+      {
+        label: "Enquiry call taskboard",
+        href: "/admin/enquiries",
+        icon: <CalendarClock className="h-4 w-4" />,
       },
       {
         label: "Tickets",
@@ -278,6 +355,16 @@ const SECTIONS: Section[] = [
         icon: <TicketPercent className="h-4 w-4" />,
       },
       {
+        label: "Employee Discounts",
+        href: "/admin/employee-discounts",
+        icon: <TicketPercent className="h-4 w-4" />,
+      },
+      {
+        label: "Bill Note Approvals",
+        href: "/admin/bill-notes",
+        icon: <Megaphone className="h-4 w-4" />,
+      },
+      {
         label: "Notifications",
         href: "/admin/notifications",
         icon: <Megaphone className="h-4 w-4" />,
@@ -314,6 +401,16 @@ const SECTIONS: Section[] = [
       },
     ],
   },
+  {
+    title: "App Settings",
+    items: [
+      {
+        label: "App branding",
+        href: "/admin/app-branding",
+        icon: <Settings2 className="h-4 w-4" />,
+      },
+    ],
+  },
 ];
 
 export function AdminLayout({
@@ -329,6 +426,18 @@ export function AdminLayout({
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuSearch, setMenuSearch] = useState("");
+  const { theme, toggleTheme } = useTheme();
+  const searchTerms = menuSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visibleSections = SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) =>
+      ((item.href !== "/admin/central-panel" && item.href !== "/admin/ai-brain") || admin?.role === "admin" || admin?.role === "superadmin") &&
+      searchTerms.every((term) =>
+        `${section.title} ${item.label}`.toLowerCase().includes(term),
+      ),
+    ),
+  })).filter((section) => section.items.length > 0);
 
   useEffect(() => {
     adminApi
@@ -338,9 +447,21 @@ export function AdminLayout({
       .finally(() => setLoading(false));
   }, [navigate]);
 
+  useEffect(() => {
+    if (
+      !loading &&
+      (location.startsWith("/admin/central-panel") || location.startsWith("/admin/ai-brain")) &&
+      admin?.role !== "admin" &&
+      admin?.role !== "superadmin"
+    ) {
+      navigate("/admin");
+    }
+  }, [admin, loading, location, navigate]);
+
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     setMobileOpen(false);
+    setMenuSearch("");
   }, [location]);
 
   // Escape to close + lock body scroll while the mobile drawer is open.
@@ -369,7 +490,7 @@ export function AdminLayout({
 
   if (loading) {
     return (
-      <div className="theme-portal min-h-screen bg-lime-50 flex items-center justify-center text-slate-500">
+      <div className="theme-portal min-h-screen bg-background flex items-center justify-center text-muted-foreground">
         Loading admin portal...
       </div>
     );
@@ -380,14 +501,14 @@ export function AdminLayout({
   // would fail with an unhandled 401 and replace the page with an error overlay.
   if (!admin) {
     return (
-      <div className="theme-portal min-h-screen bg-lime-50 flex items-center justify-center text-slate-500">
+      <div className="theme-portal min-h-screen bg-background flex items-center justify-center text-muted-foreground">
         Returning to admin login...
       </div>
     );
   }
 
   return (
-    <div className="theme-portal min-h-screen bg-lime-50/40 text-slate-900 lg:flex">
+    <div className="theme-portal min-h-screen bg-background text-foreground lg:flex">
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div
@@ -399,11 +520,11 @@ export function AdminLayout({
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:w-64 shrink-0 bg-white border-r border-lime-100 flex flex-col transform transition-transform duration-300 ease-out lg:transform-none ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:w-64 shrink-0 bg-card border-r border-border flex flex-col transform transition-transform duration-300 ease-out lg:transform-none ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="p-5 border-b border-lime-100 relative">
+        <div className="p-5 border-b border-border relative">
           <button
             onClick={() => setMobileOpen(false)}
             className="lg:hidden absolute top-3 right-3 h-8 w-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-lime-50 hover:text-lime-600"
@@ -411,19 +532,46 @@ export function AdminLayout({
           >
             <X className="h-5 w-5" />
           </button>
-          <div className="rounded-xl bg-gradient-to-br from-lime-500 to-green-500 p-4 text-center text-white shadow-[0_12px_30px_-12px_rgba(101, 163, 13,0.55)]">
-            <div className="text-2xl font-extrabold tracking-tight">Iconic Fitness</div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-white/85 mt-1">
-              Go To Any Gym
-            </div>
-            <div className="mt-3 text-[10px] uppercase tracking-[0.25em] text-white font-bold">
-              Admin Portal
-            </div>
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}media/admin-sidebar-logo.jpg`}
+            alt="Iconic Fitness — The Fitness Company"
+            className="mx-auto block w-36 max-w-full rounded-xl"
+          />
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {SECTIONS.map((sec) => (
+        <div className="px-3 pt-4">
+          <div className="relative">
+            <Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="search"
+              aria-label="Search admin menu"
+              placeholder="Search admin menu..."
+              value={menuSearch}
+              onChange={(event) => setMenuSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && menuSearch) {
+                  event.stopPropagation();
+                  setMenuSearch("");
+                }
+              }}
+              className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </div>
+        <nav aria-label="Admin menu" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {visibleSections.length === 0 && (
+            <div role="status" className="px-2 text-sm text-slate-500">
+              No matching pages.
+              <button
+                type="button"
+                onClick={() => setMenuSearch("")}
+                className="block mt-2 text-lime-700 font-medium hover:underline"
+              >
+                Clear search
+              </button>
+            </div>
+          )}
+          {visibleSections.map((sec) => (
             <div key={sec.title}>
               <div className="px-2 mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
                 {sec.title}
@@ -431,7 +579,10 @@ export function AdminLayout({
               <div className="space-y-1">
                 {sec.items.map((item) => {
                   const active =
-                    item.href === "/admin"
+                    item.href === "/admin/referrals" &&
+                    location.startsWith("/admin/iconic-rewards")
+                      ? true
+                      : item.href === "/admin"
                       ? location === "/admin"
                       : location === item.href ||
                         location.startsWith(item.href + "/");
@@ -455,8 +606,8 @@ export function AdminLayout({
           ))}
         </nav>
 
-        <div className="p-4 border-t border-lime-100 space-y-3">
-          <div className="rounded-lg bg-lime-50 border border-lime-100 p-3">
+        <div className="p-4 border-t border-border space-y-3">
+          <div className="rounded-lg bg-muted border border-border p-3">
             <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-2 font-bold">
               Logged In As
             </div>
@@ -476,7 +627,7 @@ export function AdminLayout({
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-lime-50 hover:bg-lime-100 text-lime-700 text-sm font-semibold border border-lime-100 transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-secondary hover:bg-accent text-secondary-foreground text-sm font-semibold border border-border transition-colors"
           >
             <LogOut className="h-4 w-4" />
             Logout
@@ -486,7 +637,7 @@ export function AdminLayout({
 
       {/* Main */}
       <main className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 px-4 lg:px-8 flex items-center justify-between border-b border-lime-100 bg-white/85 backdrop-blur sticky top-0 z-30">
+        <header className="h-16 px-4 lg:px-8 flex items-center justify-between border-b border-border bg-background/85 backdrop-blur sticky top-0 z-30">
           <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
@@ -510,8 +661,19 @@ export function AdminLayout({
               theme="portal"
             />
             <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+              className="relative h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground hover:border-primary/40 hover:text-primary transition-colors"
+            >
+              <Sun className={`h-4 w-4 absolute transition-all duration-300 ${theme === "dark" ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"}`} />
+              <Moon className={`h-4 w-4 absolute transition-all duration-300 ${theme === "dark" ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"}`} />
+            </button>
+            <button
               onClick={() => window.location.reload()}
-              className="flex items-center gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border border-lime-200 hover:border-lime-500 text-slate-600 hover:text-lime-600 text-sm transition-colors bg-white"
+              className="flex items-center gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg border border-border hover:border-primary text-muted-foreground hover:text-primary text-sm transition-colors bg-card"
             >
               <RefreshCcw className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Refresh Data</span>
@@ -533,7 +695,7 @@ export function AdminCard({
 }) {
   return (
     <div
-      className={`rounded-2xl bg-white border border-lime-100 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.04)] ${className}`}
+      className={`rounded-2xl bg-card text-card-foreground border border-border shadow-sm ${className}`}
     >
       {children}
     </div>

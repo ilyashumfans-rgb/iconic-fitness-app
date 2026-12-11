@@ -208,7 +208,7 @@ export function WhatsappOtpForm({ onComplete, onBusyChange }: {
             editable={!busy} maxLength={16} onSubmitEditing={() => void send()} />
             </View>
           </View>
-          <AppText muted size={12}>10-digit Indian number. Code is valid for 10 minutes. Linked to several accounts? We’ll help you pick one.</AppText>
+          <AppText muted size={12}>10-digit Indian number. Code is valid for 10 minutes. Your saved membership details load automatically.</AppText>
           <Button size="md" label="Send WhatsApp code" loading={busy} disabled={busy} onPress={() => void send()} />
         </>
       )}

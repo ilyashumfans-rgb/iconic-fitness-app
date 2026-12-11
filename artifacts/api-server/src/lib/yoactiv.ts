@@ -205,6 +205,8 @@ export type YoactivMembership = {
   invoiceDate: string | null; // ISO date
   amountInr: number | null;
   discountInr: number | null;
+  /** Local gym that owns the term, when known (saved CRM records). */
+  gymId?: number | null;
 };
 
 export type YoactivMemberProfile = {
@@ -215,6 +217,10 @@ export type YoactivMemberProfile = {
   photoUrl: string | null;
   branchCount: number;
   memberships: YoactivMembership[];
+  /** Source scopes needed to persist a verified member snapshot without guessing. */
+  branchIds?: number[];
+  memberIdsByBranch?: Record<string, number>;
+  identityConflictBranchIds?: number[];
 };
 
 type FetchResult = {
@@ -356,7 +362,10 @@ export async function fetchYoactivMemberByMobile(
   const mobile = normalizeMobile(rawMobile);
   if (!mobile) return null;
   const configs = await yoactivKeyConfigs();
-  if (configs.length === 0) return null;
+  if (configs.length === 0) {
+    if (options.throwOnError && yoactivConfigured()) throw new Error("YoActiv member lookup credentials are unavailable");
+    return null;
+  }
 
   const key = memberLookupContextKey("mobile", mobile, configs) +
     (options.requireComplete ? ":complete" : "") +
@@ -401,6 +410,21 @@ async function lookupAcrossKeys(
   );
   const found = results.filter((r): r is YoactivMemberProfile => r !== null);
   if (found.length === 0) return null;
+  const memberIdsByBranch: Record<string, number> = {};
+  const identityConflictBranchIds = new Set<number>(
+    found.flatMap((profile) => profile.identityConflictBranchIds ?? []),
+  );
+  for (const profile of found) {
+    for (const [branchText, branchMemberId] of Object.entries(profile.memberIdsByBranch ?? {})) {
+      const branchId = Number(branchText);
+      const previous = memberIdsByBranch[branchText];
+      if (previous !== undefined && previous !== branchMemberId) {
+        identityConflictBranchIds.add(branchId);
+      } else {
+        memberIdsByBranch[branchText] = branchMemberId;
+      }
+    }
+  }
   // A member can theoretically exist under both keys — merge their plans.
   return {
     memberId: found[0]!.memberId,
@@ -409,6 +433,9 @@ async function lookupAcrossKeys(
     photoUrl: found.find((p) => p.photoUrl)?.photoUrl ?? null,
     branchCount: found.reduce((n, p) => n + p.branchCount, 0),
     memberships: found.flatMap((p) => p.memberships),
+    branchIds: [...new Set(found.flatMap((p) => p.branchIds ?? []))].sort((a, b) => a - b),
+    memberIdsByBranch,
+    identityConflictBranchIds: [...identityConflictBranchIds].sort((a, b) => a - b),
   };
 }
 
@@ -452,6 +479,8 @@ async function lookupForKey(
   let name = "";
   let photoUrl: string | null = null;
   let branchCount = 0;
+  const branchIds: number[] = [];
+  const memberIdsByBranch: Record<string, number> = {};
   for (const settled of fetches) {
     if (requireComplete && (settled.status !== "fulfilled" ||
       settled.value.data.Error || !settled.value.data.MemberId ||
@@ -465,6 +494,8 @@ async function lookupForKey(
     name = data.Name ?? name;
     photoUrl = normalizeYoactivImage(data.Image) ?? photoUrl;
     branchCount += 1;
+    branchIds.push(branchId);
+    memberIdsByBranch[String(branchId)] = data.MemberId;
     for (const row of data.Results ?? []) {
       memberships.push({
         branchId,
@@ -491,7 +522,10 @@ async function lookupForKey(
     }
   }
   if (!memberId) return null;
-  return { memberId, name, mobile, photoUrl, branchCount, memberships };
+  return {
+    memberId, name, mobile, photoUrl, branchCount, memberships,
+    branchIds, memberIdsByBranch,
+  };
 }
 
 /**
@@ -680,11 +714,19 @@ const staffTrainersCache = new Map<
  */
 export async function fetchYoactivBranchTrainers(
   branchId: number,
+  options: { strict?: boolean } = {},
 ): Promise<YoactivStaffTrainer[]> {
   const target = await resolveBranchTarget(branchId);
-  if (!target) return [];
+  if (!target) {
+    if (options.strict) throw new Error("No YoActiv key covers this trainer branch");
+    return [];
+  }
   const cached = staffTrainersCache.get(branchId);
-  if (cached && Date.now() - cached.at < cached.ttlMs) return cached.value;
+  if (
+    !options.strict &&
+    cached &&
+    Date.now() - cached.at < cached.ttlMs
+  ) return cached.value;
   try {
     const res = await withDeadline(
       yoactivPost<GetStaffResponse>("/Billing/GetStaff", target.apiKey, target.branchId, {
@@ -692,10 +734,13 @@ export async function fetchYoactivBranchTrainers(
       }),
       TRAINERS_BUDGET_MS,
     );
-    const rows = res.Data?.PTStaffs ?? [];
+    const rows = res.Data?.PTStaffs;
+    if (options.strict && !Array.isArray(rows)) {
+      throw new Error("Invalid YoActiv PT trainer roster response");
+    }
     const trainers: YoactivStaffTrainer[] = [];
     const seen = new Set<string>();
-    for (const row of rows) {
+    for (const row of rows ?? []) {
       const id = String(row.ID ?? "").trim();
       const name = String(row.Staff ?? "").trim();
       if (!id || !name || seen.has(id)) continue;
@@ -715,6 +760,7 @@ export async function fetchYoactivBranchTrainers(
     return trainers;
   } catch (err) {
     logger.warn({ err, branchId }, "yoactiv branch trainer roster fetch failed");
+    if (options.strict) throw err;
     const stale = cached?.value ?? [];
     staffTrainersCache.set(branchId, {
       at: Date.now(),
@@ -919,11 +965,23 @@ export async function fetchYoactivMemberByVerifiedEmail(
  */
 export async function fetchYoactivMemberList(
   branchId: number,
+  options: { forceRefresh?: boolean; throwOnError?: boolean } = {},
 ): Promise<YoactivMemberRow[]> {
   const target = await resolveBranchTarget(branchId);
-  if (!target) return [];
+  if (!target) {
+    if (options.throwOnError) {
+      throw new Error("YoActiv is not configured for this branch");
+    }
+    return [];
+  }
   const cached = memberListCache.get(branchId);
-  if (cached && Date.now() - cached.at < cached.ttlMs) return cached.value;
+  if (
+    !options.forceRefresh &&
+    cached &&
+    Date.now() - cached.at < cached.ttlMs
+  ) {
+    return cached.value;
+  }
   try {
     const value = await withDeadline(
       fetchMemberListAllPages(target),
@@ -937,6 +995,7 @@ export async function fetchYoactivMemberList(
     return value;
   } catch (err) {
     logger.warn({ err, branchId }, "yoactiv member list fetch failed");
+    if (options.throwOnError) throw err;
     const stale = cached?.value ?? [];
     memberListCache.set(branchId, {
       at: Date.now(),
@@ -945,6 +1004,61 @@ export async function fetchYoactivMemberList(
     });
     return stale;
   }
+}
+
+/**
+ * Fetch one member's plan history from exactly one branch. The member directory
+ * uses this during an explicit refresh so local branch records never inherit
+ * another branch's plan history from the cross-branch mobile lookup.
+ */
+export async function fetchYoactivBranchMemberDetail(
+  branchId: number,
+  rawMobile: string,
+): Promise<YoactivMemberProfile | null> {
+  const mobile = normalizeMobile(rawMobile);
+  if (!mobile) return null;
+  const target = await resolveBranchTarget(branchId);
+  if (!target) throw new Error("YoActiv is not configured for this branch");
+  const data = await yoactivPost<FetchResult>(
+    "/Users/Fetch",
+    target.apiKey,
+    target.branchId,
+    { Mobile_No: mobile },
+  );
+  if (data.Error || !data.MemberId || !Array.isArray(data.Results)) {
+    throw new Error("YoActiv did not return a complete member record");
+  }
+  const memberships: YoactivMembership[] = data.Results.map((row) => ({
+    branchId,
+    branchName: row.Studio_Name ?? "",
+    serviceName: row.Service_Name ?? "",
+    planName: row.Service_Variation_Name || row.Service_Name || "Membership",
+    status: toStatus(row.Status),
+    startDate: toIsoDate(row.Start_Date),
+    expiryDate: toIsoDate(row.Expiry_date),
+    sessionsTotal: toCount(row.Total_Sessions),
+    sessionsUsed: toCount(row.Used_Sessions),
+    billId: row.Bill_ID ?? "",
+    invoiceDate: toIsoDate(row.upgradeDetails?.invoice_date),
+    amountInr:
+      typeof row.upgradeDetails?.total_due === "number"
+        ? row.upgradeDetails.total_due
+        : null,
+    discountInr:
+      typeof row.upgradeDetails?.discount_value === "number"
+        ? row.upgradeDetails.discount_value
+        : null,
+  }));
+  return {
+    memberId: data.MemberId,
+    name: String(data.Name ?? "").trim(),
+    mobile,
+    photoUrl: normalizeYoactivImage(data.Image),
+    branchCount: 1,
+    memberships,
+    branchIds: [branchId],
+    memberIdsByBranch: { [String(branchId)]: data.MemberId },
+  };
 }
 
 async function fetchMemberListAllPages(target: {

@@ -13,7 +13,9 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getListGymsQueryKey, useListGyms } from "@workspace/api-client-react";
 
 import { AppText } from "@/components/AppText";
 import { AuthPopup } from "@/components/AuthPopup";
@@ -22,6 +24,7 @@ import {
   type SsoRequirementValues,
 } from "@/components/SsoRequirementsPopup";
 import { useGuest } from "@/hooks/useGuest";
+import { useColors } from "@/hooks/useColors";
 import { ThemeContext } from "@/hooks/useTheme";
 import { memberAuthDestination } from "@/lib/memberAuth";
 import { ssoRedirectOptions } from "@/lib/ssoRedirect";
@@ -32,6 +35,7 @@ import {
 const LOGIN_LIME = "#85F12C";
 const ART_W = 734;
 const ART_H = 1600;
+const FRANCHISE_EXTRA = 100;
 type SsoFlowResult = Awaited<
   ReturnType<ReturnType<typeof useSSO>["startSSOFlow"]>
 >;
@@ -64,6 +68,16 @@ function WelcomeContent() {
   const insets = useSafeAreaInsets();
   const { height, width } = useWindowDimensions();
   const { exitGuest } = useGuest();
+  const colors = useColors();
+  const { data: publicGyms } = useListGyms(undefined, {
+    query: {
+      queryKey: getListGymsQueryKey(),
+      staleTime: 0,
+      refetchOnMount: "always",
+      refetchInterval: 60_000,
+    },
+  });
+  const gymCount = publicGyms?.length ?? null;
   const memberDestination = memberAuthDestination(params.returnTo);
 
   const finishMemberAuth = useCallback(() => {
@@ -424,11 +438,12 @@ function WelcomeContent() {
 
   // Use the supplied artwork at its original aspect ratio without cropping or distortion.
   const availH = height;
-  const scale = Math.min(width / ART_W, availH / ART_H);
+  // Leave room under the artwork for the Franchisee button (matches Staff Login).
+  const scale = Math.min(width / ART_W, availH / (ART_H + FRANCHISE_EXTRA));
   const artW = ART_W * scale;
   const artH = ART_H * scale;
   const artLeft = (width - artW) / 2;
-  const artTop = (availH - artH) / 2;
+  const artTop = Math.max(0, (availH - (ART_H + FRANCHISE_EXTRA) * scale) / 2);
 
   const hotspots: {
     key: string;
@@ -465,7 +480,33 @@ function WelcomeContent() {
           importantForAccessibility="no-hide-descendants"
         />
         <AppText accessibilityRole="header" style={styles.srOnly}>
-          Iconic Fitness. One membership. All club access. 17+ premium gyms. One pass. Train anywhere. Anytime.
+          Iconic Fitness. One membership. All club access. {gymCount === null ? "Premium gyms." : `${gymCount}+ premium gyms.`} One pass. Train anywhere. Anytime.
+        </AppText>
+        <View
+          style={{
+            position: "absolute",
+            left: 65 * scale,
+            top: 588 * scale,
+            width: 540 * scale,
+            height: 36 * scale,
+            backgroundColor: colors.background,
+          }}
+        />
+        <AppText
+          accessibilityElementsHidden
+          weight="700"
+          color={colors.foreground}
+          style={{
+            position: "absolute",
+            left: 68 * scale,
+            top: 590 * scale,
+            width: 532 * scale,
+            fontSize: 25 * scale,
+            lineHeight: 30 * scale,
+            letterSpacing: 0.4 * scale,
+          }}
+        >
+          {gymCount === null ? "PREMIUM GYMS. ONE PASS." : `${gymCount}+ PREMIUM GYMS. ONE PASS.`}
         </AppText>
         {hotspots.map((h) => {
           const [x1, y1, x2, y2] = h.rect;
@@ -501,6 +542,34 @@ function WelcomeContent() {
             </Pressable>
           );
         })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Franchisee Login"
+          testID="welcome-franchisee"
+          onPress={() => router.push("/franchise-login")}
+          disabled={ssoLoading !== null}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.franchiseLink,
+            {
+              // Same footprint as the artwork's Staff Login button (x 78–657, 79 tall).
+              left: 78 * scale,
+              top: 1556 * scale,
+              width: 579 * scale,
+              height: 79 * scale,
+              borderRadius: 40 * scale,
+              borderWidth: Math.max(1, 1.5 * scale),
+              paddingHorizontal: 34 * scale,
+              backgroundColor: pressed ? "rgba(255,255,255,0.14)" : "rgba(10,12,11,0.62)",
+            },
+          ]}
+        >
+          <Feather name="briefcase" size={Math.max(16, 32 * scale)} color="#FFFFFF" />
+          <AppText weight="500" size={Math.max(12, 23 * scale)} color="#FFFFFF" style={{ flex: 1, textAlign: "center" }}>
+            Franchisee Login
+          </AppText>
+          <Feather name="arrow-right" size={Math.max(16, 30 * scale)} color="#FFFFFF" />
+        </Pressable>
       </View>
       {error && !pendingGoogleSignUp ? (
         <Pressable
@@ -562,6 +631,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, overflow: "hidden" },
   hotspot: { position: "absolute", borderRadius: 999, borderWidth: 2, overflow: "hidden" },
   loadingVeil: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.6)" },
+  franchiseLink: {
+    position: "absolute",
+    flexDirection: "row",
+    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.42)",
+  },
   srOnly: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden" },
   errorBanner: {
     position: "absolute", left: 16, right: 16, padding: 12, borderRadius: 14,

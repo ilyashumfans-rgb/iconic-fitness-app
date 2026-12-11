@@ -1,5 +1,8 @@
+import { maybeRunAutomations } from "../lib/aiAutomations";
+import { triggerAiCalls } from "../lib/aiCallTrigger";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { syncGtMemberNotifications } from "../lib/gtOnboarding";
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, sql, or } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
   db,
@@ -7,13 +10,17 @@ import {
   usersTable,
   partnersTable,
   adminsTable,
+  staffTable,
 } from "@workspace/db";
 import { requireAdmin } from "../lib/adminAuth";
 import { requirePartner } from "../lib/partnerAuth";
 import { requireStaff } from "../lib/staffAuth";
 import { requireUser } from "../lib/currentUser";
 import { ensureRenewalReminders } from "../lib/renewalReminders";
+import { ensureMemberServiceReminders } from "../lib/memberServices";
+import { ensureMissedEnquiryCallAlerts } from "../lib/enquiryCallMissedAlerts";
 import { ensureAssessmentReminder } from "./assessment";
+import { ensureIconicRewardExpiryReminders } from "../lib/iconicRewards";
 
 const router: IRouter = Router();
 
@@ -291,8 +298,11 @@ router.get(
     // reminder row is picked up by the next poll (bell polls every 2 min).
     // ensureRenewalReminders never throws.
     void ensureRenewalReminders(req.userId!);
+    void ensureIconicRewardExpiryReminders(req.userId!);
     // Same lazy pattern: assessment evening-before reminder. Never throws.
     void ensureAssessmentReminder(req.userId!);
+    void ensureMemberServiceReminders(req.userId!);
+    void syncGtMemberNotifications(req.userId!).catch(error => req.log.warn({ err: error }, "GT onboarding notification sync failed"));
     const rows = await db
       .select()
       .from(notificationsTable)
@@ -351,6 +361,23 @@ router.post(
 // Both use the same `partnerId` session; a partner with kind="both" can see
 // both feeds from their respective portals.
 
+function partnerNotificationRecipientCondition(
+  kind: "partner" | "vendor",
+  session: Request["session"],
+) {
+  if (kind === "partner" && session.partnerStaffId != null) {
+    return and(
+      eq(notificationsTable.recipientType, "partner_staff"),
+      eq(notificationsTable.recipientId, session.partnerStaffId),
+    );
+  }
+
+  return and(
+    eq(notificationsTable.recipientType, kind),
+    eq(notificationsTable.recipientId, session.partnerId!),
+  );
+}
+
 function partnerFeedHandler(kind: "partner" | "vendor") {
   return async (req: Request, res: Response): Promise<void> => {
     if (!(await partnerHasKind(req.session.partnerId!, kind))) {
@@ -360,12 +387,7 @@ function partnerFeedHandler(kind: "partner" | "vendor") {
     const rows = await db
       .select()
       .from(notificationsTable)
-      .where(
-        and(
-          eq(notificationsTable.recipientType, kind),
-          eq(notificationsTable.recipientId, req.session.partnerId!),
-        ),
-      )
+      .where(partnerNotificationRecipientCondition(kind, req.session))
       .orderBy(desc(notificationsTable.createdAt))
       .limit(100);
     res.json(rows);
@@ -385,9 +407,8 @@ function partnerMarkReadHandler(kind: "partner" | "vendor") {
       .where(
         and(
           eq(notificationsTable.id, id),
-          eq(notificationsTable.recipientType, kind),
-          eq(notificationsTable.recipientId, req.session.partnerId!),
           isNull(notificationsTable.readAt),
+          partnerNotificationRecipientCondition(kind, req.session),
         ),
       );
     res.json({ ok: true });
@@ -405,9 +426,8 @@ function partnerReadAllHandler(kind: "partner" | "vendor") {
       .set({ readAt: new Date() })
       .where(
         and(
-          eq(notificationsTable.recipientType, kind),
-          eq(notificationsTable.recipientId, req.session.partnerId!),
           isNull(notificationsTable.readAt),
+          partnerNotificationRecipientCondition(kind, req.session),
         ),
       );
     res.json({ ok: true });
@@ -499,19 +519,56 @@ router.post(
 
 // ─────────────────── Staff notifications (staff session) ────────────────────
 
+const BRANCH_REQUEST_NOTIFICATION_TITLES = [
+  "New trial session request",
+  "New PT session request",
+] as const;
+
+async function staffNotificationRecipientCondition(staffId: number) {
+  const [staff] = await db
+    .select({ gymId: staffTable.gymId })
+    .from(staffTable)
+    .where(eq(staffTable.id, staffId))
+    .limit(1);
+
+  const branchScope = staff?.gymId != null
+    ? or(
+        notInArray(
+          notificationsTable.title,
+          [...BRANCH_REQUEST_NOTIFICATION_TITLES],
+        ),
+        eq(
+          notificationsTable.link,
+          `/staff/leads?gymId=${staff.gymId}`,
+        ),
+      )
+    : notInArray(
+        notificationsTable.title,
+        [...BRANCH_REQUEST_NOTIFICATION_TITLES],
+      );
+
+  return and(
+    eq(notificationsTable.recipientType, "staff"),
+    eq(notificationsTable.recipientId, staffId),
+    branchScope,
+  );
+}
+
 router.get(
   "/staff/notifications",
   requireStaff,
   async (req: Request, res: Response): Promise<void> => {
+    try {
+      await ensureMissedEnquiryCallAlerts();
+    } catch (error) {
+      req.log?.warn({ err: error }, "missed enquiry call alert check failed");
+    }
+    void maybeRunAutomations();
+    triggerAiCalls();
     const rows = await db
       .select()
       .from(notificationsTable)
-      .where(
-        and(
-          eq(notificationsTable.recipientType, "staff"),
-          eq(notificationsTable.recipientId, req.session.staffId!),
-        ),
-      )
+      .where(await staffNotificationRecipientCondition(req.session.staffId!))
       .orderBy(desc(notificationsTable.createdAt))
       .limit(100);
     res.json(rows);
@@ -529,9 +586,8 @@ router.post(
       .where(
         and(
           eq(notificationsTable.id, id),
-          eq(notificationsTable.recipientType, "staff"),
-          eq(notificationsTable.recipientId, req.session.staffId!),
           isNull(notificationsTable.readAt),
+          await staffNotificationRecipientCondition(req.session.staffId!),
         ),
       );
     res.json({ ok: true });
@@ -547,9 +603,8 @@ router.post(
       .set({ readAt: new Date() })
       .where(
         and(
-          eq(notificationsTable.recipientType, "staff"),
-          eq(notificationsTable.recipientId, req.session.staffId!),
           isNull(notificationsTable.readAt),
+          await staffNotificationRecipientCondition(req.session.staffId!),
         ),
       );
     res.json({ ok: true });

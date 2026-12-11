@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db, gymsTable, ptAttendanceTable, ptMembershipsTable, trainerBookingsTable } from "@workspace/db";
-import { fetchYoactivMemberByMobile, yoactivConfigured } from "./yoactiv";
+import { fetchMemberSyncProfile } from "./memberSyncProfile";
 import { dedicatedPtBranches, pickExternalPtPlan } from "./ptPurchaseSummary";
 import { hasPaidPtRenewal } from "./renewalStore";
 import { istDateOf, pickCurrentTerm, ptTimeRemaining, renewalWindow } from "./renewalPolicy";
@@ -107,14 +107,14 @@ export async function ptRenewalInfo(userId: number, mobile: string, today: strin
   }
   // External YoActiv PT (dedicated PT-sales branch only): display-only. The
   // app cannot attribute or renew provider-side PT terms safely.
-  if (!mobile || !yoactivConfigured()) return null;
+  if (!mobile) return null;
   const gyms = await db
     .select({ yoactivBranchId: gymsTable.yoactivBranchId, yoactivPtBranchId: gymsTable.yoactivPtBranchId })
     .from(gymsTable);
   const branches = dedicatedPtBranches(gyms);
   if (branches.size === 0) return null;
   try {
-    const profile = await fetchYoactivMemberByMobile(mobile, { requireComplete: true, throwOnError: true });
+    const profile = await fetchMemberSyncProfile(mobile, { requireComplete: true, throwOnError: true, kind: "pt" });
     const ext = profile ? pickExternalPtPlan(profile.memberships, branches) : null;
     if (!ext) return null;
     const w = renewalWindow(ext.endDate, today);

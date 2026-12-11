@@ -11,8 +11,22 @@ import { ensureNetworkCoachSchema } from "./lib/networkCoachSchema";
 import { migrateNetworkPricingOnce } from "./lib/networkCoach";
 import { migrateNetworkCapabilityOnce } from "./lib/coachCategories";
 import { checkSchemaCompatibility } from "./lib/schemaCompatibility";
+import { ensureGtOnboardingSchema } from "./lib/gtOnboarding";
+import { ensureStaffAccessCatalogMigration } from "./lib/staffAccessMigration";
 import { startRenewalScheduler } from "./lib/renewalStore";
 import { startNetworkCoachReminderScheduler } from "./lib/networkCoachReminders";
+import { startBiometricOfflineAlertScheduler } from "./lib/biometricOfflineAlerts";
+import { scheduleCrmPhotoImport } from "./lib/faceCrmImport";
+import { ensureBiometricIgnoredPunchSchema } from "./lib/biometricIgnoredPunchSchema";
+import { ensureBranchCodesSchema } from "./lib/branchCodes";
+import { startMemberBillPaymentNoticeScheduler } from "./lib/memberBillDelivery";
+import { ensureMemberBillsTable } from "./lib/memberBills";
+import { ensureInvoiceDocumentSnapshotsTable } from "./lib/invoiceDocument";
+import { ensureMessagingTables } from "./lib/messaging";
+import {
+  ensureSalesInvoiceDeliverySchema,
+  startSalesInvoiceDeliveryScheduler,
+} from "./lib/salesInvoiceDelivery";
 
 const rawPort = process.env["PORT"];
 
@@ -54,7 +68,15 @@ async function main(): Promise<void> {
   }
 
   await ensureSchemaAdditions(pool);
+  await ensureBranchCodesSchema(pool);
+  await ensureSalesInvoiceDeliverySchema();
+  await ensureMessagingTables();
+  await ensureMemberBillsTable();
+  await ensureGtOnboardingSchema();
+  await ensureStaffAccessCatalogMigration();
+  await ensureInvoiceDocumentSnapshotsTable();
   await ensureNetworkCoachSchema(pool);
+  await ensureBiometricIgnoredPunchSchema(pool);
   await migrateNetworkCapabilityOnce();
   await migrateNetworkPricingOnce();
   const schemaIssues = await checkSchemaCompatibility(pool);
@@ -64,6 +86,10 @@ async function main(): Promise<void> {
 
   startRenewalScheduler();
   startNetworkCoachReminderScheduler();
+  startBiometricOfflineAlertScheduler();
+  scheduleCrmPhotoImport();
+  startSalesInvoiceDeliveryScheduler();
+  startMemberBillPaymentNoticeScheduler();
   app.listen(port, (err) => {
     if (err) {
       logger.error({ err }, "Error listening on port");

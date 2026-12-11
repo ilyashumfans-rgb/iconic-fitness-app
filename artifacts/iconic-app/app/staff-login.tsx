@@ -1,27 +1,11 @@
 import { useAuth, useSSO } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
-import { Feather } from "@expo/vector-icons";
 import * as AuthSession from "expo-auth-session";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  Image,
-  ImageBackground,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform } from "react-native";
 
-import { AppText } from "@/components/AppText";
-import { AppleSsoButton } from "@/components/AppleSsoButton";
-import { Button } from "@/components/Button";
-import { Field } from "@/components/Field";
-import { useColors } from "@/hooks/useColors";
+import { StaffLoginArtwork } from "@/components/StaffLoginArtwork";
 import { ThemeContext } from "@/hooks/useTheme";
 import {
   saveStaffProfile,
@@ -56,15 +40,19 @@ export default function StaffLoginScreen() {
 }
 
 function StaffLoginContent() {
-  const colors = useColors();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { startSSOFlow } = useSSO();
   const { startAppleAuthenticationFlow } = useSignInWithApple();
   const { getToken, signOut } = useAuth();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [whatsappMobile, setWhatsappMobile] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpChallengeId, setOtpChallengeId] = useState<string | null>(null);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ssoBusy, setSsoBusy] = useState<"google" | "apple" | null>(null);
@@ -104,6 +92,78 @@ function StaffLoginContent() {
       setBusy(false);
     }
   }, [identifier, password, finishLogin]);
+
+  const onWhatsappOtp = useCallback(async () => {
+    setOtpError(null);
+    if (otpChallengeId && !/^\d{6}$/.test(otpCode.trim())) {
+      setOtpError("Enter the six-digit WhatsApp code.");
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const path = otpChallengeId
+        ? "/staff/whatsapp/verify"
+        : "/staff/whatsapp/request";
+      const body = otpChallengeId
+        ? { challengeId: otpChallengeId, code: otpCode.trim() }
+        : { mobile: whatsappMobile.trim() };
+      const res = await staffFetch(path, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setOtpError(data?.error ?? "WhatsApp sign-in failed. Please try again.");
+        return;
+      }
+      if (otpChallengeId) {
+        await finishLogin((await res.json()) as StaffProfile);
+      } else {
+        const data = (await res.json()) as {
+          challengeId: string;
+          message: string;
+        };
+        setOtpChallengeId(data.challengeId);
+        setOtpCode("");
+        setOtpNotice(data.message);
+      }
+    } catch {
+      setOtpError("Couldn't reach the server. Check your connection.");
+    } finally {
+      setOtpBusy(false);
+    }
+  }, [otpChallengeId, otpCode, whatsappMobile, finishLogin]);
+
+  const onResendWhatsappOtp = useCallback(async () => {
+    setOtpError(null);
+    setOtpBusy(true);
+    try {
+      const res = await staffFetch("/staff/whatsapp/request", {
+        method: "POST",
+        body: JSON.stringify({ mobile: whatsappMobile.trim() }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setOtpError(data?.error ?? "Couldn't resend the code. Please try again.");
+        return;
+      }
+      const data = (await res.json()) as {
+        challengeId: string;
+        message: string;
+      };
+      setOtpChallengeId(data.challengeId);
+      setOtpCode("");
+      setOtpNotice(data.message);
+    } catch {
+      setOtpError("Couldn't reach the server. Check your connection.");
+    } finally {
+      setOtpBusy(false);
+    }
+  }, [whatsappMobile]);
 
   const onSso = useCallback(async (provider: "google" | "apple") => {
     if (ssoBusy) return;
@@ -221,189 +281,43 @@ function StaffLoginContent() {
     finishLogin,
   ]);
 
-  const scrim = colors.background;
-
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ImageBackground
-        source={require("@/assets/images/auth-hero.webp")}
-        style={StyleSheet.absoluteFill}
-        resizeMode="cover"
-      >
-        <LinearGradient
-          colors={[
-            "rgba(10,12,8,0.45)",
-            "rgba(10,12,8,0.15)",
-            "rgba(10,12,8,0.78)",
-            scrim,
-            scrim,
-          ]}
-          locations={[0, 0.2, 0.48, 0.76, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-      </ImageBackground>
-
-      <KeyboardAvoidingView style={styles.flex} behavior="padding">
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[
-            styles.content,
-            {
-              paddingTop: Math.max(insets.top, 44) + 8,
-              paddingBottom: Math.max(insets.bottom, 16) + 8,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
-          <Pressable
-            onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace("/(auth)/welcome");
-            }}
-            hitSlop={12}
-            style={styles.back}
-          >
-            <Feather name="arrow-left" size={22} color={colors.foreground} />
-          </Pressable>
-
-          <Image
-            source={require("@/assets/images/auth-full-logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-
-          <View style={styles.cardWrap}>
-            <View
-              style={[
-                styles.card,
-                { borderColor: "rgba(255,255,255,0.12)" },
-              ]}
-            >
-              <LinearGradient
-                colors={["rgba(255,255,255,0.07)", "rgba(255,255,255,0.015)"]}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={styles.cardInner}>
-                <View style={styles.headerRow}>
-                  <View
-                    style={[
-                      styles.badge,
-                      {
-                        backgroundColor: "rgba(163,230,53,0.14)",
-                        borderColor: "rgba(163,230,53,0.35)",
-                      },
-                    ]}
-                  >
-                    <Feather name="shield" size={18} color={colors.primary} />
-                  </View>
-                  <View style={styles.headerText}>
-                    <AppText
-                      size={11}
-                      weight="700"
-                      color={colors.primary}
-                      style={styles.eyebrow}
-                    >
-                      STUDIO ACCESS
-                    </AppText>
-                    <AppText size={20} weight="700">
-                      Staff sign in
-                    </AppText>
-                  </View>
-                </View>
-                <AppText size={13} color={colors.mutedForeground}>
-                  For trainers, MCs and the studio team. Use an account with
-                  the verified email the admin registered, or your credentials.
-                </AppText>
-
-                <Button
-                  label="Continue with Google"
-                  onPress={() => void onSso("google")}
-                  variant="secondary"
-                  loading={ssoBusy === "google"}
-                  disabled={ssoBusy !== null}
-                  size="lg"
-                />
-
-                {Platform.OS === "ios" ? (
-                  <AppleSsoButton
-                    onPress={() => void onSso("apple")}
-                    loading={ssoBusy === "apple"}
-                    disabled={ssoBusy !== null}
-                    tone="dark"
-                  />
-                ) : null}
-
-                <View style={styles.dividerRow}>
-                  <View
-                    style={[
-                      styles.dividerLine,
-                      { backgroundColor: "rgba(255,255,255,0.12)" },
-                    ]}
-                  />
-                  <AppText size={12} color={colors.mutedForeground}>
-                    or with credentials
-                  </AppText>
-                  <View
-                    style={[
-                      styles.dividerLine,
-                      { backgroundColor: "rgba(255,255,255,0.12)" },
-                    ]}
-                  />
-                </View>
-
-                <Field
-                  label="Email or username"
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  placeholder="you@studio.com or username"
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  autoComplete="username"
-                />
-                <Field
-                  label="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Your password"
-                  autoCapitalize="none"
-                  secureTextEntry
-                />
-
-                {error ? (
-                  <AppText size={13} color={colors.destructive}>
-                    {error}
-                  </AppText>
-                ) : null}
-
-                <Button
-                  label="Log in to studio"
-                  onPress={onLogin}
-                  loading={busy}
-                  size="lg"
-                />
-              </View>
-            </View>
-
-            <Pressable
-              onPress={() => router.replace("/(auth)/welcome")}
-              hitSlop={8}
-              style={styles.switch}
-            >
-              <AppText weight="600" size={14} color={colors.mutedForeground}>
-                Not staff? Membership login
-              </AppText>
-              <Feather
-                name="arrow-right"
-                size={16}
-                color={colors.mutedForeground}
-              />
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+    <StaffLoginArtwork
+      identifier={identifier}
+      password={password}
+      whatsappMobile={whatsappMobile}
+      otpCode={otpCode}
+      otpChallengeId={otpChallengeId}
+      otpBusy={otpBusy}
+      otpError={otpError}
+      otpNotice={otpNotice}
+      busy={busy}
+      ssoBusy={ssoBusy}
+      error={error}
+      onIdentifierChange={setIdentifier}
+      onPasswordChange={setPassword}
+      onWhatsappMobileChange={setWhatsappMobile}
+      onOtpCodeChange={(value) =>
+        setOtpCode(value.replace(/\D/g, "").slice(0, 6))
+      }
+      onClearOtpChallenge={() => {
+        setOtpChallengeId(null);
+        setOtpCode("");
+        setOtpNotice(null);
+        setOtpError(null);
+      }}
+      onLogin={() => void onLogin()}
+      onRequestOrVerifyOtp={() => void onWhatsappOtp()}
+      onResendOtp={() => void onResendWhatsappOtp()}
+      onGoogle={() => void onSso("google")}
+      onApple={() => void onSso("apple")}
+      onBack={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace("/(auth)/welcome");
+      }}
+      onMembershipLogin={() => router.replace("/(auth)/welcome")}
+      onOtpErrorClear={() => setOtpError(null)}
+    />
   );
 }
 
@@ -415,49 +329,3 @@ function isAppleCancellation(err: unknown): boolean {
     err.code === "ERR_REQUEST_CANCELED"
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 20 },
-  back: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(10,12,8,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logo: {
-    width: 165,
-    height: 165,
-    alignSelf: "center",
-  },
-  cardWrap: { marginTop: "auto", paddingTop: 12, paddingBottom: 8, gap: 14 },
-  card: {
-    borderRadius: 28,
-    borderWidth: 1,
-    overflow: "hidden",
-    backgroundColor: "rgba(14,17,11,0.66)",
-  },
-  cardInner: { padding: 20, gap: 16 },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  badge: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerText: { gap: 2 },
-  eyebrow: { letterSpacing: 4 },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  switch: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 4,
-  },
-});

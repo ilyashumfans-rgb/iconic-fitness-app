@@ -20,6 +20,9 @@ type Config = {
   whatsappFrom: string;
   smsEnabled: boolean;
   whatsappEnabled: boolean;
+  billingEmailFrom: string;
+  billingWhatsappContentSid: string;
+  w4uInvoiceTemplateName: string;
   leadWelcomeTemplate: string;
   memberWelcomeTemplate: string;
   nudgeEnabled: boolean;
@@ -289,6 +292,67 @@ export default function AdminMessagingSettings() {
                     />
                   </div>
                 )}
+              </div>
+            </AdminCard>
+
+            <AdminCard className="p-5 space-y-4">
+              <div>
+                <div className="font-bold text-slate-800">Membership payment invoice attachments</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Positive CRM payments, online purchases, and renewals send a PDF invoice. Partner &gt; Members retains manual retries. Email uses the configured SMTP account.
+                  WhatsApp reuses the W4U credentials used for OTP delivery.
+                </p>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Approved W4U invoice template name
+                </label>
+                <input
+                  value={form.w4uInvoiceTemplateName}
+                  onChange={(e) => set("w4uInvoiceTemplateName", e.target.value)}
+                  placeholder="payment_receipt_for_members"
+                  className="w-full rounded-xl border border-lime-100 px-3 py-2.5 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
+                />
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  Approved template: payment_receipt_for_members (English US, Utility, DOCUMENT header). Body values are member name, amount received, membership/bill number, and “PDF attached”. The PDF invoice is sent as the document header attachment.
+                </p>
+              </div>
+            </AdminCard>
+
+            <AdminCard className="p-5 space-y-4">
+              <div>
+                <div className="font-bold text-slate-800">Online sales invoice notifications</div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Sent after the payment is confirmed and the branch billing system returns an invoice.
+                  Membership invoices use the SMTP/W4U attachment settings above. These legacy sender settings remain for other invoice flows.
+                </p>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Verified Resend sender
+                </label>
+                <input
+                  value={form.billingEmailFrom}
+                  onChange={(e) => set("billingEmailFrom", e.target.value)}
+                  placeholder="Iconic Fitness <billing@your-verified-domain.com>"
+                  className="w-full rounded-xl border border-lime-100 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">The address must belong to a verified sending domain in Resend.</p>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Approved Twilio WhatsApp template SID
+                </label>
+                <input
+                  value={form.billingWhatsappContentSid}
+                  onChange={(e) => set("billingWhatsappContentSid", e.target.value)}
+                  placeholder="HX…"
+                  className="w-full rounded-xl border border-lime-100 px-3 py-2.5 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-lime-500/60"
+                />
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  Submit a Utility template with variables in this order: member first name, amount, bill number, branch.
+                  WhatsApp delivery also requires the member&apos;s recorded opt-in.
+                </p>
               </div>
             </AdminCard>
 

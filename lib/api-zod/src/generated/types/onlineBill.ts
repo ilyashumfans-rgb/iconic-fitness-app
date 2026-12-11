@@ -12,6 +12,8 @@ export interface OnlineBill {
   kind: OnlineBillKind;
   description: string;
   memberName: string;
+  /** @nullable */
+  memberAvatarUrl: string | null;
   trainerName: string;
   branchName: string;
   status: string;

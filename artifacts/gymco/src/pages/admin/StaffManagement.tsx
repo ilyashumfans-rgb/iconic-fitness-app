@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AdminLayout, AdminCard } from "@/components/admin/AdminLayout";
-import { adminApi } from "@/lib/adminApi";
-import { PERMISSION_LABELS } from "@/lib/staffApi";
-import { Dumbbell, KeyRound, Trash2, UserPlus } from "lucide-react";
+import {
+  CategorySelect,
+  RightsChecklist,
+  StaffCategoriesPanel,
+  StaffCategoriesProvider,
+  applyCategoryRights,
+  assignStaffCategory,
+  staffCategoryKey,
+  useStaffCategories,
+  useStaffCategoriesState,
+  useStaffRightLabel,
+} from "@/components/admin/StaffCategoriesRights";
+import {
+  staffCategoryLabel,
+  type StaffCategory,
+} from "@/components/admin/staffCategoryOptions";
+import { adminApi, request } from "@/lib/adminApi";
+import { Dumbbell, KeyRound, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import "./StaffManagement.css";
 
 type Staff = {
@@ -10,14 +25,27 @@ type Staff = {
   name: string;
   email: string;
   username: string | null;
+  whatsappMobile: string | null;
   gymId: number | null;
   gymName: string | null;
+  staffCategory: StaffCategory | null;
   yoactivStaffId: string | null;
   isActive: boolean;
+  archivedAt: string | null;
   permissions: string[];
   journeyRole: JourneyRole;
   journeyGymIds: number[];
   createdAt: string;
+};
+
+type StaffRosterDownload = {
+  id: number;
+  staffId: number;
+  staffName: string;
+  staffEmail: string;
+  gymId: number;
+  gymName: string;
+  downloadedAt: string;
 };
 
 type JourneyRole =
@@ -41,19 +69,22 @@ type JourneyGym = {
   area?: string | null;
 };
 
-const ALL_PERMS = [
-  "partner.onboard",
-  "partner.view",
-  "partner.document_upload",
-  "partner.assign_login",
-  "gym.manage",
-  "blog.manage",
-  "lead.manage",
-  "pt.manage",
-];
-
 const inputCls =
   "w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-black placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lime-500/60";
+
+const CRM_PERMISSION_KEYS = [
+  "crm.billing",
+  "enquiry.manage",
+  "enquiry_calls.manage",
+  "clients.manage",
+  "client_renewals.manage",
+  "new_joiners.manage",
+  "member.personal_info.edit",
+] as const;
+
+function withAllCrmPermissions(permissions: string[]) {
+  return [...new Set([...permissions, ...CRM_PERMISSION_KEYS])];
+}
 
 const JOURNEY_ROLE_LABELS: Record<JourneyRole, string> = {
   club_manager: "Club manager",
@@ -63,17 +94,13 @@ const JOURNEY_ROLE_LABELS: Record<JourneyRole, string> = {
   corporate: "Corporate (read only)",
 };
 
-function withJourneyPreset(
+function restrictJourneyPermissionsForRole(
   permissions: string[],
   role: JourneyRole,
 ): string[] {
-  const withoutJourney = permissions.filter(
-    (permission) =>
-      permission !== "journey.view" && permission !== "journey.manage",
-  );
   return role === "corporate"
-    ? [...withoutJourney, "journey.view"]
-    : [...withoutJourney, "journey.view", "journey.manage"];
+    ? permissions.filter((permission) => permission !== "journey.manage")
+    : permissions;
 }
 
 function JourneyAccessFields({
@@ -93,6 +120,7 @@ function JourneyAccessFields({
   onGymIdsChange: (gymIds: number[]) => void;
   onPermissionsChange: (permissions: string[]) => void;
 }) {
+  const rightLabel = useStaffRightLabel();
   const hasView = permissions.includes("journey.view");
   const hasManage = permissions.includes("journey.manage");
   const hasJourneyGrant = hasView || hasManage;
@@ -115,8 +143,9 @@ function JourneyAccessFields({
       <div>
         <div className="text-sm font-semibold text-white">Member journey access</div>
         <div className="text-[11px] text-slate-400 mt-1">
-          Choose a role preset, then adjust view and management access
-          independently. Access is limited to the selected branches.
+          The role limits what journey actions are possible. Permissions decide
+          whether this person can open or manage journeys; access stays within
+          the selected branches.
         </div>
       </div>
       <div>
@@ -151,7 +180,7 @@ function JourneyAccessFields({
             className="rounded border-slate-600 bg-slate-900 text-lime-500 focus:ring-lime-500/60"
           />
           <span className="text-sm font-medium text-slate-100">
-            {PERMISSION_LABELS["journey.view"]}
+            {rightLabel("journey.view")}
           </span>
         </label>
         <label
@@ -169,7 +198,7 @@ function JourneyAccessFields({
             className="rounded border-slate-600 bg-slate-900 text-lime-500 focus:ring-lime-500/60"
           />
           <span className="text-sm font-medium text-slate-100">
-            {PERMISSION_LABELS["journey.manage"]}
+            {rightLabel("journey.manage")}
           </span>
         </label>
       </div>
@@ -219,46 +248,23 @@ function JourneyAccessFields({
 function PermissionCheckboxes({
   value,
   onChange,
+  idPrefix = "staff",
+  disabledKeys = [],
+  disabled = false,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
+  idPrefix?: string;
+  disabledKeys?: string[];
+  disabled?: boolean;
 }) {
-  const toggle = (p: string) => {
-    if (value.includes(p)) onChange(value.filter((x) => x !== p));
-    else onChange([...value, p]);
-  };
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      {ALL_PERMS.map((p) => {
-        const on = value.includes(p);
-        return (
-          <label
-            key={p}
-            className={`flex items-center gap-3 px-3 py-2 rounded-xl border cursor-pointer transition-colors ${
-              on
-                ? "bg-gradient-to-r from-lime-500/15 to-green-500/10 border-lime-500/60"
-                : "bg-slate-800 border-slate-700 hover:border-lime-500/40"
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={on}
-              onChange={() => toggle(p)}
-              className="rounded border-slate-600 bg-slate-900 text-lime-500 focus:ring-lime-500/60"
-            />
-            <span className="text-sm font-medium text-slate-100">
-              {PERMISSION_LABELS[p] ?? p}
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
+  return <RightsChecklist value={value} onChange={onChange} idPrefix={idPrefix} disabledKeys={disabledKeys} disabled={disabled} />;
 }
 
 export type StaffPrefill = {
   name: string;
   email: string | null;
+  whatsappMobile: string;
   gymId: number | null;
   yoactivStaffId: string;
   seq: number;
@@ -278,9 +284,12 @@ function CreateStaffForm({
   const [f, setF] = useState({
     name: "",
     email: "",
+    whatsappMobile: "",
     username: "",
     password: "",
     gymId: "",
+    staffCategory: "" as StaffCategory | "",
+    categoryKey: "",
     yoactivStaffId: "",
     permissions: [] as string[],
     journeyRole: "trainer" as JourneyRole,
@@ -288,6 +297,7 @@ function CreateStaffForm({
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [created, setCreated] = useState<{
     name: string;
@@ -296,6 +306,8 @@ function CreateStaffForm({
     password: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const categoriesState = useStaffCategories();
+  const restrictedCategory = ["legacy_finance", "legacy_marketing"].includes(f.categoryKey);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
 
@@ -307,7 +319,10 @@ function CreateStaffForm({
       ...prev,
       name: prefill.name,
       email: prefill.email ?? prev.email,
+      whatsappMobile: prefill.whatsappMobile || prev.whatsappMobile,
       gymId: prefill.gymId ? String(prefill.gymId) : prev.gymId,
+      staffCategory: "pt_trainer",
+      categoryKey: "pt_trainer",
       yoactivStaffId: prefill.yoactivStaffId,
       permissions: prev.permissions.includes("pt.manage")
         ? prev.permissions
@@ -319,15 +334,24 @@ function CreateStaffForm({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!f.categoryKey) {
+      setCategoryError("Select a category before creating this staff member.");
+      setErr(null);
+      document.getElementById("new-staff-category-trigger")?.focus();
+      return;
+    }
+    setCategoryError(null);
     setBusy(true);
     setErr(null);
     try {
-      await adminApi.staff.create({
+      const createdStaff = await adminApi.staff.create({
         name: f.name,
         email: f.email,
+        whatsappMobile: f.whatsappMobile,
         username: f.username.trim() || undefined,
         password: f.password,
         gymId: f.gymId ? Number(f.gymId) : null,
+        staffCategory: f.staffCategory || null,
         yoactivStaffId: f.yoactivStaffId || null,
         permissions:
           f.journeyRole === "corporate"
@@ -339,6 +363,10 @@ function CreateStaffForm({
         journeyGymIds: f.journeyGymIds,
         isActive: true,
       });
+      if (createdStaff?.id && f.categoryKey !== f.staffCategory) {
+        await assignStaffCategory(createdStaff.id, f.categoryKey, f.permissions);
+      }
+      void categoriesState.reload();
       setOk(true);
       // Show the credentials the admin just set so they can be shared with
       // the staff member. This is the ONLY time the password is visible —
@@ -353,9 +381,12 @@ function CreateStaffForm({
       setF({
         name: "",
         email: "",
+        whatsappMobile: "",
         username: "",
         password: "",
         gymId: "",
+        staffCategory: "",
+        categoryKey: "",
         yoactivStaffId: "",
         permissions: [],
         journeyRole: "trainer",
@@ -374,8 +405,9 @@ function CreateStaffForm({
     <div ref={cardRef}>
     <AdminCard className="p-6">
       <div className="flex items-center gap-2 mb-4">
-        <UserPlus className="h-5 w-5 text-lime-400" />
-        <h2 className="text-lg font-bold text-white">Create Staff Member</h2>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ff6933] text-sm font-bold text-white">2</span>
+        <UserPlus className="h-5 w-5 text-[#ff6933]" />
+        <h2 className="text-lg font-bold text-white">Add a staff member</h2>
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -420,6 +452,22 @@ function CreateStaffForm({
           </div>
           <div>
             <label className="text-xs uppercase tracking-wide text-slate-400 block mb-1.5">
+              WhatsApp mobile <span className="text-slate-500 normal-case">(for OTP login)</span>
+            </label>
+            <input
+              type="tel"
+              className={inputCls}
+              value={f.whatsappMobile}
+              onChange={(e) => setF({ ...f, whatsappMobile: e.target.value })}
+              placeholder="9876543210"
+              autoComplete="tel"
+            />
+            <div className="text-[11px] text-slate-500 mt-1">
+              Use a unique Indian number the staff member controls.
+            </div>
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-wide text-slate-400 block mb-1.5">
               Initial Password
             </label>
             <input
@@ -431,6 +479,43 @@ function CreateStaffForm({
               onChange={(e) => setF({ ...f, password: e.target.value })}
               placeholder="At least 6 characters"
             />
+          </div>
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="new-staff-category-trigger"
+              className="text-xs uppercase tracking-wide text-slate-400 block mb-1.5"
+            >
+              Staff category <span className="text-red-400 normal-case">(required)</span>
+            </label>
+            <CategorySelect
+              id="new-staff-category-trigger"
+              value={f.categoryKey}
+              required
+              className={inputCls}
+              onChange={(category) => {
+                setF((current) => ({
+                  ...current,
+                  categoryKey: category?.key ?? "",
+                  staffCategory: category?.baseCategory ?? "",
+                  permissions: category && ["legacy_finance", "legacy_marketing"].includes(category.key)
+                    ? []
+                    : applyCategoryRights(
+                        current.permissions,
+                        category,
+                        Boolean(current.yoactivStaffId),
+                          categoriesState.rights.map((right) => right.key),
+                      ),
+                }));
+                setCategoryError(null);
+              }}
+            />
+            {categoryError ? (
+              <div role="alert" className="text-[12px] text-red-500 mt-1">{categoryError}</div>
+            ) : (
+              <div className="text-[11px] text-slate-500 mt-1">
+                Picking a category ticks its rights below automatically. Manage categories in step 1 above.
+              </div>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label className="text-xs uppercase tracking-wide text-slate-400 block mb-1.5">
@@ -450,45 +535,65 @@ function CreateStaffForm({
               ))}
             </select>
             <div className="text-[11px] text-slate-500 mt-1">
-              Active PT staff appear only in this branch inside the mobile app.
+              Staff enrollment and member access stay scoped to this branch.
             </div>
           </div>
         </div>
         <div>
-          <label className="text-xs uppercase tracking-wide text-slate-400 block mb-2">
-            Permissions
+          <label className="text-xs uppercase tracking-wide text-slate-400 block mb-1">
+            What can this person do?
           </label>
+          <div className="text-[11px] text-slate-500 mb-2">
+            {restrictedCategory
+              ? "Finance and Marketing receive no staff permissions."
+              : f.categoryKey
+              ? "Ticked from the category. Untick or tick extra rights for this person only."
+              : "Choose a category first — its rights will be ticked here."}
+          </div>
+          {!restrictedCategory && (
+            <button
+              type="button"
+              onClick={() => setF((current) => ({
+                ...current,
+                permissions: withAllCrmPermissions(current.permissions),
+              }))}
+              className="mb-2 rounded-lg border border-[#ff6933]/40 bg-[#ff6933]/10 px-3 py-2 text-xs font-semibold text-[#9e3d12] hover:bg-[#ff6933]/15"
+            >
+              Select all CRM permissions
+            </button>
+          )}
           <PermissionCheckboxes
+            idPrefix="new-staff"
             value={f.permissions}
             onChange={(next) => setF({ ...f, permissions: next })}
+            disabledKeys={f.yoactivStaffId ? [] : ["pt.manage"]}
+            disabled={restrictedCategory}
           />
           <div className="text-[11px] text-slate-500 mt-2">
-            Staff sign in at <code>/staff/login</code> or in the mobile app's
-            Studio Login — with their email or username + password, or with
-            Google using this email. For trainers, take the email IDs from Gym
-            Members → View Active.
+            Staff can use WhatsApp OTP with this number, their existing
+            password, or Google with this email. For trainers, take email IDs
+            from Gym Members → View Active.
           </div>
         </div>
-        <JourneyAccessFields
-          role={f.journeyRole}
-          gymIds={f.journeyGymIds}
-          permissions={f.permissions}
-          gyms={journeyGyms}
-          onRoleChange={(journeyRole) =>
-            setF({
-              ...f,
-              journeyRole,
-              permissions:
-                journeyRole === "corporate"
-                  ? withJourneyPreset(f.permissions, journeyRole).filter(
-                      (permission) => permission !== "journey.manage",
-                    )
-                  : withJourneyPreset(f.permissions, journeyRole),
-            })
-          }
-          onGymIdsChange={(journeyGymIds) => setF({ ...f, journeyGymIds })}
-          onPermissionsChange={(permissions) => setF({ ...f, permissions })}
-        />
+        {restrictedCategory ? (
+          <p className="text-xs text-amber-300">Finance and Marketing staff receive no staff or member-journey permissions.</p>
+        ) : (
+          <JourneyAccessFields
+            role={f.journeyRole}
+            gymIds={f.journeyGymIds}
+            permissions={f.permissions}
+            gyms={journeyGyms}
+            onRoleChange={(journeyRole) =>
+              setF({
+                ...f,
+                journeyRole,
+                permissions: restrictJourneyPermissionsForRole(f.permissions, journeyRole),
+              })
+            }
+            onGymIdsChange={(journeyGymIds) => setF({ ...f, journeyGymIds })}
+            onPermissionsChange={(permissions) => setF({ ...f, permissions })}
+          />
+        )}
         {err && (
           <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
             {err}
@@ -606,6 +711,7 @@ function YoactivTrainersPanel({
   onCreateLogin: (
     name: string,
     email: string | null,
+    mobile: string,
     gymId: number | null,
     yoactivStaffId: string,
   ) => void;
@@ -620,6 +726,9 @@ function YoactivTrainersPanel({
   const roster = rosterResult?.branchId === branchId ? rosterResult.rows : [];
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [reloadRoster, setReloadRoster] = useState(0);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -638,7 +747,26 @@ function YoactivTrainersPanel({
       .catch(() => { if (!cancelled) setErr("Couldn't load the staff roster"); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [branchId]);
+  }, [branchId, reloadRoster]);
+
+  const syncTrainerDirectory = async () => {
+    setSyncing(true);
+    setSyncNotice(null);
+    setErr(null);
+    try {
+      const result = await adminApi.yoactiv.syncTrainerDirectory();
+      setSyncNotice(
+        result.branchesFailed > 0
+          ? `Saved ${result.trainersSaved} trainer entries. ${result.branchesFailed} of ${result.branchCount} branch rosters need retry; existing saved data was kept.`
+          : `Saved ${result.trainersSaved} trainer entries from ${result.branchesSucceeded} branch rosters.`,
+      );
+      setReloadRoster((value) => value + 1);
+    } catch {
+      setErr("Couldn't save the YoActiv trainer rosters");
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const counts = {
     all: roster.length,
@@ -674,7 +802,17 @@ function YoactivTrainersPanel({
             YoActiv Staff — Login Status
           </h2>
         </div>
-        {branches.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={syncTrainerDirectory}
+            disabled={syncing}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-lime-500/40 bg-lime-500/10 text-lime-300 text-sm hover:bg-lime-500/20 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Saving rosters…" : "Save all trainer rosters"}
+          </button>
+          {branches.length > 1 && (
           <select
             aria-label="YoActiv branch"
             className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-lime-500/60"
@@ -690,8 +828,14 @@ function YoactivTrainersPanel({
             ))}
             <option value="unassigned">No branch assigned</option>
           </select>
-        )}
+          )}
+        </div>
       </div>
+      {syncNotice && (
+        <div aria-live="polite" className="px-5 py-3 text-sm text-lime-300 border-b border-slate-800/60">
+          {syncNotice}
+        </div>
+      )}
       <div className="px-5 py-3 border-b border-slate-800/60 flex flex-wrap items-center gap-2">
         {filterBtn("all", "All")}
         {filterBtn("trainer", "Trainers")}
@@ -826,6 +970,7 @@ function YoactivTrainersPanel({
                       onCreateLogin(
                         t.name.trim(),
                         t.memberEmail,
+                        t.mobile,
                         selectedBranch?.gymId ?? null,
                         t.id,
                       )
@@ -862,9 +1007,20 @@ function EditStaffRow({
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(row.name);
   const [username, setUsername] = useState(row.username ?? "");
+  const [whatsappMobile, setWhatsappMobile] = useState(row.whatsappMobile ?? "");
   const [gymId, setGymId] = useState(row.gymId ? String(row.gymId) : "");
+  const [staffCategory, setStaffCategory] = useState<StaffCategory | "">(
+    row.staffCategory ?? "",
+  );
+  const categoriesState = useStaffCategories();
+  const rightLabel = useStaffRightLabel();
+  const savedCategoryKey = staffCategoryKey(categoriesState, row.id, row.staffCategory);
+  const [categoryKey, setCategoryKey] = useState(savedCategoryKey);
   const [editErr, setEditErr] = useState<string | null>(null);
-  const [perms, setPerms] = useState<string[]>(row.permissions ?? []);
+  const categoryRightsLocked = ["legacy_finance", "legacy_marketing"].includes(categoryKey);
+  const [perms, setPerms] = useState<string[]>(
+    categoryRightsLocked ? [] : row.permissions ?? [],
+  );
   const [journeyRole, setJourneyRole] = useState<JourneyRole>(
     row.journeyRole ?? "trainer",
   );
@@ -885,11 +1041,16 @@ function EditStaffRow({
     setBusy(true);
     setEditErr(null);
     try {
+      if (categoryKey && categoryKey !== savedCategoryKey) {
+        await assignStaffCategory(row.id, categoryKey, perms);
+      }
       await adminApi.staff.update(row.id, {
         name,
         username: username.trim() || null,
+        whatsappMobile: whatsappMobile.trim() || null,
         gymId: gymId ? Number(gymId) : null,
-        permissions:
+        staffCategory: staffCategory || null,
+        permissions: categoryRightsLocked ? [] :
           journeyRole === "corporate"
             ? perms.filter((permission) => permission !== "journey.manage")
             : perms,
@@ -897,6 +1058,9 @@ function EditStaffRow({
         journeyGymIds,
         isActive,
       });
+      if (categoryKey && categoryKey !== savedCategoryKey) {
+        void categoriesState.reload();
+      }
       setEditing(false);
       onChanged();
     } catch (e) {
@@ -946,6 +1110,22 @@ function EditStaffRow({
     }
   };
 
+  const toggleOnlineCoach = async (enabled: boolean) => {
+    setBusy(true);
+    setEditErr(null);
+    try {
+      const updated = await request<{ permissions: string[] }>(`/admin/staff/${row.id}/online-coach`, {
+        method: "PATCH", body: JSON.stringify({ enabled }),
+      });
+      setPerms(updated.permissions);
+      onChanged();
+    } catch (error) {
+      setEditErr(error instanceof Error ? error.message : "Could not update Online coach.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!window.confirm(`Delete staff member "${row.name}"?`)) return;
     setBusy(true);
@@ -960,7 +1140,11 @@ function EditStaffRow({
   return (
     <tr className="border-b border-slate-800/60 align-top">
       <td className="px-5 py-4">
-        {editing ? (
+        {row.archivedAt ? (
+          <span className="text-[11px] px-2 py-0.5 rounded-md border bg-amber-500/10 text-amber-300 border-amber-500/30">
+            Archived
+          </span>
+        ) : editing ? (
           <div className="space-y-2">
             <input
               className={inputCls}
@@ -973,7 +1157,39 @@ function EditStaffRow({
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Username (optional)"
             />
+            <input
+              type="tel"
+              aria-label={`WhatsApp mobile for ${row.name}`}
+              className={inputCls}
+              value={whatsappMobile}
+              onChange={(e) => setWhatsappMobile(e.target.value)}
+              placeholder="WhatsApp mobile for OTP"
+              autoComplete="tel"
+            />
+            <CategorySelect
+              id={`staff-category-${row.id}`}
+              ariaLabel={`Staff category for ${row.name}`}
+              value={categoryKey}
+              className={inputCls}
+              onChange={(category) => {
+                setCategoryKey(category?.key ?? "");
+                setStaffCategory(category?.baseCategory ?? "");
+                if (category) {
+                  setPerms((current) =>
+                    ["legacy_finance", "legacy_marketing"].includes(category.key)
+                      ? []
+                      : applyCategoryRights(
+                          current,
+                          category,
+                          Boolean(row.yoactivStaffId),
+                          categoriesState.rights.map((right) => right.key),
+                        ),
+                  );
+                }
+              }}
+            />
             <select
+              aria-label={`Branch for ${row.name}`}
               className={inputCls}
               value={gymId}
               onChange={(e) => setGymId(e.target.value)}
@@ -994,8 +1210,19 @@ function EditStaffRow({
         )}
         <div className="text-xs text-slate-400 mt-1">{row.email}</div>
         {!editing && (
+          <div className="text-[11px] text-lime-300/80 mt-0.5">
+            {row.whatsappMobile ? `WhatsApp · +${row.whatsappMobile}` : "WhatsApp OTP not set"}
+          </div>
+        )}
+        {!editing && (
           <div className="text-[11px] text-sky-600 mt-0.5">
             {row.gymName ?? "No branch assigned"}
+          </div>
+        )}
+        {!editing && (
+          <div className="mt-1 inline-flex rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] text-violet-200">
+            {categoriesState.categories.find((category) => category.key === savedCategoryKey)?.label ??
+              staffCategoryLabel(row.staffCategory)}
           </div>
         )}
         {!editing && row.username ? (
@@ -1007,25 +1234,38 @@ function EditStaffRow({
       <td className="px-5 py-4">
         {editing ? (
           <div className="space-y-3 min-w-[340px]">
-            <PermissionCheckboxes value={perms} onChange={setPerms} />
-            <JourneyAccessFields
-              role={journeyRole}
-              gymIds={journeyGymIds}
-              permissions={perms}
-              gyms={journeyGyms}
-              onRoleChange={(nextRole) => {
-                setJourneyRole(nextRole);
-                setPerms(
-                  nextRole === "corporate"
-                    ? withJourneyPreset(perms, nextRole).filter(
-                        (permission) => permission !== "journey.manage",
-                      )
-                    : withJourneyPreset(perms, nextRole),
-                );
-              }}
-              onGymIdsChange={setJourneyGymIds}
-              onPermissionsChange={setPerms}
+            {!categoryRightsLocked && (
+              <button
+                type="button"
+                onClick={() => setPerms((current) => withAllCrmPermissions(current))}
+                className="rounded-lg border border-[#ff6933]/40 bg-[#ff6933]/10 px-3 py-2 text-xs font-semibold text-[#9e3d12] hover:bg-[#ff6933]/15"
+              >
+                Select all CRM permissions
+              </button>
+            )}
+            <PermissionCheckboxes
+              idPrefix={`staff-${row.id}`}
+              value={perms}
+              onChange={setPerms}
+              disabledKeys={row.yoactivStaffId ? [] : ["pt.manage"]}
+              disabled={categoryRightsLocked}
             />
+            {categoryRightsLocked ? (
+              <p className="text-xs text-amber-300">Finance and Marketing staff receive no staff or member-journey permissions.</p>
+            ) : (
+              <JourneyAccessFields
+                role={journeyRole}
+                gymIds={journeyGymIds}
+                permissions={perms}
+                gyms={journeyGyms}
+                onRoleChange={(nextRole) => {
+                  setJourneyRole(nextRole);
+                  setPerms((current) => restrictJourneyPermissionsForRole(current, nextRole));
+                }}
+                onGymIdsChange={setJourneyGymIds}
+                onPermissionsChange={setPerms}
+              />
+            )}
           </div>
         ) : row.permissions.length === 0 ? (
           <span className="text-xs text-slate-500">No permissions</span>
@@ -1036,13 +1276,29 @@ function EditStaffRow({
                 key={p}
                 className="text-[11px] px-2 py-0.5 rounded-md bg-lime-500/15 text-lime-300 border border-lime-500/30"
               >
-                {PERMISSION_LABELS[p] ?? p}
+                {rightLabel(p)}
               </span>
             ))}
           </div>
         )}
       </td>
       <td className="px-5 py-4">
+        {row.archivedAt ? (
+          <span className="text-[11px] px-2 py-0.5 rounded-md border bg-amber-500/10 text-amber-300 border-amber-500/30">
+            Archived
+          </span>
+        ) : (
+        <>
+        {!editing && <div className="mb-3">
+          <label className="flex items-center gap-2 text-sm text-slate-200">
+            <input type="checkbox" aria-label={`Online coach for ${row.name}`}
+              checked={row.permissions.includes("online_coach.manage")} disabled={busy}
+              onChange={event => void toggleOnlineCoach(event.target.checked)} />
+            Online coach
+          </label>
+          <p className="mt-1 text-[11px] text-slate-400">Appears in Trainer Profiles when active. Saves automatically.</p>
+          {editErr && <p role="alert" className="mt-1 text-xs text-red-400">{editErr}</p>}
+        </div>}
         {editing ? (
           <label className="flex items-center gap-2 text-sm text-slate-200">
             <input
@@ -1077,8 +1333,13 @@ function EditStaffRow({
             </button>
           </div>
         )}
+        </>
+        )}
       </td>
       <td className="px-5 py-4">
+        {row.archivedAt ? (
+          <span className="text-xs text-slate-400">Archived record — view only</span>
+        ) : (
         <div className="flex flex-col gap-2">
           {editing ? (
             <div className="flex gap-2">
@@ -1093,7 +1354,10 @@ function EditStaffRow({
                 onClick={() => {
                   setName(row.name);
                   setUsername(row.username ?? "");
+                  setWhatsappMobile(row.whatsappMobile ?? "");
                   setGymId(row.gymId ? String(row.gymId) : "");
+                  setStaffCategory(row.staffCategory ?? "");
+                  setCategoryKey(savedCategoryKey);
                   setPerms(row.permissions ?? []);
                   setJourneyRole(row.journeyRole ?? "trainer");
                   setJourneyGymIds(row.journeyGymIds ?? []);
@@ -1238,12 +1502,14 @@ function EditStaffRow({
             <Trash2 className="h-3 w-3" /> Delete
           </button>
         </div>
+        )}
       </td>
     </tr>
   );
 }
 
-export default function AdminStaffManagement() {
+export default function AdminStaffManagement({ embedded = false }: { embedded?: boolean } = {}) {
+  const staffCategories = useStaffCategoriesState();
   const [rows, setRows] = useState<Staff[]>([]);
   const [branches, setBranches] = useState<StaffBranch[]>([]);
   const [journeyGyms, setJourneyGyms] = useState<JourneyGym[]>([]);
@@ -1252,10 +1518,14 @@ export default function AdminStaffManagement() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<StaffPrefill | null>(null);
   const [branchFilter, setBranchFilter] = useState("");
+  const [staffSearch, setStaffSearch] = useState("");
   const [branchError, setBranchError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<
-    "active" | "inactive" | "all"
+    "active" | "inactive" | "archived" | "all"
   >("active");
+  const [rosterDownloads, setRosterDownloads] = useState<StaffRosterDownload[]>([]);
+  const [rosterDownloadsLoading, setRosterDownloadsLoading] = useState(true);
+  const [rosterDownloadsError, setRosterDownloadsError] = useState<string | null>(null);
 
   const load = async () => {
     setLoadError(null);
@@ -1271,8 +1541,23 @@ export default function AdminStaffManagement() {
     }
   };
 
+  const loadRosterDownloads = async () => {
+    setRosterDownloadsError(null);
+    setRosterDownloadsLoading(true);
+    try {
+      setRosterDownloads(await adminApi.staff.rosterDownloads());
+    } catch (e) {
+      setRosterDownloadsError(
+        e instanceof Error ? e.message : "Couldn't load roster download history",
+      );
+    } finally {
+      setRosterDownloadsLoading(false);
+    }
+  };
+
   useEffect(() => {
     void load();
+    void loadRosterDownloads();
     adminApi.staff
       .branches()
       .then((data) => setBranches(data as StaffBranch[]))
@@ -1304,19 +1589,32 @@ export default function AdminStaffManagement() {
     );
   });
   const filteredRows = branchRows.filter((row) => {
-    return (
-      statusFilter === "all"
+    const query = staffSearch.trim().toLocaleLowerCase();
+    const matchesSearch = !query || [
+      row.name,
+      row.email,
+      row.username ?? "",
+      row.whatsappMobile ?? "",
+      row.gymName ?? "",
+      row.staffCategory ?? "",
+      String(row.id),
+    ].some((value) => value.toLocaleLowerCase().includes(query));
+    return matchesSearch && (
+        statusFilter === "all"
         ? true
+          : statusFilter === "archived"
+            ? Boolean(row.archivedAt)
         : statusFilter === "active"
-          ? row.isActive
-          : !row.isActive
+            ? !row.archivedAt && row.isActive
+            : !row.archivedAt && !row.isActive
     );
   });
 
-  return (
-    <AdminLayout title="Staff Management">
+  const content = (
+    <StaffCategoriesProvider value={staffCategories}>
       <div id="staff-management" className="space-y-6">
         {branchError && <p role="alert">{branchError}</p>}
+        <StaffCategoriesPanel />
         <CreateStaffForm
           onCreated={load}
           prefill={prefill}
@@ -1329,10 +1627,11 @@ export default function AdminStaffManagement() {
           branches={yoactivBranches}
           branchFilter={branchFilter}
           onBranchChange={setBranchFilter}
-          onCreateLogin={(name, email, gymId, yoactivStaffId) =>
+          onCreateLogin={(name, email, whatsappMobile, gymId, yoactivStaffId) =>
             setPrefill((p) => ({
               name,
               email,
+              whatsappMobile,
               gymId,
               yoactivStaffId,
               seq: (p?.seq ?? 0) + 1,
@@ -1364,6 +1663,14 @@ export default function AdminStaffManagement() {
               Staff Members
             </h2>
             <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                aria-label="Search staff by name, email, branch, mobile, or ID"
+                placeholder="Search staff…"
+                className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm text-black placeholder:text-slate-400"
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+              />
               <select
                 aria-label="Staff members branch"
                 className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-sm text-black"
@@ -1387,13 +1694,14 @@ export default function AdminStaffManagement() {
                 value={statusFilter}
                 onChange={(e) =>
                   setStatusFilter(
-                    e.target.value as "active" | "inactive" | "all",
+                    e.target.value as "active" | "inactive" | "archived" | "all",
                   )
                 }
               >
                 <option value="active">Active only</option>
                 <option value="inactive">Inactive only</option>
-                <option value="all">Active and inactive</option>
+                <option value="archived">Archived only</option>
+                <option value="all">All statuses</option>
               </select>
               <span className="text-xs text-slate-500">
                 {filteredRows.length} shown / {branchRows.length} in selected branch scope
@@ -1426,7 +1734,9 @@ export default function AdminStaffManagement() {
                 ) : filteredRows.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-5 py-8 text-center text-slate-500">
-                      No staff members match the selected branch and status.
+                      {staffSearch.trim()
+                        ? `No staff found for “${staffSearch.trim()}”. Try another name, email, branch, mobile, or ID.`
+                        : "No staff members match the selected branch and status."}
                     </td>
                   </tr>
                 ) : (
@@ -1444,7 +1754,75 @@ export default function AdminStaffManagement() {
             </table>
           </div>
         </AdminCard>
+
+        <AdminCard className="p-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+                Roster download history
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Staff enrollment CSV exports · latest 500 records
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadRosterDownloads()}
+              disabled={rosterDownloadsLoading}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-lime-500/50 disabled:opacity-50"
+              data-testid="button-refresh-roster-downloads"
+            >
+              {rosterDownloadsLoading ? "Loading…" : "Refresh history"}
+            </button>
+          </div>
+          {rosterDownloadsError ? (
+            <div role="alert" className="px-5 py-6 text-sm text-red-400">
+              {rosterDownloadsError}
+            </div>
+          ) : rosterDownloadsLoading ? (
+            <div className="px-5 py-6 text-sm text-slate-500">Loading history…</div>
+          ) : rosterDownloads.length === 0 ? (
+            <div className="px-5 py-6 text-sm text-slate-500">
+              No staff roster downloads have been recorded.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-sm">
+                <thead>
+                  <tr className="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <th className="px-5 py-3">Downloaded</th>
+                    <th className="px-5 py-3">Staff account</th>
+                    <th className="px-5 py-3">Assigned branch</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rosterDownloads.map((download) => (
+                    <tr
+                      key={download.id}
+                      data-testid={`row-roster-download-${download.id}`}
+                      className="border-b border-slate-800/60 last:border-0"
+                    >
+                      <td className="whitespace-nowrap px-5 py-3 text-slate-300">
+                        {new Date(download.downloadedAt).toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="font-medium text-slate-200">
+                          {download.staffName} <span className="text-slate-500">· #{download.staffId}</span>
+                        </div>
+                        <div className="text-xs text-slate-500">{download.staffEmail}</div>
+                      </td>
+                      <td className="px-5 py-3 text-slate-300">
+                        {download.gymName} <span className="text-slate-500">· #{download.gymId}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminCard>
       </div>
-    </AdminLayout>
+    </StaffCategoriesProvider>
   );
+  return embedded ? content : <AdminLayout title="Staff Management">{content}</AdminLayout>;
 }

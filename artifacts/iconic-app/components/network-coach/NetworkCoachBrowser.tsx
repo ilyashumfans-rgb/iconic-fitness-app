@@ -1,10 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { getGetNetworkCoachOverviewQueryKey, useGetNetworkCoachOverview } from "@workspace/api-client-react";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/AppText";
+import { SubcategoryChips } from "@/components/SubcategoryChips";
 import { RatingDisplay } from "@/components/RatingDisplay";
 import { Screen } from "@/components/Screen";
 import { Chip, EmptyState, ErrorView, LoadingView } from "@/components/ui-bits";
@@ -17,9 +18,23 @@ export function NetworkCoachBrowser({ title, initialCategoryId }: { title: strin
   const router = useRouter();
   const [gymId, setGymId] = useState<number | null>(null);
   const [categoryId, setCategoryId] = useState<string | undefined>(initialCategoryId);
-  const params = { ...(gymId ? { gymId } : {}), ...(categoryId ? { categoryId } : {}) };
+  const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
+  const params = { ...(gymId ? { gymId } : {}), ...(categoryId ? { categoryId } : {}), ...(subcategoryId ? { subcategoryId } : {}) };
+  // No placeholder data: a new key never shows the previous selection's profiles.
   const q = useGetNetworkCoachOverview(params, { query: { queryKey: getGetNetworkCoachOverviewQueryKey(params), staleTime: 30_000 } });
   const data = q.data;
+  const subs = data?.subcategories ?? [];
+  const hasSubs = (data as { hasSubcategories?: boolean } | undefined)?.hasSubcategories === true || subs.length > 0
+    || ((data?.category as { hasSubcategories?: boolean } | null | undefined)?.hasSubcategories === true);
+  const pickParent = (id: string) => { if (id !== categoryId) { setSubcategoryId(null); setCategoryId(id); } };
+  // Selected child was deleted/unpublished: clear it rather than show stale profiles.
+  useEffect(() => { if (subcategoryId && data && !subs.some(s => s.id === subcategoryId)) setSubcategoryId(null); }, [subcategoryId, data, subs]);
+  useEffect(() => {
+    if (subcategoryId && (q.error as { status?: number } | null)?.status === 404) {
+      setSubcategoryId(null);
+    }
+  }, [subcategoryId, q.error]);
+  const awaitingChild = hasSubs && !subcategoryId;
   const prices = data ? (["30", "45", "60"] as const).filter(k => (data.prices[k] ?? 0) > 0) : [];
 
   return (
@@ -33,8 +48,9 @@ export function NetworkCoachBrowser({ title, initialCategoryId }: { title: strin
         } />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} testID="category-filter">
-        {(data?.categories ?? []).map(category => <Chip key={category.id} label={category.title} active={data?.category?.id === category.id} onPress={() => setCategoryId(category.id)} />)}
+        {(data?.categories ?? []).map(category => <Chip key={category.id} label={category.title} active={data?.category?.id === category.id} onPress={() => pickParent(category.id)} />)}
       </ScrollView>
+      <SubcategoryChips items={subs} selectedId={subcategoryId} onSelect={setSubcategoryId} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} testID="branch-filter">
         <Chip label="All branches" active={gymId === null} onPress={() => setGymId(null)} />
         {(data?.branches ?? []).map(b => <Chip key={b.id} label={b.name} active={gymId === b.id} onPress={() => setGymId(b.id)} />)}
@@ -51,6 +67,10 @@ export function NetworkCoachBrowser({ title, initialCategoryId }: { title: strin
 
       {q.isLoading ? <LoadingView /> : q.isError ? <ErrorView onRetry={() => void q.refetch()} /> : !data?.category ? (
         <EmptyState icon="video-off" title="Online coaching isn't live yet" message="Check back soon — our team is setting up online sessions." />
+      ) : hasSubs && subs.length === 0 ? (
+        <EmptyState icon="grid" title="No specialities listed yet" message="This category's specialities are being set up. Check back soon." />
+      ) : awaitingChild ? (
+        <EmptyState icon="corner-left-up" title="Pick a speciality" message="Choose one above to see its online coaches." />
       ) : data.trainers.length === 0 ? (
         <EmptyState icon="users" title="No online coaches here yet" message={gymId ? "Try All branches to see coaches from every Iconic location." : "Coaches are being onboarded. Check back soon."} />
       ) : (

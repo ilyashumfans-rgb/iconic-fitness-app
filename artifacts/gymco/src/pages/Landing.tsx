@@ -17,6 +17,7 @@ import NearbyGyms from "@/components/NearbyGyms";
 import { BlogTeaserSection } from "@/components/BlogTeaserSection";
 import { PricingTeaserSection } from "@/components/PricingTeaserSection";
 import { SiteFooter as Footer } from "@/components/SiteFooter";
+import { usePublicGymDirectory } from "@/hooks/usePublicGymDirectory";
 import {
   ArrowRight,
   MapPin,
@@ -48,13 +49,6 @@ import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const popularCities = ["Bangalore"];
-
-const stats = [
-  { value: "17", label: "Premium gyms" },
-  { value: "1", label: "City live" },
-  { value: "100%", label: "Satisfaction Members" },
-  { value: "4.9", label: "App rating" },
-];
 
 const categories = [
   {
@@ -99,7 +93,7 @@ const steps = [
   {
     icon: MapPin,
     title: "Pick any gym",
-    body: "Discover 17 premium gyms across India. Switch on a whim — your pass works everywhere.",
+    body: "Discover {{gymCount}} premium gyms across Bengaluru. Switch on a whim — your pass works everywhere.",
   },
   {
     icon: Calendar,
@@ -292,6 +286,13 @@ function Hero() {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const { gymCount } = usePublicGymDirectory();
+  const stats = [
+    { value: gymCount === null ? null : String(gymCount), label: "Premium gyms" },
+    { value: "1", label: "City live" },
+    { value: "100%", label: "Satisfaction Members" },
+    { value: "4.9", label: "App rating" },
+  ];
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query.trim()), 200);
@@ -421,7 +422,7 @@ function Hero() {
             transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
             className="block text-gradient-brand"
           >
-            17 Gyms.
+            {gymCount === null ? "Premium Gyms." : `${gymCount} Gyms.`}
           </motion.span>
         </h1>
 
@@ -613,7 +614,7 @@ function Hero() {
           {stats.map((s) => (
             <div key={s.label} className="bg-card/95 backdrop-blur p-5 md:p-8 text-left">
               <div className="text-2xl md:text-4xl font-black text-gradient-brand tabular-nums">
-                <CountUp value={s.value} />
+                {s.value === null ? "—" : <CountUp value={s.value} />}
               </div>
               <div className="text-[10px] md:text-sm font-bold uppercase tracking-[0.18em] text-muted-foreground mt-1.5">
                 {s.label}
@@ -846,18 +847,30 @@ function FeaturedGyms() {
                           Open
                         </div>
                       )}
-                      <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
-                        <div>
+                      <div
+                        className={`absolute bottom-3 left-3 ${
+                          gym.logoUrl ? "right-16" : "right-3"
+                        } text-white`}
+                      >
+                        <div className="min-w-0">
                           <h3 className="text-xl font-black text-white leading-tight">
                             {gym.name}
                           </h3>
-                          <div className="flex items-center gap-1.5 text-xs text-white/80 mt-1">
-                            <MapPin className="h-3 w-3" />
-                            {gym.area}, {gym.city}
+                          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-white/80">
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {gym.area}, {gym.city}
+                            </span>
                           </div>
-                        </div>
-                        <div className="bg-black/50 backdrop-blur px-2 py-1 rounded-full text-white text-xs">
-                          <RatingDisplay rating={gym.rating} count={gym.reviewsCount} size="xs" />
+                          <div className="mt-1.5">
+                            <span className="inline-flex rounded-full bg-black/50 px-2 py-1 text-xs backdrop-blur">
+                              <RatingDisplay
+                                rating={gym.rating}
+                                count={gym.reviewsCount}
+                                size="xs"
+                              />
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -890,6 +903,8 @@ function FeaturedGyms() {
 }
 
 function HowItWorks() {
+  const { gymCount } = usePublicGymDirectory();
+
   return (
     <section id="how" className="py-24 md:py-32 relative">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
@@ -924,7 +939,10 @@ function HowItWorks() {
                   </div>
                   <h3 className="text-2xl font-black mb-3">{step.title}</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    {step.body}
+                    {step.body.replace(
+                      "{{gymCount}}",
+                      gymCount === null ? "our" : String(gymCount),
+                    )}
                   </p>
                 </div>
               </div>

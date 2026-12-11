@@ -26,7 +26,7 @@ type Assignees = {
 const selectCls =
   "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-lime-400 focus:ring-2 focus:ring-lime-100";
 
-export default function AdminTickets() {
+export function TicketsContent({ embedded = false }: { embedded?: boolean }) {
   const [location, navigate] = useLocation();
   const qs = location.includes("?") ? location.split("?")[1] : "";
   const initialId = new URLSearchParams(qs).get("ticket");
@@ -157,8 +157,8 @@ export default function AdminTickets() {
       ? `${detail.ticket.assigneeRole}:${detail.ticket.assigneeId}`
       : "";
 
-  return (
-    <AdminLayout title="Tickets">
+  const content = (
+    <>
       {err && (
         <div className="mb-4 rounded-xl border border-lime-200 bg-lime-50 px-3.5 py-2.5 text-sm text-lime-700">
           {err}
@@ -171,7 +171,7 @@ export default function AdminTickets() {
             onClick={() => {
               setOpenId(null);
               setDetail(null);
-              navigate("/admin/tickets");
+              navigate(embedded ? "/admin/central-panel?view=tickets" : "/admin/tickets");
               load();
             }}
             className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-lime-600 hover:text-lime-700"
@@ -270,7 +270,7 @@ export default function AdminTickets() {
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-end gap-3">
-            <div>
+            <div className="min-w-0 max-w-full flex-1 sm:flex-none">
               <label className="mb-1 block text-xs font-medium text-slate-600">
                 Status
               </label>
@@ -287,7 +287,7 @@ export default function AdminTickets() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="min-w-0 max-w-full flex-1 sm:flex-none">
               <label className="mb-1 block text-xs font-medium text-slate-600">
                 Priority
               </label>
@@ -304,7 +304,7 @@ export default function AdminTickets() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="min-w-0 max-w-full flex-1 sm:flex-none">
               <label className="mb-1 block text-xs font-medium text-slate-600">
                 Assignee
               </label>
@@ -411,6 +411,12 @@ export default function AdminTickets() {
           )}
         </>
       )}
-    </AdminLayout>
+    </>
   );
+
+  return embedded ? content : <AdminLayout title="Tickets">{content}</AdminLayout>;
+}
+
+export default function AdminTickets() {
+  return <TicketsContent />;
 }

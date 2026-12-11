@@ -7,10 +7,19 @@ type ResponseResult = { status: number; body: unknown };
 
 const harnessKey = Symbol.for("fitnessJourneyAutomaticRouteTest");
 const routes = new Map<string, (...args: any[]) => Promise<void>>();
+class SnapshotConflict extends Error {
+  constructor() {
+    super("The gym member record could not be matched safely. Contact your branch.");
+  }
+}
 const state = {
   mobile: "9000000000" as string | null,
   receipt: null as Receipt | null,
   fetchMember: async (_mobile: string): Promise<{ memberId: number } | null> => ({ memberId: 42 }),
+  syncDirectory: async (_mobile: string, profile: { memberId: number }) => profile,
+  syncCalls: 0,
+  lastError: null as unknown,
+  SnapshotConflict,
   metadataWrites: 0,
 };
 
@@ -111,6 +120,18 @@ const mocks: Record<string, string> = {
   "../lib/ptSessions": `export const listPtSessions = async () => [];`,
   "../lib/ptAssignments": `export const fetchPtAssignmentMap = async () => new Map();`,
   "../lib/trainerPhotos": `export const trainerPhotoMap = async () => new Map();`,
+  "../lib/memberSyncProfile": `
+    const h = globalThis[Symbol.for("fitnessJourneyAutomaticRouteTest")];
+    export const fetchMemberSyncProfile = (mobile, options) => h.state.fetchMember(mobile, options);
+     export const syncVerifiedMemberDirectory = async (mobile, profile) => {
+       h.state.syncCalls++;
+       return h.state.syncDirectory(mobile, profile);
+     };
+  `,
+  "../lib/memberDirectoryStore": `
+    const h = globalThis[Symbol.for("fitnessJourneyAutomaticRouteTest")];
+    export const MemberDirectorySnapshotConflict = h.state.SnapshotConflict;
+  `,
   "../lib/yoactiv": `
     const h = globalThis[Symbol.for("fitnessJourneyAutomaticRouteTest")];
     export const fetchYoactivMemberByMobile = (mobile, options) => h.state.fetchMember(mobile, options);
@@ -154,7 +175,12 @@ async function invoke(handler: (...args: any[]) => Promise<void>, body: unknown 
     status(code: number) { result.status = code; return this; },
     json(bodyValue: unknown) { result.body = bodyValue; return this; },
   };
-  await handler({ body, clerkUserId: "clerk-a", userId: "user-a" }, response);
+  await handler({
+    body,
+    clerkUserId: "clerk-a",
+    userId: "user-a",
+    log: { error: ({ err }: { err: unknown }) => { state.lastError = err; } },
+  }, response);
   return result;
 }
 
@@ -162,17 +188,49 @@ function trustedReceipt(mobile: string, memberId = 42): Receipt {
   return { version: 1, mobile, memberId, syncedAt: Date.now() - 1_000 };
 }
 
+test("the installed app's explicit sync accepts a saved directory identity without inventing a plan", async () => {
+  state.mobile = "";
+  state.receipt = null;
+  state.syncCalls = 0;
+  state.metadataWrites = 0;
+  state.fetchMember = async () => ({ memberId:42,memberships:[],source:"local" });
+  assert.deepEqual(await invoke(explicit,{mobile:"9000000000"}),{
+    status:200,body:{synced:true},
+  });
+  assert.equal(state.mobile,"9000000000");
+  assert.equal(state.syncCalls,1,"an explicit verified sync must persist the source snapshot");
+  assert.equal((state.receipt as Receipt | null)?.memberId,42);
+  assert.equal(state.metadataWrites,1);
+});
+
+test("identity conflicts do not create a successful explicit sync receipt", async () => {
+  state.mobile = "";
+  state.receipt = null;
+  state.metadataWrites = 0;
+  state.syncDirectory = async () => { throw new SnapshotConflict(); };
+
+  assert.deepEqual(await invoke(explicit,{mobile:"9000000000"}),{
+    status:409,body:{error:"The gym member record could not be matched safely. Contact your branch."},
+  });
+  assert.equal(state.metadataWrites,0);
+  assert.equal(state.mobile,"");
+  state.syncDirectory = async (_mobile, profile) => profile;
+});
+
 test("actual automatic handler accepts a trusted receipt for existing and blank local mobiles", async () => {
   for (const initialMobile of ["9000000000", ""]) {
     state.mobile = initialMobile;
     state.receipt = trustedReceipt("9000000000");
     state.metadataWrites = 0;
+    state.lastError = null;
     state.fetchMember = async mobile => {
       assert.equal(mobile, "9000000000");
-      return { memberId: 42 };
+      return { memberId: 42, memberships: [] };
     };
 
-    assert.deepEqual(await invoke(automatic), {
+    const result = await invoke(automatic);
+    if (state.lastError) throw state.lastError;
+    assert.deepEqual(result, {
       status: 200,
       body: { synced: true, reason: "synced" },
     });
@@ -184,14 +242,20 @@ test("actual automatic handler accepts a trusted receipt for existing and blank 
 test("actual automatic handler permits a clean retry after an upstream failure", async () => {
   state.mobile = "9000000000";
   state.receipt = trustedReceipt("9000000000");
+  state.lastError = null;
   let attempts = 0;
-  state.fetchMember = async () => ++attempts === 1 ? null : { memberId: 42 };
+  state.fetchMember = async () => ++attempts === 1 ? null : { memberId: 42, memberships: [] };
 
-  assert.deepEqual(await invoke(automatic), {
+  const firstAttempt = await invoke(automatic);
+  if (state.lastError) throw state.lastError;
+  assert.deepEqual(firstAttempt, {
     status: 503,
     body: { error: "Membership refresh is temporarily unavailable. Please retry." },
   });
-  assert.deepEqual(await invoke(automatic), {
+  state.lastError = null;
+  const secondAttempt = await invoke(automatic);
+  if (state.lastError) throw state.lastError;
+  assert.deepEqual(secondAttempt, {
     status: 200,
     body: { synced: true, reason: "synced" },
   });
@@ -202,15 +266,16 @@ test("in-flight automatic lookup cannot overwrite a newer explicit mobile and re
   state.mobile = "";
   state.receipt = trustedReceipt("9000000000", 42);
   state.metadataWrites = 0;
+  state.lastError = null;
   let releaseOld!: () => void;
   const oldLookup = new Promise<void>(resolve => { releaseOld = resolve; });
   state.fetchMember = async mobile => {
     if (mobile === "9000000000") {
       await oldLookup;
-      return { memberId: 42 };
+      return { memberId: 42, memberships: [] };
     }
     assert.equal(mobile, "9111111111");
-    return { memberId: 84 };
+    return { memberId: 84, memberships: [] };
   };
 
   const staleAutomatic = invoke(automatic);

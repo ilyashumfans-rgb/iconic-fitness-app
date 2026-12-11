@@ -35,7 +35,9 @@ const EMPTY: FormState = {
   isActive: true,
 };
 
-export default function AdminFaqs() {
+export default function AdminFaqs({
+  embedded = false,
+}: { embedded?: boolean; params?: import("wouter").RouteComponentProps["params"] } = {}) {
   const [rows, setRows] = useState<Faq[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -113,8 +115,8 @@ export default function AdminFaqs() {
 
   const formOpen = creating || editing !== null;
 
-  return (
-    <AdminLayout title="FAQs & AI Knowledge">
+  const content = (
+    <>
       <div className="space-y-4">
         <AdminCard>
           <div className="flex items-start justify-between gap-4">
@@ -272,6 +274,7 @@ export default function AdminFaqs() {
           )}
         </AdminCard>
       </div>
-    </AdminLayout>
+    </>
   );
+  return embedded ? content : <AdminLayout title="FAQs & AI Knowledge">{content}</AdminLayout>;
 }
