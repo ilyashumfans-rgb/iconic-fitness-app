@@ -9,7 +9,7 @@
       "node": "22.14.0",
       "pnpm": "10.26.1",
       "ios": {
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       },
       "android": {
         "buildType": "apk",
@@ -21,7 +21,7 @@
       "node": "22.14.0",
       "pnpm": "10.26.1",
       "ios": {
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       },
       "android": {
         "buildType": "app-bundle",
