@@ -9988,3 +9988,741 @@ export const CreateHrmsSelfServiceRequestBody = zod.object({
 })
 
 
+export const GetAi360CrmStagingSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "updatedBy": zod.string(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "liveExecution": zod.literal(false),
+  "notifications": zod.literal(false),
+  "externalOutreach": zod.literal(false)
+})
+
+
+export const SetAi360CrmStagingSettingsBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const SetAi360CrmStagingSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "updatedBy": zod.string(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "liveExecution": zod.literal(false),
+  "notifications": zod.literal(false),
+  "externalOutreach": zod.literal(false)
+})
+
+
+export const GetAi360CrmStagingBoardQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)])
+})
+
+export const GetAi360CrmStagingBoardResponse = zod.object({
+  "enabled": zod.boolean(),
+  "settings": zod.object({
+  "enabled": zod.boolean(),
+  "updatedBy": zod.string(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "liveExecution": zod.literal(false),
+  "notifications": zod.literal(false),
+  "externalOutreach": zod.literal(false)
+}),
+  "timezone": zod.enum(['Asia/Kolkata']),
+  "branches": zod.array(zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "name": zod.string()
+})),
+  "roster": zod.array(zod.object({
+  "ref": zod.string(),
+  "name": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "role": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md']),
+  "active": zod.boolean(),
+  "onShift": zod.boolean()
+})),
+  "manager": zod.union([zod.object({
+  "ref": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md'])
+}),zod.null()]),
+  "rosterExceptions": zod.array(zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "code": zod.enum(['missing_manager', 'ambiguous_manager']),
+  "detail": zod.string()
+})),
+  "fixtures": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['lead', 'renewal', 'staff_review']),
+  "evidenceRefs": zod.array(zod.string()),
+  "createdAt": zod.coerce.date(),
+  "nextActionDue": zod.boolean(),
+  "renewalDue": zod.boolean()
+})),
+  "tasks": zod.array(zod.object({
+  "id": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "fixtureId": zod.string(),
+  "taskKind": zod.enum(['staff_review', 'lead_followup', 'renewal_review']),
+  "title": zod.string(),
+  "status": zod.enum(['open', 'acknowledged', 'blocked', 'closed', 'cancelled']),
+  "assigneeRef": zod.string(),
+  "assigneeName": zod.string(),
+  "assigneeRole": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md']),
+  "dueAt": zod.coerce.date(),
+  "nextAction": zod.string(),
+  "blocker": zod.string(),
+  "evidenceRefs": zod.array(zod.string()),
+  "createdBy": zod.string(),
+  "acknowledgedBy": zod.string().nullable(),
+  "acknowledgedAt": zod.coerce.date().nullable(),
+  "closedBy": zod.string().nullable(),
+  "verifiedBy": zod.string().nullable(),
+  "closedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "overdue": zod.boolean()
+})),
+  "routing": zod.array(zod.object({
+  "fixtureId": zod.string(),
+  "label": zod.string(),
+  "currentOwnerRef": zod.string().nullable(),
+  "ownerEvidence": zod.enum(['none', 'confirmed', 'conflict', 'missing']),
+  "duplicate": zod.boolean(),
+  "optedOut": zod.boolean(),
+  "backlog": zod.boolean(),
+  "status": zod.enum(['assigned', 'preserved', 'manager_review', 'suppressed']),
+  "suggestedAssignee": zod.union([zod.object({
+  "ref": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md'])
+}),zod.null()]),
+  "detail": zod.string()
+})),
+  "routingEvents": zod.array(zod.object({
+  "fixtureId": zod.string(),
+  "result": zod.string(),
+  "detail": zod.string(),
+  "assigneeRef": zod.string().nullable(),
+  "actorRef": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "controlEvents": zod.array(zod.object({
+  "event": zod.enum(['staging_enabled', 'staging_disabled']),
+  "actorRef": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "assignments": zod.array(zod.object({
+  "fixtureId": zod.string(),
+  "assigneeRef": zod.string(),
+  "assigneeName": zod.string(),
+  "assigneeRole": zod.string(),
+  "reason": zod.string(),
+  "sourceCreatedAt": zod.coerce.date(),
+  "assignedAt": zod.coerce.date()
+})),
+  "report": zod.object({
+  "overdueTasks": zod.number(),
+  "missedNextActions": zod.number(),
+  "renewalReviewsDue": zod.number(),
+  "openTasks": zod.number(),
+  "closedTasks": zod.number(),
+  "staffedEscalationThresholds": zod.array(zod.number())
+})
+})
+
+
+export const createAi360CrmStagingWorkItemBodyFixtureIdMax = 100;
+
+export const createAi360CrmStagingWorkItemBodyTitleMin = 3;
+export const createAi360CrmStagingWorkItemBodyTitleMax = 200;
+
+export const createAi360CrmStagingWorkItemBodyAssigneeRefMax = 120;
+
+export const createAi360CrmStagingWorkItemBodyNextActionMin = 3;
+export const createAi360CrmStagingWorkItemBodyNextActionMax = 1000;
+
+export const createAi360CrmStagingWorkItemBodyEvidenceRefsItemMax = 160;
+
+export const createAi360CrmStagingWorkItemBodyEvidenceRefsMax = 10;
+
+
+
+export const CreateAi360CrmStagingWorkItemBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "fixtureId": zod.string().min(1).max(createAi360CrmStagingWorkItemBodyFixtureIdMax),
+  "taskKind": zod.enum(['staff_review', 'lead_followup', 'renewal_review']),
+  "title": zod.string().min(createAi360CrmStagingWorkItemBodyTitleMin).max(createAi360CrmStagingWorkItemBodyTitleMax),
+  "assigneeRef": zod.string().min(1).max(createAi360CrmStagingWorkItemBodyAssigneeRefMax).optional(),
+  "dueAt": zod.coerce.date(),
+  "nextAction": zod.string().min(createAi360CrmStagingWorkItemBodyNextActionMin).max(createAi360CrmStagingWorkItemBodyNextActionMax),
+  "evidenceRefs": zod.array(zod.string().min(1).max(createAi360CrmStagingWorkItemBodyEvidenceRefsItemMax)).min(1).max(createAi360CrmStagingWorkItemBodyEvidenceRefsMax)
+})
+
+
+export const actOnAi360CrmStagingWorkItemPathTaskIdRegExp = new RegExp('^[0-9]+$');
+
+
+export const ActOnAi360CrmStagingWorkItemParams = zod.object({
+  "taskId": zod.coerce.string().regex(actOnAi360CrmStagingWorkItemPathTaskIdRegExp)
+})
+
+export const actOnAi360CrmStagingWorkItemBodyActorRefMax = 120;
+
+export const actOnAi360CrmStagingWorkItemBodyNoteMax = 1000;
+
+export const actOnAi360CrmStagingWorkItemBodyBlockerMax = 1000;
+
+export const actOnAi360CrmStagingWorkItemBodyNextActionMin = 3;
+export const actOnAi360CrmStagingWorkItemBodyNextActionMax = 1000;
+
+export const actOnAi360CrmStagingWorkItemBodyEvidenceRefsItemMax = 160;
+
+export const actOnAi360CrmStagingWorkItemBodyEvidenceRefsMax = 10;
+
+export const actOnAi360CrmStagingWorkItemBodyVerifierRefMax = 120;
+
+
+
+export const ActOnAi360CrmStagingWorkItemBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "action": zod.enum(['acknowledge', 'block', 'resume', 'update', 'close']),
+  "actorRef": zod.string().min(1).max(actOnAi360CrmStagingWorkItemBodyActorRefMax),
+  "note": zod.string().max(actOnAi360CrmStagingWorkItemBodyNoteMax).optional(),
+  "blocker": zod.string().max(actOnAi360CrmStagingWorkItemBodyBlockerMax).optional(),
+  "dueAt": zod.coerce.date().optional(),
+  "nextAction": zod.string().min(actOnAi360CrmStagingWorkItemBodyNextActionMin).max(actOnAi360CrmStagingWorkItemBodyNextActionMax).optional(),
+  "evidenceRefs": zod.array(zod.string().min(1).max(actOnAi360CrmStagingWorkItemBodyEvidenceRefsItemMax)).max(actOnAi360CrmStagingWorkItemBodyEvidenceRefsMax).optional(),
+  "verifierRef": zod.string().min(1).max(actOnAi360CrmStagingWorkItemBodyVerifierRefMax).optional()
+})
+
+export const ActOnAi360CrmStagingWorkItemResponse = zod.object({
+  "task": zod.object({
+  "id": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "fixtureId": zod.string(),
+  "taskKind": zod.enum(['staff_review', 'lead_followup', 'renewal_review']),
+  "title": zod.string(),
+  "status": zod.enum(['open', 'acknowledged', 'blocked', 'closed', 'cancelled']),
+  "assigneeRef": zod.string(),
+  "assigneeName": zod.string(),
+  "assigneeRole": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md']),
+  "dueAt": zod.coerce.date(),
+  "nextAction": zod.string(),
+  "blocker": zod.string(),
+  "evidenceRefs": zod.array(zod.string()),
+  "createdBy": zod.string(),
+  "acknowledgedBy": zod.string().nullable(),
+  "acknowledgedAt": zod.coerce.date().nullable(),
+  "closedBy": zod.string().nullable(),
+  "verifiedBy": zod.string().nullable(),
+  "closedAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "overdue": zod.boolean()
+})
+})
+
+
+export const getAi360CrmStagingWorkItemEventsQueryTaskIdRegExp = new RegExp('^[0-9]+$');
+
+
+export const GetAi360CrmStagingWorkItemEventsQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "taskId": zod.coerce.string().regex(getAi360CrmStagingWorkItemEventsQueryTaskIdRegExp)
+})
+
+export const GetAi360CrmStagingWorkItemEventsResponse = zod.object({
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "workItemId": zod.string(),
+  "fixtureId": zod.string(),
+  "event": zod.string(),
+  "actorRef": zod.string(),
+  "detail": zod.string(),
+  "evidenceRefs": zod.array(zod.string()),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const routeAi360CrmStagingLeadBodyFixtureIdMax = 100;
+
+
+
+export const RouteAi360CrmStagingLeadBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "fixtureId": zod.string().min(1).max(routeAi360CrmStagingLeadBodyFixtureIdMax)
+})
+
+export const RouteAi360CrmStagingLeadResponse = zod.object({
+  "status": zod.enum(['assigned', 'preserved', 'manager_review', 'suppressed', 'already_assigned']),
+  "assignment": zod.union([zod.object({
+  "ref": zod.string(),
+  "name": zod.string(),
+  "role": zod.enum(['sales_executive', 'sales_manager', 'club_manager', 'coo', 'private_md'])
+}),zod.null()]),
+  "detail": zod.string()
+})
+
+
+export const GetAi360OperationalPilotStatusResponse = zod.object({
+  "environment": zod.enum(['production', 'staging']),
+  "runMode": zod.string(),
+  "maxPerRun": zod.number(),
+  "dailyContactCap": zod.number(),
+  "providerCredentialsPresent": zod.boolean(),
+  "externalSendsEnabled": zod.boolean(),
+  "providersCalledByScheduler": zod.boolean(),
+  "branches": zod.array(zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "branchName": zod.string(),
+  "actualBranchName": zod.string().nullable(),
+  "identityVerified": zod.boolean(),
+  "monitoringEnabled": zod.boolean(),
+  "outreachEnabled": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "activatedAt": zod.coerce.date().nullable(),
+  "updatedByAdminId": zod.number().nullable(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "lastHeartbeatAt": zod.coerce.date().nullable(),
+  "lastScanAt": zod.coerce.date().nullable(),
+  "lastError": zod.string(),
+  "queueCounts": zod.record(zod.string(), zod.number()),
+  "readinessBlockers": zod.array(zod.string())
+})),
+  "recentQueue": zod.array(zod.object({
+  "id": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "agentId": zod.enum(['ai_head', 'sales', 'renewal', 'dues', 'telecaller']),
+  "sourceType": zod.string(),
+  "sourceId": zod.string(),
+  "status": zod.enum(['dry_run', 'blocked', 'skipped']),
+  "detail": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const SetAi360OperationalPilotControlParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)])
+})
+
+export const SetAi360OperationalPilotControlBody = zod.object({
+  "outreachEnabled": zod.boolean(),
+  "emergencyStopped": zod.boolean()
+})
+
+export const SetAi360OperationalPilotControlResponse = zod.object({
+  "environment": zod.enum(['production', 'staging']),
+  "runMode": zod.string(),
+  "maxPerRun": zod.number(),
+  "dailyContactCap": zod.number(),
+  "providerCredentialsPresent": zod.boolean(),
+  "externalSendsEnabled": zod.boolean(),
+  "providersCalledByScheduler": zod.boolean(),
+  "branches": zod.array(zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "branchName": zod.string(),
+  "actualBranchName": zod.string().nullable(),
+  "identityVerified": zod.boolean(),
+  "monitoringEnabled": zod.boolean(),
+  "outreachEnabled": zod.boolean(),
+  "emergencyStopped": zod.boolean(),
+  "activatedAt": zod.coerce.date().nullable(),
+  "updatedByAdminId": zod.number().nullable(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "lastHeartbeatAt": zod.coerce.date().nullable(),
+  "lastScanAt": zod.coerce.date().nullable(),
+  "lastError": zod.string(),
+  "queueCounts": zod.record(zod.string(), zod.number()),
+  "readinessBlockers": zod.array(zod.string())
+})),
+  "recentQueue": zod.array(zod.object({
+  "id": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "agentId": zod.enum(['ai_head', 'sales', 'renewal', 'dues', 'telecaller']),
+  "sourceType": zod.string(),
+  "sourceId": zod.string(),
+  "status": zod.enum(['dry_run', 'blocked', 'skipped']),
+  "detail": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+export const getAi360StaffWorkshopJobsQueryLimitDefault = 100;
+export const getAi360StaffWorkshopJobsQueryLimitMax = 200;
+
+
+
+export const GetAi360StaffWorkshopJobsQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]).optional(),
+  "runId": zod.coerce.string().uuid().optional(),
+  "limit": zod.coerce.number().min(1).max(getAi360StaffWorkshopJobsQueryLimitMax).default(getAi360StaffWorkshopJobsQueryLimitDefault)
+})
+
+export const GetAi360StaffWorkshopJobsResponse = zod.object({
+  "jobs": zod.array(zod.object({
+  "id": zod.string(),
+  "requestKey": zod.string(),
+  "runId": zod.string().uuid(),
+  "agentId": zod.enum(['ai_head', 'sales', 'renewal', 'dues', 'telecaller']),
+  "agentName": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "branchName": zod.string(),
+  "fixtureId": zod.string(),
+  "workflowId": zod.string(),
+  "scenarioId": zod.string(),
+  "status": zod.enum(['queued', 'processing', 'retry_wait', 'verified', 'blocked', 'failed']),
+  "expectedStatus": zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),
+  "actualStatus": zod.union([zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),zod.null()]),
+  "dueAt": zod.coerce.date(),
+  "nextAction": zod.string(),
+  "blocker": zod.string(),
+  "evidenceRefs": zod.array(zod.string()),
+  "checks": zod.array(zod.object({
+  "id": zod.string(),
+  "expected": zod.string(),
+  "actual": zod.string(),
+  "passed": zod.boolean(),
+  "evidenceRefs": zod.array(zod.string()),
+  "detail": zod.string()
+})),
+  "auditRef": zod.string().nullable(),
+  "attempts": zod.number(),
+  "maxAttempts": zod.number(),
+  "scheduledAt": zod.coerce.date(),
+  "nextAttemptAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "lastError": zod.string().nullable(),
+  "detail": zod.string()
+}))
+})
+
+
+export const ScheduleAi360StaffWorkshopBody = zod.object({
+  "requestKey": zod.string().uuid()
+})
+
+export const ScheduleAi360StaffWorkshopResponse = zod.object({
+  "runId": zod.string().uuid(),
+  "duplicate": zod.boolean(),
+  "scheduled": zod.number(),
+  "jobs": zod.array(zod.object({
+  "id": zod.string(),
+  "requestKey": zod.string(),
+  "runId": zod.string().uuid(),
+  "agentId": zod.enum(['ai_head', 'sales', 'renewal', 'dues', 'telecaller']),
+  "agentName": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "branchName": zod.string(),
+  "fixtureId": zod.string(),
+  "workflowId": zod.string(),
+  "scenarioId": zod.string(),
+  "status": zod.enum(['queued', 'processing', 'retry_wait', 'verified', 'blocked', 'failed']),
+  "expectedStatus": zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),
+  "actualStatus": zod.union([zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),zod.null()]),
+  "dueAt": zod.coerce.date(),
+  "nextAction": zod.string(),
+  "blocker": zod.string(),
+  "evidenceRefs": zod.array(zod.string()),
+  "checks": zod.array(zod.object({
+  "id": zod.string(),
+  "expected": zod.string(),
+  "actual": zod.string(),
+  "passed": zod.boolean(),
+  "evidenceRefs": zod.array(zod.string()),
+  "detail": zod.string()
+})),
+  "auditRef": zod.string().nullable(),
+  "attempts": zod.number(),
+  "maxAttempts": zod.number(),
+  "scheduledAt": zod.coerce.date(),
+  "nextAttemptAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullable(),
+  "completedAt": zod.coerce.date().nullable(),
+  "lastError": zod.string().nullable(),
+  "detail": zod.string()
+}))
+})
+
+
+export const getAi360WorkflowCentreQueryRoleMax = 80;
+
+export const getAi360WorkflowCentreQueryLimitDefault = 100;
+export const getAi360WorkflowCentreQueryLimitMax = 200;
+
+
+
+export const GetAi360WorkflowCentreQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "from": zod.date().optional(),
+  "to": zod.date().optional(),
+  "role": zod.coerce.string().max(getAi360WorkflowCentreQueryRoleMax).optional(),
+  "limit": zod.coerce.number().min(1).max(getAi360WorkflowCentreQueryLimitMax).default(getAi360WorkflowCentreQueryLimitDefault)
+})
+
+export const GetAi360WorkflowCentreResponse = zod.object({
+  "mode": zod.enum(['private-development-staging']),
+  "timezone": zod.enum(['Asia/Kolkata']),
+  "branch": zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "name": zod.string()
+}),
+  "workflows": zod.array(zod.object({
+  "id": zod.string(),
+  "group": zod.string(),
+  "name": zod.string(),
+  "trigger": zod.string(),
+  "outcome": zod.string(),
+  "role": zod.string(),
+  "source": zod.string(),
+  "extends": zod.string().nullish(),
+  "dryRunStatus": zod.enum(['ready', 'blocked']),
+  "blockedReason": zod.string().nullable(),
+  "liveExecution": zod.enum(['blocked']),
+  "privateStagingOnly": zod.literal(true)
+})),
+  "scenarios": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "controls": zod.array(zod.object({
+  "workflowId": zod.string(),
+  "paused": zod.boolean()
+})),
+  "runs": zod.array(zod.object({
+  "id": zod.string(),
+  "workflowId": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "syntheticId": zod.string(),
+  "scenario": zod.string(),
+  "status": zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),
+  "detail": zod.string(),
+  "assignedRole": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "dryRun": zod.literal(true),
+  "duplicateRequest": zod.boolean().optional(),
+  "duplicateApproval": zod.boolean().optional()
+})),
+  "audit": zod.array(zod.object({
+  "id": zod.string(),
+  "event": zod.string(),
+  "workflowId": zod.string().nullable(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "actor": zod.string(),
+  "detail": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "counts": zod.object({
+  "total": zod.number(),
+  "dryRunReady": zod.number(),
+  "dependencyBlocked": zod.number(),
+  "liveBlocked": zod.number()
+})
+})
+
+
+export const runAi360WorkflowDryRunBodyWorkflowIdMax = 80;
+
+export const runAi360WorkflowDryRunBodyScenarioIdMax = 80;
+
+
+
+export const RunAi360WorkflowDryRunBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "workflowId": zod.string().min(1).max(runAi360WorkflowDryRunBodyWorkflowIdMax),
+  "scenarioId": zod.string().min(1).max(runAi360WorkflowDryRunBodyScenarioIdMax),
+  "requestKey": zod.string().uuid()
+})
+
+export const RunAi360WorkflowDryRunResponse = zod.object({
+  "id": zod.string(),
+  "workflowId": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "syntheticId": zod.string(),
+  "scenario": zod.string(),
+  "status": zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),
+  "detail": zod.string(),
+  "assignedRole": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "dryRun": zod.literal(true),
+  "duplicateRequest": zod.boolean().optional(),
+  "duplicateApproval": zod.boolean().optional()
+})
+
+
+export const setAi360WorkflowControlPathWorkflowIdMax = 80;
+
+
+
+export const SetAi360WorkflowControlParams = zod.object({
+  "workflowId": zod.coerce.string().min(1).max(setAi360WorkflowControlPathWorkflowIdMax)
+})
+
+export const SetAi360WorkflowControlBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "paused": zod.boolean()
+})
+
+export const SetAi360WorkflowControlResponse = zod.object({
+  "workflowId": zod.string(),
+  "paused": zod.boolean()
+})
+
+
+export const approveAi360WorkflowRunPathRunIdRegExp = new RegExp('^[0-9]+$');
+
+
+export const ApproveAi360WorkflowRunParams = zod.object({
+  "runId": zod.coerce.string().regex(approveAi360WorkflowRunPathRunIdRegExp)
+})
+
+export const approveAi360WorkflowRunBodyNoteMax = 500;
+
+
+
+export const ApproveAi360WorkflowRunBody = zod.object({
+  "note": zod.string().max(approveAi360WorkflowRunBodyNoteMax)
+})
+
+export const ApproveAi360WorkflowRunResponse = zod.object({
+  "id": zod.string(),
+  "workflowId": zod.string(),
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "syntheticId": zod.string(),
+  "scenario": zod.string(),
+  "status": zod.enum(['would_run', 'would_assign', 'manager_queue', 'would_escalate', 'approval_required', 'blocked', 'paused', 'review_required', 'suppressed', 'deferred', 'already_assigned', 'insufficient_data', 'would_draft', 'staging_approved']),
+  "detail": zod.string(),
+  "assignedRole": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "dryRun": zod.literal(true),
+  "duplicateRequest": zod.boolean().optional(),
+  "duplicateApproval": zod.boolean().optional()
+})
+
+
+export const GetAi360PilotResponse = zod.object({
+  "mode": zod.string(),
+  "publicCustomerAccess": zod.boolean(),
+  "productionActivation": zod.boolean(),
+  "whatsappInbound": zod.string(),
+  "branches": zod.array(zod.object({
+  "gymId": zod.number(),
+  "name": zod.string(),
+  "area": zod.string(),
+  "city": zod.string(),
+  "address": zod.string(),
+  "hours": zod.string(),
+  "verified": zod.boolean(),
+  "funnel": zod.object({
+  "leads": zod.number(),
+  "converted": zod.number(),
+  "open": zod.number(),
+  "dryRunEvents": zod.number(),
+  "dryRunBreakdown": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+})),
+  "safeguards": zod.record(zod.string(), zod.unknown())
+})
+
+
+export const GetAi360PilotCatalogQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)])
+})
+
+export const GetAi360PilotCatalogResponse = zod.object({
+  "gym": zod.record(zod.string(), zod.unknown()),
+  "packages": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+export const askAi360PilotAssistantBodyMessageMax = 1200;
+
+export const askAi360PilotAssistantBodyHistoryItemContentMax = 1200;
+
+export const askAi360PilotAssistantBodyHistoryMax = 8;
+
+
+
+export const AskAi360PilotAssistantBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "message": zod.string().min(1).max(askAi360PilotAssistantBodyMessageMax),
+  "history": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().max(askAi360PilotAssistantBodyHistoryItemContentMax)
+})).max(askAi360PilotAssistantBodyHistoryMax).optional()
+})
+
+export const AskAi360PilotAssistantResponse = zod.object({
+  "reply": zod.string(),
+  "stored": zod.boolean(),
+  "pilotOnly": zod.boolean()
+})
+
+
+export const GetAi360PilotAvailabilityQueryParams = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "date": zod.date()
+})
+
+export const GetAi360PilotAvailabilityResponse = zod.object({
+  "gymId": zod.number(),
+  "date": zod.coerce.date(),
+  "timezone": zod.string(),
+  "slotMinutes": zod.number(),
+  "slots": zod.array(zod.object({
+  "startAt": zod.coerce.date(),
+  "availableCoaches": zod.number()
+}))
+})
+
+
+export const RecordAi360PilotEventBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "event": zod.enum(['branch_selected', 'quiz_completed', 'catalog_viewed', 'assistant_started', 'consented', 'slot_selected', 'consultation_booked', 'trial_booked', 'referral_handoff', 'opt_out', 'inbound_whatsapp_simulated']),
+  "dedupeKey": zod.string().uuid()
+})
+
+export const RecordAi360PilotEventResponse = zod.object({
+  "recorded": zod.boolean(),
+  "piiStored": zod.boolean(),
+  "dryRun": zod.boolean()
+})
+
+
+export const SimulateAi360PilotBookingBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "service": zod.enum(['consultation', 'trial']),
+  "slotStart": zod.coerce.date(),
+  "consent": zod.literal(true),
+  "fixtureId": zod.enum(['adult-fitness-lead-01', 'goal-starter-02'])
+})
+
+
+export const simulateAi360InboundMessageBodyMessageMax = 1200;
+
+
+
+export const SimulateAi360InboundMessageBody = zod.object({
+  "gymId": zod.union([zod.literal(15),zod.literal(20)]),
+  "message": zod.string().min(1).max(simulateAi360InboundMessageBodyMessageMax),
+  "dedupeKey": zod.string().uuid()
+})
+
+export const SimulateAi360InboundMessageResponse = zod.object({
+  "reply": zod.string(),
+  "simulated": zod.boolean(),
+  "provider": zod.string(),
+  "messageStored": zod.boolean(),
+  "outboundMessageSent": zod.boolean(),
+  "duplicate": zod.boolean(),
+  "quietHours": zod.boolean(),
+  "replyDeferred": zod.boolean()
+})
+
+

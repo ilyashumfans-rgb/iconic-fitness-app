@@ -3,6 +3,7 @@ import { pool } from "@workspace/db";
 import { SipClient } from "livekit-server-sdk";
 import { logger } from "./logger";
 import { livekitConfig } from "./networkCall";
+import { AI360_OPERATIONAL_BRANCHES } from "./ai360OperationalPilot";
 import {
   DEFAULT_AI_CALL_SETTINGS,
   callEligibility,
@@ -215,13 +216,17 @@ export async function createCall(opts: {
 export async function claimCall(callId?: number): Promise<CallRow | null> {
   await ensureAiCallTables();
   const room = `ai-call-${randomUUID()}`;
+  const operationalBranchIds = AI360_OPERATIONAL_BRANCHES.map((branch) => branch.gymId);
+  const claimPredicate = callId
+    ? "id = $1"
+    : `next_attempt_at <= now() AND mode = 'phone' AND gym_id <> ALL($3::int[]) AND $1::int IS NULL`;
   const { rows } = await pool.query(
     `UPDATE ai_calls SET status = 'dialing', room_name = $2, started_at = now(), updated_at = now()
       WHERE id = (
-        SELECT id FROM ai_calls WHERE status = 'queued' AND ${callId ? "id = $1" : "next_attempt_at <= now() AND mode = 'phone' AND $1::int IS NULL"}
+        SELECT id FROM ai_calls WHERE status = 'queued' AND ${claimPredicate}
         ORDER BY next_attempt_at FOR UPDATE SKIP LOCKED LIMIT 1)
       RETURNING id, lead_id, gym_id, lead_name, phone, mode, trigger, attempt, status, room_name, started_at`,
-    [callId ?? null, room]);
+    callId ? [callId, room] : [null, room, operationalBranchIds]);
   const r = rows[0];
   return r ? { id: r.id, leadId: r.lead_id, gymId: r.gym_id, leadName: r.lead_name, phone: r.phone, mode: r.mode, trigger: r.trigger,
     attempt: r.attempt, status: r.status, roomName: r.room_name, startedAt: r.started_at } : null;
@@ -338,16 +343,24 @@ export async function finishCall(call: CallRow, result: CallResult, opts: { tran
 
 // ── Automatic enqueue ───────────────────────────────────────────────────────
 /** Queues the first call for each new, never-called enquiry inside the consent rules. */
-export async function enqueueNewEnquiries(settings: AiCallSettings, now = new Date(), limit = 20): Promise<number> {
+export async function enqueueNewEnquiries(
+  settings: AiCallSettings,
+  now = new Date(),
+  limit = 20,
+  gymId?: number,
+): Promise<number> {
   await ensureAiCallTables();
   const { rows } = await pool.query<{ id: number }>(
     `SELECT l.id FROM leads l
       WHERE l.status = 'new' AND l.kind <> 'class'
+        AND COALESCE(l.partner_enquiry->>'historicalImport', 'false') <> 'true'
+        AND l.gym_id <> ALL($5::int[])
+        AND ($4::int IS NULL OR l.gym_id = $4)
         AND l.created_at >= $1 AND l.created_at <= $2
         AND NOT EXISTS (SELECT 1 FROM ai_calls c WHERE c.lead_id = l.id)
         AND NOT EXISTS (SELECT 1 FROM ai_call_optouts o WHERE o.phone_key = right(regexp_replace(l.phone, '[^0-9]', '', 'g'), 10))
       ORDER BY l.created_at LIMIT $3`,
-    [new Date(now.getTime() - settings.maxLeadAgeHours * 3600_000), new Date(now.getTime() - settings.newEnquiryDelayMinutes * 60_000), limit]);
+    [new Date(now.getTime() - settings.maxLeadAgeHours * 3600_000), new Date(now.getTime() - settings.newEnquiryDelayMinutes * 60_000), limit, gymId ?? null, AI360_OPERATIONAL_BRANCHES.map((branch) => branch.gymId)]);
   let queued = 0;
   for (const r of rows) {
     try {

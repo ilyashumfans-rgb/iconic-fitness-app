@@ -484,7 +484,7 @@ export function hangUpCall(callId: number): boolean {
   return true;
 }
 
-// ── Queue runner (no background jobs: triggered from busy request paths) ──
+// ── Queue runner (API scheduler plus request-path nudges) ───────────────────
 let lastQueueRun = 0;
 let queueRunning = false;
 

@@ -80,6 +80,11 @@ const SECTIONS: Section[] = [
         icon: <BrainCircuit className="h-4 w-4" />,
       },
       {
+        label: "AI Head (ChatGPT / MCP)",
+        href: "/admin/ai-head",
+        icon: <BrainCircuit className="h-4 w-4" />,
+      },
+      {
         label: "Incentives Lab",
         href: "/admin/incentives-lab",
         icon: <Calculator className="h-4 w-4" />,
@@ -432,7 +437,7 @@ export function AdminLayout({
   const visibleSections = SECTIONS.map((section) => ({
     ...section,
     items: section.items.filter((item) =>
-      ((item.href !== "/admin/central-panel" && item.href !== "/admin/ai-brain") || admin?.role === "admin" || admin?.role === "superadmin") &&
+      ((item.href !== "/admin/central-panel" && item.href !== "/admin/ai-brain" && item.href !== "/admin/ai-head") || admin?.role === "admin" || admin?.role === "superadmin") &&
       searchTerms.every((term) =>
         `${section.title} ${item.label}`.toLowerCase().includes(term),
       ),
@@ -450,7 +455,7 @@ export function AdminLayout({
   useEffect(() => {
     if (
       !loading &&
-      (location.startsWith("/admin/central-panel") || location.startsWith("/admin/ai-brain")) &&
+      (location.startsWith("/admin/central-panel") || location.startsWith("/admin/ai-brain") || location.startsWith("/admin/ai-head")) &&
       admin?.role !== "admin" &&
       admin?.role !== "superadmin"
     ) {

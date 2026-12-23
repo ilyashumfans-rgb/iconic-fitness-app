@@ -14,6 +14,8 @@ import { checkSchemaCompatibility } from "./lib/schemaCompatibility";
 import { ensureGtOnboardingSchema } from "./lib/gtOnboarding";
 import { ensureStaffAccessCatalogMigration } from "./lib/staffAccessMigration";
 import { startRenewalScheduler } from "./lib/renewalStore";
+import { startAiAgentScheduler } from "./lib/aiAgentScheduler";
+import { startAi360WorkshopScheduler } from "./lib/ai360WorkshopStore";
 import { startNetworkCoachReminderScheduler } from "./lib/networkCoachReminders";
 import { startBiometricOfflineAlertScheduler } from "./lib/biometricOfflineAlerts";
 import { scheduleCrmPhotoImport } from "./lib/faceCrmImport";
@@ -85,11 +87,13 @@ async function main(): Promise<void> {
   }
 
   startRenewalScheduler();
+  startAiAgentScheduler();
   startNetworkCoachReminderScheduler();
   startBiometricOfflineAlertScheduler();
   scheduleCrmPhotoImport();
   startSalesInvoiceDeliveryScheduler();
   startMemberBillPaymentNoticeScheduler();
+  startAi360WorkshopScheduler(undefined, logger);
   app.listen(port, (err) => {
     if (err) {
       logger.error({ err }, "Error listening on port");

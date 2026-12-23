@@ -25,6 +25,37 @@ import type {
   AdminNetworkCoachSlotInput,
   AdminReviewUpdateInput,
   AdminStaffSalesSettingsResponse,
+  Ai360AssistantInput,
+  Ai360AssistantResponse,
+  Ai360Availability,
+  Ai360BookingSimulationInput,
+  Ai360BookingSimulationResponse,
+  Ai360CrmLeadRoutingInput,
+  Ai360CrmLeadRoutingResponse,
+  Ai360CrmStagingBoard,
+  Ai360CrmStagingSettings,
+  Ai360CrmStagingSettingsInput,
+  Ai360CrmWorkItemActionInput,
+  Ai360CrmWorkItemEventsResponse,
+  Ai360CrmWorkItemInput,
+  Ai360CrmWorkItemResponse,
+  Ai360InboundSimulationInput,
+  Ai360InboundSimulationResponse,
+  Ai360OperationalPilotControlInput,
+  Ai360OperationalPilotStatus,
+  Ai360PilotCatalog,
+  Ai360PilotEventInput,
+  Ai360PilotEventResponse,
+  Ai360PilotStatus,
+  Ai360WorkflowApprovalInput,
+  Ai360WorkflowCentre,
+  Ai360WorkflowControl,
+  Ai360WorkflowControlInput,
+  Ai360WorkflowRun,
+  Ai360WorkflowRunInput,
+  Ai360WorkshopJobsResponse,
+  Ai360WorkshopRunInput,
+  Ai360WorkshopRunResponse,
   AiChatInput,
   AiChatOutput,
   AppIconSettings,
@@ -155,6 +186,12 @@ import type {
   GetAdminLiveTrainerProfileParams,
   GetAdminTrainerCategoriesParams,
   GetAdminYoactivMemberDetailParams,
+  GetAi360CrmStagingBoardParams,
+  GetAi360CrmStagingWorkItemEventsParams,
+  GetAi360PilotAvailabilityParams,
+  GetAi360PilotCatalogParams,
+  GetAi360StaffWorkshopJobsParams,
+  GetAi360WorkflowCentreParams,
   GetAvailableCouponsParams,
   GetBiometricReconciliationParams,
   GetCentralPanelCheckInsParams,
@@ -25359,5 +25396,1535 @@ export const useCreateHrmsSelfServiceRequest = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateHrmsSelfServiceRequestMutationOptions(options));
+    }
+
+export const getGetAi360CrmStagingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/crm/settings`
+}
+
+export const getAi360CrmStagingSettings = async ( options?: RequestInit): Promise<Ai360CrmStagingSettings> => {
+
+  return customFetch<Ai360CrmStagingSettings>(getGetAi360CrmStagingSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360CrmStagingSettingsQueryKey = () => {
+    return [
+    `/api/admin/ai360/crm/settings`
+    ] as const;
+    }
+
+
+export const getGetAi360CrmStagingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAi360CrmStagingSettings>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360CrmStagingSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360CrmStagingSettings>>> = ({ signal }) => getAi360CrmStagingSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360CrmStagingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360CrmStagingSettings>>>
+export type GetAi360CrmStagingSettingsQueryError = ErrorType<void>
+
+
+
+export function useGetAi360CrmStagingSettings<TData = Awaited<ReturnType<typeof getAi360CrmStagingSettings>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360CrmStagingSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSetAi360CrmStagingSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/crm/settings`
+}
+
+export const setAi360CrmStagingSettings = async (ai360CrmStagingSettingsInput: Ai360CrmStagingSettingsInput, options?: RequestInit): Promise<Ai360CrmStagingSettings> => {
+
+  return customFetch<Ai360CrmStagingSettings>(getSetAi360CrmStagingSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360CrmStagingSettingsInput,)
+  }
+);}
+
+
+
+
+export const getSetAi360CrmStagingSettingsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360CrmStagingSettings>>, TError,{data: BodyType<Ai360CrmStagingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAi360CrmStagingSettings>>, TError,{data: BodyType<Ai360CrmStagingSettingsInput>}, TContext> => {
+
+const mutationKey = ['setAi360CrmStagingSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAi360CrmStagingSettings>>, {data: BodyType<Ai360CrmStagingSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setAi360CrmStagingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAi360CrmStagingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof setAi360CrmStagingSettings>>>
+    export type SetAi360CrmStagingSettingsMutationBody = BodyType<Ai360CrmStagingSettingsInput>
+    export type SetAi360CrmStagingSettingsMutationError = ErrorType<void>
+
+    export const useSetAi360CrmStagingSettings = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360CrmStagingSettings>>, TError,{data: BodyType<Ai360CrmStagingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setAi360CrmStagingSettings>>,
+        TError,
+        {data: BodyType<Ai360CrmStagingSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getSetAi360CrmStagingSettingsMutationOptions(options));
+    }
+
+export const getGetAi360CrmStagingBoardUrl = (params: GetAi360CrmStagingBoardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/crm/work-items?${stringifiedParams}` : `/api/admin/ai360/crm/work-items`
+}
+
+export const getAi360CrmStagingBoard = async (params: GetAi360CrmStagingBoardParams, options?: RequestInit): Promise<Ai360CrmStagingBoard> => {
+
+  return customFetch<Ai360CrmStagingBoard>(getGetAi360CrmStagingBoardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360CrmStagingBoardQueryKey = (params?: GetAi360CrmStagingBoardParams,) => {
+    return [
+    `/api/admin/ai360/crm/work-items`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360CrmStagingBoardQueryOptions = <TData = Awaited<ReturnType<typeof getAi360CrmStagingBoard>>, TError = ErrorType<void>>(params: GetAi360CrmStagingBoardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingBoard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360CrmStagingBoardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360CrmStagingBoard>>> = ({ signal }) => getAi360CrmStagingBoard(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingBoard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360CrmStagingBoardQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360CrmStagingBoard>>>
+export type GetAi360CrmStagingBoardQueryError = ErrorType<void>
+
+
+
+export function useGetAi360CrmStagingBoard<TData = Awaited<ReturnType<typeof getAi360CrmStagingBoard>>, TError = ErrorType<void>>(
+ params: GetAi360CrmStagingBoardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingBoard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360CrmStagingBoardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAi360CrmStagingWorkItemUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/crm/work-items`
+}
+
+export const createAi360CrmStagingWorkItem = async (ai360CrmWorkItemInput: Ai360CrmWorkItemInput, options?: RequestInit): Promise<Ai360CrmWorkItemResponse> => {
+
+  return customFetch<Ai360CrmWorkItemResponse>(getCreateAi360CrmStagingWorkItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360CrmWorkItemInput,)
+  }
+);}
+
+
+
+
+export const getCreateAi360CrmStagingWorkItemMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>, TError,{data: BodyType<Ai360CrmWorkItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>, TError,{data: BodyType<Ai360CrmWorkItemInput>}, TContext> => {
+
+const mutationKey = ['createAi360CrmStagingWorkItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>, {data: BodyType<Ai360CrmWorkItemInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAi360CrmStagingWorkItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAi360CrmStagingWorkItemMutationResult = NonNullable<Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>>
+    export type CreateAi360CrmStagingWorkItemMutationBody = BodyType<Ai360CrmWorkItemInput>
+    export type CreateAi360CrmStagingWorkItemMutationError = ErrorType<void>
+
+    export const useCreateAi360CrmStagingWorkItem = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>, TError,{data: BodyType<Ai360CrmWorkItemInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAi360CrmStagingWorkItem>>,
+        TError,
+        {data: BodyType<Ai360CrmWorkItemInput>},
+        TContext
+      > => {
+      return useMutation(getCreateAi360CrmStagingWorkItemMutationOptions(options));
+    }
+
+export const getActOnAi360CrmStagingWorkItemUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/admin/ai360/crm/work-items/${taskId}/actions`
+}
+
+export const actOnAi360CrmStagingWorkItem = async (taskId: string,
+    ai360CrmWorkItemActionInput: Ai360CrmWorkItemActionInput, options?: RequestInit): Promise<Ai360CrmWorkItemResponse> => {
+
+  return customFetch<Ai360CrmWorkItemResponse>(getActOnAi360CrmStagingWorkItemUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360CrmWorkItemActionInput,)
+  }
+);}
+
+
+
+
+export const getActOnAi360CrmStagingWorkItemMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>, TError,{taskId: string;data: BodyType<Ai360CrmWorkItemActionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>, TError,{taskId: string;data: BodyType<Ai360CrmWorkItemActionInput>}, TContext> => {
+
+const mutationKey = ['actOnAi360CrmStagingWorkItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>, {taskId: string;data: BodyType<Ai360CrmWorkItemActionInput>}> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  actOnAi360CrmStagingWorkItem(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActOnAi360CrmStagingWorkItemMutationResult = NonNullable<Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>>
+    export type ActOnAi360CrmStagingWorkItemMutationBody = BodyType<Ai360CrmWorkItemActionInput>
+    export type ActOnAi360CrmStagingWorkItemMutationError = ErrorType<void>
+
+    export const useActOnAi360CrmStagingWorkItem = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>, TError,{taskId: string;data: BodyType<Ai360CrmWorkItemActionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof actOnAi360CrmStagingWorkItem>>,
+        TError,
+        {taskId: string;data: BodyType<Ai360CrmWorkItemActionInput>},
+        TContext
+      > => {
+      return useMutation(getActOnAi360CrmStagingWorkItemMutationOptions(options));
+    }
+
+export const getGetAi360CrmStagingWorkItemEventsUrl = (params: GetAi360CrmStagingWorkItemEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/crm/work-item-events?${stringifiedParams}` : `/api/admin/ai360/crm/work-item-events`
+}
+
+export const getAi360CrmStagingWorkItemEvents = async (params: GetAi360CrmStagingWorkItemEventsParams, options?: RequestInit): Promise<Ai360CrmWorkItemEventsResponse> => {
+
+  return customFetch<Ai360CrmWorkItemEventsResponse>(getGetAi360CrmStagingWorkItemEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360CrmStagingWorkItemEventsQueryKey = (params?: GetAi360CrmStagingWorkItemEventsParams,) => {
+    return [
+    `/api/admin/ai360/crm/work-item-events`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360CrmStagingWorkItemEventsQueryOptions = <TData = Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>, TError = ErrorType<void>>(params: GetAi360CrmStagingWorkItemEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360CrmStagingWorkItemEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>> = ({ signal }) => getAi360CrmStagingWorkItemEvents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360CrmStagingWorkItemEventsQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>>
+export type GetAi360CrmStagingWorkItemEventsQueryError = ErrorType<void>
+
+
+
+export function useGetAi360CrmStagingWorkItemEvents<TData = Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>, TError = ErrorType<void>>(
+ params: GetAi360CrmStagingWorkItemEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360CrmStagingWorkItemEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360CrmStagingWorkItemEventsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRouteAi360CrmStagingLeadUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/crm/route-lead`
+}
+
+export const routeAi360CrmStagingLead = async (ai360CrmLeadRoutingInput: Ai360CrmLeadRoutingInput, options?: RequestInit): Promise<Ai360CrmLeadRoutingResponse> => {
+
+  return customFetch<Ai360CrmLeadRoutingResponse>(getRouteAi360CrmStagingLeadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360CrmLeadRoutingInput,)
+  }
+);}
+
+
+
+
+export const getRouteAi360CrmStagingLeadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof routeAi360CrmStagingLead>>, TError,{data: BodyType<Ai360CrmLeadRoutingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof routeAi360CrmStagingLead>>, TError,{data: BodyType<Ai360CrmLeadRoutingInput>}, TContext> => {
+
+const mutationKey = ['routeAi360CrmStagingLead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof routeAi360CrmStagingLead>>, {data: BodyType<Ai360CrmLeadRoutingInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  routeAi360CrmStagingLead(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RouteAi360CrmStagingLeadMutationResult = NonNullable<Awaited<ReturnType<typeof routeAi360CrmStagingLead>>>
+    export type RouteAi360CrmStagingLeadMutationBody = BodyType<Ai360CrmLeadRoutingInput>
+    export type RouteAi360CrmStagingLeadMutationError = ErrorType<void>
+
+    export const useRouteAi360CrmStagingLead = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof routeAi360CrmStagingLead>>, TError,{data: BodyType<Ai360CrmLeadRoutingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof routeAi360CrmStagingLead>>,
+        TError,
+        {data: BodyType<Ai360CrmLeadRoutingInput>},
+        TContext
+      > => {
+      return useMutation(getRouteAi360CrmStagingLeadMutationOptions(options));
+    }
+
+export const getGetAi360OperationalPilotStatusUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/operational-pilot`
+}
+
+export const getAi360OperationalPilotStatus = async ( options?: RequestInit): Promise<Ai360OperationalPilotStatus> => {
+
+  return customFetch<Ai360OperationalPilotStatus>(getGetAi360OperationalPilotStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360OperationalPilotStatusQueryKey = () => {
+    return [
+    `/api/admin/ai360/operational-pilot`
+    ] as const;
+    }
+
+
+export const getGetAi360OperationalPilotStatusQueryOptions = <TData = Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360OperationalPilotStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>> = ({ signal }) => getAi360OperationalPilotStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360OperationalPilotStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>>
+export type GetAi360OperationalPilotStatusQueryError = ErrorType<void>
+
+
+
+export function useGetAi360OperationalPilotStatus<TData = Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360OperationalPilotStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360OperationalPilotStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSetAi360OperationalPilotControlUrl = (gymId: 15 | 20,) => {
+
+
+
+
+  return `/api/admin/ai360/operational-pilot/branches/${gymId}/control`
+}
+
+export const setAi360OperationalPilotControl = async (gymId: 15 | 20,
+    ai360OperationalPilotControlInput: Ai360OperationalPilotControlInput, options?: RequestInit): Promise<Ai360OperationalPilotStatus> => {
+
+  return customFetch<Ai360OperationalPilotStatus>(getSetAi360OperationalPilotControlUrl(gymId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360OperationalPilotControlInput,)
+  }
+);}
+
+
+
+
+export const getSetAi360OperationalPilotControlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360OperationalPilotControl>>, TError,{gymId: 15 | 20;data: BodyType<Ai360OperationalPilotControlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAi360OperationalPilotControl>>, TError,{gymId: 15 | 20;data: BodyType<Ai360OperationalPilotControlInput>}, TContext> => {
+
+const mutationKey = ['setAi360OperationalPilotControl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAi360OperationalPilotControl>>, {gymId: 15 | 20;data: BodyType<Ai360OperationalPilotControlInput>}> = (props) => {
+          const {gymId,data} = props ?? {};
+
+          return  setAi360OperationalPilotControl(gymId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAi360OperationalPilotControlMutationResult = NonNullable<Awaited<ReturnType<typeof setAi360OperationalPilotControl>>>
+    export type SetAi360OperationalPilotControlMutationBody = BodyType<Ai360OperationalPilotControlInput>
+    export type SetAi360OperationalPilotControlMutationError = ErrorType<void>
+
+    export const useSetAi360OperationalPilotControl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360OperationalPilotControl>>, TError,{gymId: 15 | 20;data: BodyType<Ai360OperationalPilotControlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setAi360OperationalPilotControl>>,
+        TError,
+        {gymId: 15 | 20;data: BodyType<Ai360OperationalPilotControlInput>},
+        TContext
+      > => {
+      return useMutation(getSetAi360OperationalPilotControlMutationOptions(options));
+    }
+
+export const getGetAi360StaffWorkshopJobsUrl = (params?: GetAi360StaffWorkshopJobsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/workshop/jobs?${stringifiedParams}` : `/api/admin/ai360/workshop/jobs`
+}
+
+export const getAi360StaffWorkshopJobs = async (params?: GetAi360StaffWorkshopJobsParams, options?: RequestInit): Promise<Ai360WorkshopJobsResponse> => {
+
+  return customFetch<Ai360WorkshopJobsResponse>(getGetAi360StaffWorkshopJobsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360StaffWorkshopJobsQueryKey = (params?: GetAi360StaffWorkshopJobsParams,) => {
+    return [
+    `/api/admin/ai360/workshop/jobs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360StaffWorkshopJobsQueryOptions = <TData = Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>, TError = ErrorType<void>>(params?: GetAi360StaffWorkshopJobsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360StaffWorkshopJobsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>> = ({ signal }) => getAi360StaffWorkshopJobs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360StaffWorkshopJobsQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>>
+export type GetAi360StaffWorkshopJobsQueryError = ErrorType<void>
+
+
+
+export function useGetAi360StaffWorkshopJobs<TData = Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>, TError = ErrorType<void>>(
+ params?: GetAi360StaffWorkshopJobsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360StaffWorkshopJobs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360StaffWorkshopJobsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getScheduleAi360StaffWorkshopUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/workshop/runs`
+}
+
+export const scheduleAi360StaffWorkshop = async (ai360WorkshopRunInput: Ai360WorkshopRunInput, options?: RequestInit): Promise<Ai360WorkshopRunResponse> => {
+
+  return customFetch<Ai360WorkshopRunResponse>(getScheduleAi360StaffWorkshopUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360WorkshopRunInput,)
+  }
+);}
+
+
+
+
+export const getScheduleAi360StaffWorkshopMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>, TError,{data: BodyType<Ai360WorkshopRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>, TError,{data: BodyType<Ai360WorkshopRunInput>}, TContext> => {
+
+const mutationKey = ['scheduleAi360StaffWorkshop'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>, {data: BodyType<Ai360WorkshopRunInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  scheduleAi360StaffWorkshop(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScheduleAi360StaffWorkshopMutationResult = NonNullable<Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>>
+    export type ScheduleAi360StaffWorkshopMutationBody = BodyType<Ai360WorkshopRunInput>
+    export type ScheduleAi360StaffWorkshopMutationError = ErrorType<void>
+
+    export const useScheduleAi360StaffWorkshop = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>, TError,{data: BodyType<Ai360WorkshopRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof scheduleAi360StaffWorkshop>>,
+        TError,
+        {data: BodyType<Ai360WorkshopRunInput>},
+        TContext
+      > => {
+      return useMutation(getScheduleAi360StaffWorkshopMutationOptions(options));
+    }
+
+export const getGetAi360WorkflowCentreUrl = (params: GetAi360WorkflowCentreParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/workflows?${stringifiedParams}` : `/api/admin/ai360/workflows`
+}
+
+export const getAi360WorkflowCentre = async (params: GetAi360WorkflowCentreParams, options?: RequestInit): Promise<Ai360WorkflowCentre> => {
+
+  return customFetch<Ai360WorkflowCentre>(getGetAi360WorkflowCentreUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360WorkflowCentreQueryKey = (params?: GetAi360WorkflowCentreParams,) => {
+    return [
+    `/api/admin/ai360/workflows`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360WorkflowCentreQueryOptions = <TData = Awaited<ReturnType<typeof getAi360WorkflowCentre>>, TError = ErrorType<void>>(params: GetAi360WorkflowCentreParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360WorkflowCentre>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360WorkflowCentreQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360WorkflowCentre>>> = ({ signal }) => getAi360WorkflowCentre(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360WorkflowCentre>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360WorkflowCentreQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360WorkflowCentre>>>
+export type GetAi360WorkflowCentreQueryError = ErrorType<void>
+
+
+
+export function useGetAi360WorkflowCentre<TData = Awaited<ReturnType<typeof getAi360WorkflowCentre>>, TError = ErrorType<void>>(
+ params: GetAi360WorkflowCentreParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360WorkflowCentre>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360WorkflowCentreQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRunAi360WorkflowDryRunUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/workflows/runs`
+}
+
+export const runAi360WorkflowDryRun = async (ai360WorkflowRunInput: Ai360WorkflowRunInput, options?: RequestInit): Promise<Ai360WorkflowRun> => {
+
+  return customFetch<Ai360WorkflowRun>(getRunAi360WorkflowDryRunUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360WorkflowRunInput,)
+  }
+);}
+
+
+
+
+export const getRunAi360WorkflowDryRunMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAi360WorkflowDryRun>>, TError,{data: BodyType<Ai360WorkflowRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runAi360WorkflowDryRun>>, TError,{data: BodyType<Ai360WorkflowRunInput>}, TContext> => {
+
+const mutationKey = ['runAi360WorkflowDryRun'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runAi360WorkflowDryRun>>, {data: BodyType<Ai360WorkflowRunInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  runAi360WorkflowDryRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunAi360WorkflowDryRunMutationResult = NonNullable<Awaited<ReturnType<typeof runAi360WorkflowDryRun>>>
+    export type RunAi360WorkflowDryRunMutationBody = BodyType<Ai360WorkflowRunInput>
+    export type RunAi360WorkflowDryRunMutationError = ErrorType<void>
+
+    export const useRunAi360WorkflowDryRun = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runAi360WorkflowDryRun>>, TError,{data: BodyType<Ai360WorkflowRunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runAi360WorkflowDryRun>>,
+        TError,
+        {data: BodyType<Ai360WorkflowRunInput>},
+        TContext
+      > => {
+      return useMutation(getRunAi360WorkflowDryRunMutationOptions(options));
+    }
+
+export const getSetAi360WorkflowControlUrl = (workflowId: string,) => {
+
+
+
+
+  return `/api/admin/ai360/workflows/${workflowId}/control`
+}
+
+export const setAi360WorkflowControl = async (workflowId: string,
+    ai360WorkflowControlInput: Ai360WorkflowControlInput, options?: RequestInit): Promise<Ai360WorkflowControl> => {
+
+  return customFetch<Ai360WorkflowControl>(getSetAi360WorkflowControlUrl(workflowId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360WorkflowControlInput,)
+  }
+);}
+
+
+
+
+export const getSetAi360WorkflowControlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360WorkflowControl>>, TError,{workflowId: string;data: BodyType<Ai360WorkflowControlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAi360WorkflowControl>>, TError,{workflowId: string;data: BodyType<Ai360WorkflowControlInput>}, TContext> => {
+
+const mutationKey = ['setAi360WorkflowControl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAi360WorkflowControl>>, {workflowId: string;data: BodyType<Ai360WorkflowControlInput>}> = (props) => {
+          const {workflowId,data} = props ?? {};
+
+          return  setAi360WorkflowControl(workflowId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAi360WorkflowControlMutationResult = NonNullable<Awaited<ReturnType<typeof setAi360WorkflowControl>>>
+    export type SetAi360WorkflowControlMutationBody = BodyType<Ai360WorkflowControlInput>
+    export type SetAi360WorkflowControlMutationError = ErrorType<void>
+
+    export const useSetAi360WorkflowControl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAi360WorkflowControl>>, TError,{workflowId: string;data: BodyType<Ai360WorkflowControlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setAi360WorkflowControl>>,
+        TError,
+        {workflowId: string;data: BodyType<Ai360WorkflowControlInput>},
+        TContext
+      > => {
+      return useMutation(getSetAi360WorkflowControlMutationOptions(options));
+    }
+
+export const getApproveAi360WorkflowRunUrl = (runId: string,) => {
+
+
+
+
+  return `/api/admin/ai360/workflows/runs/${runId}/approve`
+}
+
+export const approveAi360WorkflowRun = async (runId: string,
+    ai360WorkflowApprovalInput: Ai360WorkflowApprovalInput, options?: RequestInit): Promise<Ai360WorkflowRun> => {
+
+  return customFetch<Ai360WorkflowRun>(getApproveAi360WorkflowRunUrl(runId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360WorkflowApprovalInput,)
+  }
+);}
+
+
+
+
+export const getApproveAi360WorkflowRunMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAi360WorkflowRun>>, TError,{runId: string;data: BodyType<Ai360WorkflowApprovalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveAi360WorkflowRun>>, TError,{runId: string;data: BodyType<Ai360WorkflowApprovalInput>}, TContext> => {
+
+const mutationKey = ['approveAi360WorkflowRun'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveAi360WorkflowRun>>, {runId: string;data: BodyType<Ai360WorkflowApprovalInput>}> = (props) => {
+          const {runId,data} = props ?? {};
+
+          return  approveAi360WorkflowRun(runId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveAi360WorkflowRunMutationResult = NonNullable<Awaited<ReturnType<typeof approveAi360WorkflowRun>>>
+    export type ApproveAi360WorkflowRunMutationBody = BodyType<Ai360WorkflowApprovalInput>
+    export type ApproveAi360WorkflowRunMutationError = ErrorType<void>
+
+    export const useApproveAi360WorkflowRun = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAi360WorkflowRun>>, TError,{runId: string;data: BodyType<Ai360WorkflowApprovalInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveAi360WorkflowRun>>,
+        TError,
+        {runId: string;data: BodyType<Ai360WorkflowApprovalInput>},
+        TContext
+      > => {
+      return useMutation(getApproveAi360WorkflowRunMutationOptions(options));
+    }
+
+export const getGetAi360PilotUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/pilot`
+}
+
+export const getAi360Pilot = async ( options?: RequestInit): Promise<Ai360PilotStatus> => {
+
+  return customFetch<Ai360PilotStatus>(getGetAi360PilotUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360PilotQueryKey = () => {
+    return [
+    `/api/admin/ai360/pilot`
+    ] as const;
+    }
+
+
+export const getGetAi360PilotQueryOptions = <TData = Awaited<ReturnType<typeof getAi360Pilot>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360Pilot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360PilotQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360Pilot>>> = ({ signal }) => getAi360Pilot({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360Pilot>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360PilotQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360Pilot>>>
+export type GetAi360PilotQueryError = ErrorType<void>
+
+
+
+export function useGetAi360Pilot<TData = Awaited<ReturnType<typeof getAi360Pilot>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360Pilot>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360PilotQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAi360PilotCatalogUrl = (params: GetAi360PilotCatalogParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/catalog?${stringifiedParams}` : `/api/admin/ai360/catalog`
+}
+
+export const getAi360PilotCatalog = async (params: GetAi360PilotCatalogParams, options?: RequestInit): Promise<Ai360PilotCatalog> => {
+
+  return customFetch<Ai360PilotCatalog>(getGetAi360PilotCatalogUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360PilotCatalogQueryKey = (params?: GetAi360PilotCatalogParams,) => {
+    return [
+    `/api/admin/ai360/catalog`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360PilotCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getAi360PilotCatalog>>, TError = ErrorType<void>>(params: GetAi360PilotCatalogParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360PilotCatalogQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360PilotCatalog>>> = ({ signal }) => getAi360PilotCatalog(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360PilotCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360PilotCatalog>>>
+export type GetAi360PilotCatalogQueryError = ErrorType<void>
+
+
+
+export function useGetAi360PilotCatalog<TData = Awaited<ReturnType<typeof getAi360PilotCatalog>>, TError = ErrorType<void>>(
+ params: GetAi360PilotCatalogParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360PilotCatalogQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAskAi360PilotAssistantUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/assistant`
+}
+
+export const askAi360PilotAssistant = async (ai360AssistantInput: Ai360AssistantInput, options?: RequestInit): Promise<Ai360AssistantResponse> => {
+
+  return customFetch<Ai360AssistantResponse>(getAskAi360PilotAssistantUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360AssistantInput,)
+  }
+);}
+
+
+
+
+export const getAskAi360PilotAssistantMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askAi360PilotAssistant>>, TError,{data: BodyType<Ai360AssistantInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askAi360PilotAssistant>>, TError,{data: BodyType<Ai360AssistantInput>}, TContext> => {
+
+const mutationKey = ['askAi360PilotAssistant'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askAi360PilotAssistant>>, {data: BodyType<Ai360AssistantInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  askAi360PilotAssistant(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskAi360PilotAssistantMutationResult = NonNullable<Awaited<ReturnType<typeof askAi360PilotAssistant>>>
+    export type AskAi360PilotAssistantMutationBody = BodyType<Ai360AssistantInput>
+    export type AskAi360PilotAssistantMutationError = ErrorType<void>
+
+    export const useAskAi360PilotAssistant = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askAi360PilotAssistant>>, TError,{data: BodyType<Ai360AssistantInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof askAi360PilotAssistant>>,
+        TError,
+        {data: BodyType<Ai360AssistantInput>},
+        TContext
+      > => {
+      return useMutation(getAskAi360PilotAssistantMutationOptions(options));
+    }
+
+export const getGetAi360PilotAvailabilityUrl = (params: GetAi360PilotAvailabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/ai360/availability?${stringifiedParams}` : `/api/admin/ai360/availability`
+}
+
+export const getAi360PilotAvailability = async (params: GetAi360PilotAvailabilityParams, options?: RequestInit): Promise<Ai360Availability> => {
+
+  return customFetch<Ai360Availability>(getGetAi360PilotAvailabilityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAi360PilotAvailabilityQueryKey = (params?: GetAi360PilotAvailabilityParams,) => {
+    return [
+    `/api/admin/ai360/availability`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAi360PilotAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof getAi360PilotAvailability>>, TError = ErrorType<void>>(params: GetAi360PilotAvailabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAi360PilotAvailabilityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAi360PilotAvailability>>> = ({ signal }) => getAi360PilotAvailability(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAi360PilotAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof getAi360PilotAvailability>>>
+export type GetAi360PilotAvailabilityQueryError = ErrorType<void>
+
+
+
+export function useGetAi360PilotAvailability<TData = Awaited<ReturnType<typeof getAi360PilotAvailability>>, TError = ErrorType<void>>(
+ params: GetAi360PilotAvailabilityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAi360PilotAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAi360PilotAvailabilityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordAi360PilotEventUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/events`
+}
+
+export const recordAi360PilotEvent = async (ai360PilotEventInput: Ai360PilotEventInput, options?: RequestInit): Promise<Ai360PilotEventResponse> => {
+
+  return customFetch<Ai360PilotEventResponse>(getRecordAi360PilotEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360PilotEventInput,)
+  }
+);}
+
+
+
+
+export const getRecordAi360PilotEventMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordAi360PilotEvent>>, TError,{data: BodyType<Ai360PilotEventInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordAi360PilotEvent>>, TError,{data: BodyType<Ai360PilotEventInput>}, TContext> => {
+
+const mutationKey = ['recordAi360PilotEvent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordAi360PilotEvent>>, {data: BodyType<Ai360PilotEventInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordAi360PilotEvent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordAi360PilotEventMutationResult = NonNullable<Awaited<ReturnType<typeof recordAi360PilotEvent>>>
+    export type RecordAi360PilotEventMutationBody = BodyType<Ai360PilotEventInput>
+    export type RecordAi360PilotEventMutationError = ErrorType<void>
+
+    export const useRecordAi360PilotEvent = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordAi360PilotEvent>>, TError,{data: BodyType<Ai360PilotEventInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordAi360PilotEvent>>,
+        TError,
+        {data: BodyType<Ai360PilotEventInput>},
+        TContext
+      > => {
+      return useMutation(getRecordAi360PilotEventMutationOptions(options));
+    }
+
+export const getSimulateAi360PilotBookingUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/simulate-booking`
+}
+
+export const simulateAi360PilotBooking = async (ai360BookingSimulationInput: Ai360BookingSimulationInput, options?: RequestInit): Promise<Ai360BookingSimulationResponse> => {
+
+  return customFetch<Ai360BookingSimulationResponse>(getSimulateAi360PilotBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360BookingSimulationInput,)
+  }
+);}
+
+
+
+
+export const getSimulateAi360PilotBookingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateAi360PilotBooking>>, TError,{data: BodyType<Ai360BookingSimulationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof simulateAi360PilotBooking>>, TError,{data: BodyType<Ai360BookingSimulationInput>}, TContext> => {
+
+const mutationKey = ['simulateAi360PilotBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof simulateAi360PilotBooking>>, {data: BodyType<Ai360BookingSimulationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  simulateAi360PilotBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SimulateAi360PilotBookingMutationResult = NonNullable<Awaited<ReturnType<typeof simulateAi360PilotBooking>>>
+    export type SimulateAi360PilotBookingMutationBody = BodyType<Ai360BookingSimulationInput>
+    export type SimulateAi360PilotBookingMutationError = ErrorType<void>
+
+    export const useSimulateAi360PilotBooking = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateAi360PilotBooking>>, TError,{data: BodyType<Ai360BookingSimulationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof simulateAi360PilotBooking>>,
+        TError,
+        {data: BodyType<Ai360BookingSimulationInput>},
+        TContext
+      > => {
+      return useMutation(getSimulateAi360PilotBookingMutationOptions(options));
+    }
+
+export const getSimulateAi360InboundMessageUrl = () => {
+
+
+
+
+  return `/api/admin/ai360/simulate-inbound`
+}
+
+export const simulateAi360InboundMessage = async (ai360InboundSimulationInput: Ai360InboundSimulationInput, options?: RequestInit): Promise<Ai360InboundSimulationResponse> => {
+
+  return customFetch<Ai360InboundSimulationResponse>(getSimulateAi360InboundMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      ai360InboundSimulationInput,)
+  }
+);}
+
+
+
+
+export const getSimulateAi360InboundMessageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateAi360InboundMessage>>, TError,{data: BodyType<Ai360InboundSimulationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof simulateAi360InboundMessage>>, TError,{data: BodyType<Ai360InboundSimulationInput>}, TContext> => {
+
+const mutationKey = ['simulateAi360InboundMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof simulateAi360InboundMessage>>, {data: BodyType<Ai360InboundSimulationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  simulateAi360InboundMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SimulateAi360InboundMessageMutationResult = NonNullable<Awaited<ReturnType<typeof simulateAi360InboundMessage>>>
+    export type SimulateAi360InboundMessageMutationBody = BodyType<Ai360InboundSimulationInput>
+    export type SimulateAi360InboundMessageMutationError = ErrorType<void>
+
+    export const useSimulateAi360InboundMessage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulateAi360InboundMessage>>, TError,{data: BodyType<Ai360InboundSimulationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof simulateAi360InboundMessage>>,
+        TError,
+        {data: BodyType<Ai360InboundSimulationInput>},
+        TContext
+      > => {
+      return useMutation(getSimulateAi360InboundMessageMutationOptions(options));
     }
 

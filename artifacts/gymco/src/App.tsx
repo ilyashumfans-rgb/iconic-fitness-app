@@ -164,6 +164,7 @@ const AdminBiometricDevices = lazy(() => import("@/pages/admin/BiometricDevices"
 const AdminComplaints = lazy(() => import("@/pages/admin/Complaints"));
 const AdminCentralPanel = lazy(() => import("@/pages/admin/CentralPanel"));
 const AdminAiBrain = lazy(() => import("@/pages/admin/AiBrain"));
+const AdminAiHead = lazy(() => import("@/pages/admin/AiHeadIntegration"));
 
 const queryClient = new QueryClient();
 
@@ -456,6 +457,7 @@ function AppShell() {
         <Route path="/admin/sso-callback" component={AdminSsoCallback} />
         <Route path="/admin/central-panel" component={AdminCentralPanel} />
         <Route path="/admin/ai-brain" component={AdminAiBrain} />
+        <Route path="/admin/ai-head" component={AdminAiHead} />
         <Route path="/admin/hrms" component={AdminHrms} />
         <Route path="/admin" component={AdminDashboard} />
         <Route path="/admin/partners/:partnerId/attendance-qr">

@@ -6770,6 +6770,1021 @@ export interface CentralPanelLeaveRequestsResponse {
   requests: StaffLeaveRequest[];
 }
 
+export interface Ai360CrmStagingSettings {
+  enabled: boolean;
+  updatedBy: string;
+  /** @nullable */
+  updatedAt: string | null;
+  liveExecution: false;
+  notifications: false;
+  externalOutreach: false;
+}
+
+export interface Ai360CrmStagingSettingsInput {
+  enabled: boolean;
+}
+
+export type Ai360CrmRosterPersonGymId = typeof Ai360CrmRosterPersonGymId[keyof typeof Ai360CrmRosterPersonGymId];
+
+
+export const Ai360CrmRosterPersonGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmRosterPersonRole = typeof Ai360CrmRosterPersonRole[keyof typeof Ai360CrmRosterPersonRole];
+
+
+export const Ai360CrmRosterPersonRole = {
+  sales_executive: 'sales_executive',
+  sales_manager: 'sales_manager',
+  club_manager: 'club_manager',
+  coo: 'coo',
+  private_md: 'private_md',
+} as const;
+
+export interface Ai360CrmRosterPerson {
+  ref: string;
+  name: string;
+  gymId: Ai360CrmRosterPersonGymId;
+  role: Ai360CrmRosterPersonRole;
+  active: boolean;
+  onShift: boolean;
+}
+
+export type Ai360CrmFixtureKind = typeof Ai360CrmFixtureKind[keyof typeof Ai360CrmFixtureKind];
+
+
+export const Ai360CrmFixtureKind = {
+  lead: 'lead',
+  renewal: 'renewal',
+  staff_review: 'staff_review',
+} as const;
+
+export interface Ai360CrmFixture {
+  id: string;
+  label: string;
+  kind: Ai360CrmFixtureKind;
+  evidenceRefs: string[];
+  createdAt: string;
+  nextActionDue: boolean;
+  renewalDue: boolean;
+}
+
+export type Ai360CrmNamedAssigneeRole = typeof Ai360CrmNamedAssigneeRole[keyof typeof Ai360CrmNamedAssigneeRole];
+
+
+export const Ai360CrmNamedAssigneeRole = {
+  sales_executive: 'sales_executive',
+  sales_manager: 'sales_manager',
+  club_manager: 'club_manager',
+  coo: 'coo',
+  private_md: 'private_md',
+} as const;
+
+export interface Ai360CrmNamedAssignee {
+  ref: string;
+  name: string;
+  role: Ai360CrmNamedAssigneeRole;
+}
+
+export type Ai360CrmWorkItemGymId = typeof Ai360CrmWorkItemGymId[keyof typeof Ai360CrmWorkItemGymId];
+
+
+export const Ai360CrmWorkItemGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmWorkItemTaskKind = typeof Ai360CrmWorkItemTaskKind[keyof typeof Ai360CrmWorkItemTaskKind];
+
+
+export const Ai360CrmWorkItemTaskKind = {
+  staff_review: 'staff_review',
+  lead_followup: 'lead_followup',
+  renewal_review: 'renewal_review',
+} as const;
+
+export type Ai360CrmWorkItemStatus = typeof Ai360CrmWorkItemStatus[keyof typeof Ai360CrmWorkItemStatus];
+
+
+export const Ai360CrmWorkItemStatus = {
+  open: 'open',
+  acknowledged: 'acknowledged',
+  blocked: 'blocked',
+  closed: 'closed',
+  cancelled: 'cancelled',
+} as const;
+
+export type Ai360CrmWorkItemAssigneeRole = typeof Ai360CrmWorkItemAssigneeRole[keyof typeof Ai360CrmWorkItemAssigneeRole];
+
+
+export const Ai360CrmWorkItemAssigneeRole = {
+  sales_executive: 'sales_executive',
+  sales_manager: 'sales_manager',
+  club_manager: 'club_manager',
+  coo: 'coo',
+  private_md: 'private_md',
+} as const;
+
+export interface Ai360CrmWorkItem {
+  id: string;
+  gymId: Ai360CrmWorkItemGymId;
+  fixtureId: string;
+  taskKind: Ai360CrmWorkItemTaskKind;
+  title: string;
+  status: Ai360CrmWorkItemStatus;
+  assigneeRef: string;
+  assigneeName: string;
+  assigneeRole: Ai360CrmWorkItemAssigneeRole;
+  dueAt: string;
+  nextAction: string;
+  blocker: string;
+  evidenceRefs: string[];
+  createdBy: string;
+  /** @nullable */
+  acknowledgedBy: string | null;
+  /** @nullable */
+  acknowledgedAt: string | null;
+  /** @nullable */
+  closedBy: string | null;
+  /** @nullable */
+  verifiedBy: string | null;
+  /** @nullable */
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  overdue: boolean;
+}
+
+export type Ai360CrmRoutingPreviewOwnerEvidence = typeof Ai360CrmRoutingPreviewOwnerEvidence[keyof typeof Ai360CrmRoutingPreviewOwnerEvidence];
+
+
+export const Ai360CrmRoutingPreviewOwnerEvidence = {
+  none: 'none',
+  confirmed: 'confirmed',
+  conflict: 'conflict',
+  missing: 'missing',
+} as const;
+
+export type Ai360CrmRoutingPreviewStatus = typeof Ai360CrmRoutingPreviewStatus[keyof typeof Ai360CrmRoutingPreviewStatus];
+
+
+export const Ai360CrmRoutingPreviewStatus = {
+  assigned: 'assigned',
+  preserved: 'preserved',
+  manager_review: 'manager_review',
+  suppressed: 'suppressed',
+} as const;
+
+export interface Ai360CrmRoutingPreview {
+  fixtureId: string;
+  label: string;
+  /** @nullable */
+  currentOwnerRef: string | null;
+  ownerEvidence: Ai360CrmRoutingPreviewOwnerEvidence;
+  duplicate: boolean;
+  optedOut: boolean;
+  backlog: boolean;
+  status: Ai360CrmRoutingPreviewStatus;
+  suggestedAssignee: Ai360CrmNamedAssignee | null;
+  detail: string;
+}
+
+export interface Ai360CrmAssignment {
+  fixtureId: string;
+  assigneeRef: string;
+  assigneeName: string;
+  assigneeRole: string;
+  reason: string;
+  sourceCreatedAt: string;
+  assignedAt: string;
+}
+
+export interface Ai360CrmRoutingEvent {
+  fixtureId: string;
+  result: string;
+  detail: string;
+  /** @nullable */
+  assigneeRef: string | null;
+  actorRef: string;
+  createdAt: string;
+}
+
+export type Ai360CrmControlEventEvent = typeof Ai360CrmControlEventEvent[keyof typeof Ai360CrmControlEventEvent];
+
+
+export const Ai360CrmControlEventEvent = {
+  staging_enabled: 'staging_enabled',
+  staging_disabled: 'staging_disabled',
+} as const;
+
+export interface Ai360CrmControlEvent {
+  event: Ai360CrmControlEventEvent;
+  actorRef: string;
+  createdAt: string;
+}
+
+export type Ai360CrmRosterExceptionGymId = typeof Ai360CrmRosterExceptionGymId[keyof typeof Ai360CrmRosterExceptionGymId];
+
+
+export const Ai360CrmRosterExceptionGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmRosterExceptionCode = typeof Ai360CrmRosterExceptionCode[keyof typeof Ai360CrmRosterExceptionCode];
+
+
+export const Ai360CrmRosterExceptionCode = {
+  missing_manager: 'missing_manager',
+  ambiguous_manager: 'ambiguous_manager',
+} as const;
+
+export interface Ai360CrmRosterException {
+  gymId: Ai360CrmRosterExceptionGymId;
+  code: Ai360CrmRosterExceptionCode;
+  detail: string;
+}
+
+export type Ai360CrmStagingBoardTimezone = typeof Ai360CrmStagingBoardTimezone[keyof typeof Ai360CrmStagingBoardTimezone];
+
+
+export const Ai360CrmStagingBoardTimezone = {
+  'Asia/Kolkata': 'Asia/Kolkata',
+} as const;
+
+export type Ai360CrmStagingBoardBranchesItemGymId = typeof Ai360CrmStagingBoardBranchesItemGymId[keyof typeof Ai360CrmStagingBoardBranchesItemGymId];
+
+
+export const Ai360CrmStagingBoardBranchesItemGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmStagingBoardBranchesItem = {
+  gymId: Ai360CrmStagingBoardBranchesItemGymId;
+  name: string;
+};
+
+export type Ai360CrmStagingBoardReport = {
+  overdueTasks: number;
+  missedNextActions: number;
+  renewalReviewsDue: number;
+  openTasks: number;
+  closedTasks: number;
+  staffedEscalationThresholds: number[];
+};
+
+export interface Ai360CrmStagingBoard {
+  enabled: boolean;
+  settings: Ai360CrmStagingSettings;
+  timezone: Ai360CrmStagingBoardTimezone;
+  branches: Ai360CrmStagingBoardBranchesItem[];
+  roster: Ai360CrmRosterPerson[];
+  manager: Ai360CrmNamedAssignee | null;
+  rosterExceptions: Ai360CrmRosterException[];
+  fixtures: Ai360CrmFixture[];
+  tasks: Ai360CrmWorkItem[];
+  routing: Ai360CrmRoutingPreview[];
+  routingEvents: Ai360CrmRoutingEvent[];
+  controlEvents: Ai360CrmControlEvent[];
+  assignments: Ai360CrmAssignment[];
+  report: Ai360CrmStagingBoardReport;
+}
+
+export type Ai360CrmWorkItemInputGymId = typeof Ai360CrmWorkItemInputGymId[keyof typeof Ai360CrmWorkItemInputGymId];
+
+
+export const Ai360CrmWorkItemInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmWorkItemInputTaskKind = typeof Ai360CrmWorkItemInputTaskKind[keyof typeof Ai360CrmWorkItemInputTaskKind];
+
+
+export const Ai360CrmWorkItemInputTaskKind = {
+  staff_review: 'staff_review',
+  lead_followup: 'lead_followup',
+  renewal_review: 'renewal_review',
+} as const;
+
+export interface Ai360CrmWorkItemInput {
+  gymId: Ai360CrmWorkItemInputGymId;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  fixtureId: string;
+  taskKind: Ai360CrmWorkItemInputTaskKind;
+  /**
+     * @minLength 3
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  assigneeRef?: string;
+  dueAt: string;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  nextAction: string;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  evidenceRefs: string[];
+}
+
+export type Ai360CrmWorkItemActionInputGymId = typeof Ai360CrmWorkItemActionInputGymId[keyof typeof Ai360CrmWorkItemActionInputGymId];
+
+
+export const Ai360CrmWorkItemActionInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360CrmWorkItemActionInputAction = typeof Ai360CrmWorkItemActionInputAction[keyof typeof Ai360CrmWorkItemActionInputAction];
+
+
+export const Ai360CrmWorkItemActionInputAction = {
+  acknowledge: 'acknowledge',
+  block: 'block',
+  resume: 'resume',
+  update: 'update',
+  close: 'close',
+} as const;
+
+export interface Ai360CrmWorkItemActionInput {
+  gymId: Ai360CrmWorkItemActionInputGymId;
+  action: Ai360CrmWorkItemActionInputAction;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  actorRef: string;
+  /** @maxLength 1000 */
+  note?: string;
+  /** @maxLength 1000 */
+  blocker?: string;
+  dueAt?: string;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  nextAction?: string;
+  /** @maxItems 10 */
+  evidenceRefs?: string[];
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  verifierRef?: string;
+}
+
+export interface Ai360CrmWorkItemResponse {
+  task: Ai360CrmWorkItem;
+}
+
+export interface Ai360CrmWorkItemEvent {
+  id: string;
+  workItemId: string;
+  fixtureId: string;
+  event: string;
+  actorRef: string;
+  detail: string;
+  evidenceRefs: string[];
+  createdAt: string;
+}
+
+export interface Ai360CrmWorkItemEventsResponse {
+  events: Ai360CrmWorkItemEvent[];
+}
+
+export type Ai360CrmLeadRoutingInputGymId = typeof Ai360CrmLeadRoutingInputGymId[keyof typeof Ai360CrmLeadRoutingInputGymId];
+
+
+export const Ai360CrmLeadRoutingInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360CrmLeadRoutingInput {
+  gymId: Ai360CrmLeadRoutingInputGymId;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  fixtureId: string;
+}
+
+export type Ai360CrmLeadRoutingResponseStatus = typeof Ai360CrmLeadRoutingResponseStatus[keyof typeof Ai360CrmLeadRoutingResponseStatus];
+
+
+export const Ai360CrmLeadRoutingResponseStatus = {
+  assigned: 'assigned',
+  preserved: 'preserved',
+  manager_review: 'manager_review',
+  suppressed: 'suppressed',
+  already_assigned: 'already_assigned',
+} as const;
+
+export interface Ai360CrmLeadRoutingResponse {
+  status: Ai360CrmLeadRoutingResponseStatus;
+  assignment: Ai360CrmNamedAssignee | null;
+  detail: string;
+}
+
+export interface Ai360OperationalPilotControlInput {
+  outreachEnabled: boolean;
+  emergencyStopped: boolean;
+}
+
+export type Ai360OperationalPilotQueueItemGymId = typeof Ai360OperationalPilotQueueItemGymId[keyof typeof Ai360OperationalPilotQueueItemGymId];
+
+
+export const Ai360OperationalPilotQueueItemGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360OperationalPilotQueueItemAgentId = typeof Ai360OperationalPilotQueueItemAgentId[keyof typeof Ai360OperationalPilotQueueItemAgentId];
+
+
+export const Ai360OperationalPilotQueueItemAgentId = {
+  ai_head: 'ai_head',
+  sales: 'sales',
+  renewal: 'renewal',
+  dues: 'dues',
+  telecaller: 'telecaller',
+} as const;
+
+export type Ai360OperationalPilotQueueItemStatus = typeof Ai360OperationalPilotQueueItemStatus[keyof typeof Ai360OperationalPilotQueueItemStatus];
+
+
+export const Ai360OperationalPilotQueueItemStatus = {
+  dry_run: 'dry_run',
+  blocked: 'blocked',
+  skipped: 'skipped',
+} as const;
+
+export interface Ai360OperationalPilotQueueItem {
+  id: string;
+  gymId: Ai360OperationalPilotQueueItemGymId;
+  agentId: Ai360OperationalPilotQueueItemAgentId;
+  sourceType: string;
+  sourceId: string;
+  status: Ai360OperationalPilotQueueItemStatus;
+  detail: string;
+  createdAt: string;
+}
+
+export type Ai360OperationalPilotBranchGymId = typeof Ai360OperationalPilotBranchGymId[keyof typeof Ai360OperationalPilotBranchGymId];
+
+
+export const Ai360OperationalPilotBranchGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360OperationalPilotBranchQueueCounts = {[key: string]: number};
+
+export interface Ai360OperationalPilotBranch {
+  gymId: Ai360OperationalPilotBranchGymId;
+  branchName: string;
+  /** @nullable */
+  actualBranchName: string | null;
+  identityVerified: boolean;
+  monitoringEnabled: boolean;
+  outreachEnabled: boolean;
+  emergencyStopped: boolean;
+  /** @nullable */
+  activatedAt: string | null;
+  /** @nullable */
+  updatedByAdminId: number | null;
+  /** @nullable */
+  updatedAt: string | null;
+  /** @nullable */
+  lastHeartbeatAt: string | null;
+  /** @nullable */
+  lastScanAt: string | null;
+  lastError: string;
+  queueCounts: Ai360OperationalPilotBranchQueueCounts;
+  readinessBlockers: string[];
+}
+
+export type Ai360OperationalPilotStatusEnvironment = typeof Ai360OperationalPilotStatusEnvironment[keyof typeof Ai360OperationalPilotStatusEnvironment];
+
+
+export const Ai360OperationalPilotStatusEnvironment = {
+  production: 'production',
+  staging: 'staging',
+} as const;
+
+export interface Ai360OperationalPilotStatus {
+  environment: Ai360OperationalPilotStatusEnvironment;
+  runMode: string;
+  maxPerRun: number;
+  dailyContactCap: number;
+  providerCredentialsPresent: boolean;
+  externalSendsEnabled: boolean;
+  providersCalledByScheduler: boolean;
+  branches: Ai360OperationalPilotBranch[];
+  recentQueue: Ai360OperationalPilotQueueItem[];
+}
+
+export type Ai360WorkshopJobAgentId = typeof Ai360WorkshopJobAgentId[keyof typeof Ai360WorkshopJobAgentId];
+
+
+export const Ai360WorkshopJobAgentId = {
+  ai_head: 'ai_head',
+  sales: 'sales',
+  renewal: 'renewal',
+  dues: 'dues',
+  telecaller: 'telecaller',
+} as const;
+
+export type Ai360WorkshopJobGymId = typeof Ai360WorkshopJobGymId[keyof typeof Ai360WorkshopJobGymId];
+
+
+export const Ai360WorkshopJobGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360WorkshopJobStatus = typeof Ai360WorkshopJobStatus[keyof typeof Ai360WorkshopJobStatus];
+
+
+export const Ai360WorkshopJobStatus = {
+  queued: 'queued',
+  processing: 'processing',
+  retry_wait: 'retry_wait',
+  verified: 'verified',
+  blocked: 'blocked',
+  failed: 'failed',
+} as const;
+
+export type Ai360WorkshopJobChecksItem = {
+  id: string;
+  expected: string;
+  actual: string;
+  passed: boolean;
+  evidenceRefs: string[];
+  detail: string;
+};
+
+export type Ai360WorkflowRunStatus = typeof Ai360WorkflowRunStatus[keyof typeof Ai360WorkflowRunStatus];
+
+
+export const Ai360WorkflowRunStatus = {
+  would_run: 'would_run',
+  would_assign: 'would_assign',
+  manager_queue: 'manager_queue',
+  would_escalate: 'would_escalate',
+  approval_required: 'approval_required',
+  blocked: 'blocked',
+  paused: 'paused',
+  review_required: 'review_required',
+  suppressed: 'suppressed',
+  deferred: 'deferred',
+  already_assigned: 'already_assigned',
+  insufficient_data: 'insufficient_data',
+  would_draft: 'would_draft',
+  staging_approved: 'staging_approved',
+} as const;
+
+export interface Ai360WorkshopJob {
+  id: string;
+  requestKey: string;
+  runId: string;
+  agentId: Ai360WorkshopJobAgentId;
+  agentName: string;
+  gymId: Ai360WorkshopJobGymId;
+  branchName: string;
+  fixtureId: string;
+  workflowId: string;
+  scenarioId: string;
+  status: Ai360WorkshopJobStatus;
+  expectedStatus: Ai360WorkflowRunStatus;
+  actualStatus: Ai360WorkflowRunStatus | null;
+  dueAt: string;
+  nextAction: string;
+  blocker: string;
+  evidenceRefs: string[];
+  checks: Ai360WorkshopJobChecksItem[];
+  /** @nullable */
+  auditRef: string | null;
+  attempts: number;
+  maxAttempts: number;
+  scheduledAt: string;
+  nextAttemptAt: string;
+  /** @nullable */
+  claimedAt: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  lastError: string | null;
+  detail: string;
+}
+
+export interface Ai360WorkshopJobsResponse {
+  jobs: Ai360WorkshopJob[];
+}
+
+export interface Ai360WorkshopRunInput {
+  requestKey: string;
+}
+
+export interface Ai360WorkshopRunResponse {
+  runId: string;
+  duplicate: boolean;
+  scheduled: number;
+  jobs: Ai360WorkshopJob[];
+}
+
+export type Ai360WorkflowCatalogItemDryRunStatus = typeof Ai360WorkflowCatalogItemDryRunStatus[keyof typeof Ai360WorkflowCatalogItemDryRunStatus];
+
+
+export const Ai360WorkflowCatalogItemDryRunStatus = {
+  ready: 'ready',
+  blocked: 'blocked',
+} as const;
+
+export type Ai360WorkflowCatalogItemLiveExecution = typeof Ai360WorkflowCatalogItemLiveExecution[keyof typeof Ai360WorkflowCatalogItemLiveExecution];
+
+
+export const Ai360WorkflowCatalogItemLiveExecution = {
+  blocked: 'blocked',
+} as const;
+
+export interface Ai360WorkflowCatalogItem {
+  id: string;
+  group: string;
+  name: string;
+  trigger: string;
+  outcome: string;
+  role: string;
+  source: string;
+  /** @nullable */
+  extends?: string | null;
+  dryRunStatus: Ai360WorkflowCatalogItemDryRunStatus;
+  /** @nullable */
+  blockedReason: string | null;
+  liveExecution: Ai360WorkflowCatalogItemLiveExecution;
+  privateStagingOnly: true;
+}
+
+export interface Ai360WorkflowScenario {
+  id: string;
+  label: string;
+}
+
+export interface Ai360WorkflowControl {
+  workflowId: string;
+  paused: boolean;
+}
+
+export type Ai360WorkflowRunGymId = typeof Ai360WorkflowRunGymId[keyof typeof Ai360WorkflowRunGymId];
+
+
+export const Ai360WorkflowRunGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360WorkflowRun {
+  id: string;
+  workflowId: string;
+  gymId: Ai360WorkflowRunGymId;
+  syntheticId: string;
+  scenario: string;
+  status: Ai360WorkflowRunStatus;
+  detail: string;
+  /** @nullable */
+  assignedRole: string | null;
+  createdAt: string;
+  /** @nullable */
+  approvedAt: string | null;
+  dryRun: true;
+  duplicateRequest?: boolean;
+  duplicateApproval?: boolean;
+}
+
+export type Ai360WorkflowAuditGymId = typeof Ai360WorkflowAuditGymId[keyof typeof Ai360WorkflowAuditGymId];
+
+
+export const Ai360WorkflowAuditGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360WorkflowAudit {
+  id: string;
+  event: string;
+  /** @nullable */
+  workflowId: string | null;
+  gymId: Ai360WorkflowAuditGymId;
+  actor: string;
+  detail: string;
+  createdAt: string;
+}
+
+export type Ai360WorkflowCentreMode = typeof Ai360WorkflowCentreMode[keyof typeof Ai360WorkflowCentreMode];
+
+
+export const Ai360WorkflowCentreMode = {
+  'private-development-staging': 'private-development-staging',
+} as const;
+
+export type Ai360WorkflowCentreTimezone = typeof Ai360WorkflowCentreTimezone[keyof typeof Ai360WorkflowCentreTimezone];
+
+
+export const Ai360WorkflowCentreTimezone = {
+  'Asia/Kolkata': 'Asia/Kolkata',
+} as const;
+
+export type Ai360WorkflowCentreBranchGymId = typeof Ai360WorkflowCentreBranchGymId[keyof typeof Ai360WorkflowCentreBranchGymId];
+
+
+export const Ai360WorkflowCentreBranchGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360WorkflowCentreBranch = {
+  gymId: Ai360WorkflowCentreBranchGymId;
+  name: string;
+};
+
+export type Ai360WorkflowCentreCounts = {
+  total: number;
+  dryRunReady: number;
+  dependencyBlocked: number;
+  liveBlocked: number;
+};
+
+export interface Ai360WorkflowCentre {
+  mode: Ai360WorkflowCentreMode;
+  timezone: Ai360WorkflowCentreTimezone;
+  branch: Ai360WorkflowCentreBranch;
+  workflows: Ai360WorkflowCatalogItem[];
+  scenarios: Ai360WorkflowScenario[];
+  controls: Ai360WorkflowControl[];
+  runs: Ai360WorkflowRun[];
+  audit: Ai360WorkflowAudit[];
+  counts: Ai360WorkflowCentreCounts;
+}
+
+export type Ai360WorkflowRunInputGymId = typeof Ai360WorkflowRunInputGymId[keyof typeof Ai360WorkflowRunInputGymId];
+
+
+export const Ai360WorkflowRunInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360WorkflowRunInput {
+  gymId: Ai360WorkflowRunInputGymId;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  workflowId: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  scenarioId: string;
+  requestKey: string;
+}
+
+export type Ai360WorkflowControlInputGymId = typeof Ai360WorkflowControlInputGymId[keyof typeof Ai360WorkflowControlInputGymId];
+
+
+export const Ai360WorkflowControlInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360WorkflowControlInput {
+  gymId: Ai360WorkflowControlInputGymId;
+  paused: boolean;
+}
+
+export interface Ai360WorkflowApprovalInput {
+  /** @maxLength 500 */
+  note: string;
+}
+
+export type Ai360PilotStatusSafeguards = { [key: string]: unknown };
+
+export type Ai360PilotBranchFunnelDryRunBreakdownItem = { [key: string]: unknown };
+
+export type Ai360PilotBranchFunnel = {
+  leads: number;
+  converted: number;
+  open: number;
+  dryRunEvents: number;
+  dryRunBreakdown: Ai360PilotBranchFunnelDryRunBreakdownItem[];
+};
+
+export interface Ai360PilotBranch {
+  gymId: number;
+  name: string;
+  area: string;
+  city: string;
+  address: string;
+  hours: string;
+  verified: boolean;
+  funnel: Ai360PilotBranchFunnel;
+}
+
+export interface Ai360PilotStatus {
+  mode: string;
+  publicCustomerAccess: boolean;
+  productionActivation: boolean;
+  whatsappInbound: string;
+  branches: Ai360PilotBranch[];
+  safeguards: Ai360PilotStatusSafeguards;
+}
+
+export type Ai360PilotCatalogGym = { [key: string]: unknown };
+
+export type Ai360PilotCatalogPackagesItem = { [key: string]: unknown };
+
+export interface Ai360PilotCatalog {
+  gym: Ai360PilotCatalogGym;
+  packages: Ai360PilotCatalogPackagesItem[];
+}
+
+export type Ai360AssistantMessageRole = typeof Ai360AssistantMessageRole[keyof typeof Ai360AssistantMessageRole];
+
+
+export const Ai360AssistantMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface Ai360AssistantMessage {
+  role: Ai360AssistantMessageRole;
+  /** @maxLength 1200 */
+  content: string;
+}
+
+export type Ai360AssistantInputGymId = typeof Ai360AssistantInputGymId[keyof typeof Ai360AssistantInputGymId];
+
+
+export const Ai360AssistantInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360AssistantInput {
+  gymId: Ai360AssistantInputGymId;
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  message: string;
+  /** @maxItems 8 */
+  history?: Ai360AssistantMessage[];
+}
+
+export interface Ai360AssistantResponse {
+  reply: string;
+  stored: boolean;
+  pilotOnly: boolean;
+}
+
+export interface Ai360PilotSlot {
+  startAt: string;
+  availableCoaches: number;
+}
+
+export interface Ai360Availability {
+  gymId: number;
+  date: string;
+  timezone: string;
+  slotMinutes: number;
+  slots: Ai360PilotSlot[];
+}
+
+export type Ai360PilotEventInputGymId = typeof Ai360PilotEventInputGymId[keyof typeof Ai360PilotEventInputGymId];
+
+
+export const Ai360PilotEventInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360PilotEventInputEvent = typeof Ai360PilotEventInputEvent[keyof typeof Ai360PilotEventInputEvent];
+
+
+export const Ai360PilotEventInputEvent = {
+  branch_selected: 'branch_selected',
+  quiz_completed: 'quiz_completed',
+  catalog_viewed: 'catalog_viewed',
+  assistant_started: 'assistant_started',
+  consented: 'consented',
+  slot_selected: 'slot_selected',
+  consultation_booked: 'consultation_booked',
+  trial_booked: 'trial_booked',
+  referral_handoff: 'referral_handoff',
+  opt_out: 'opt_out',
+  inbound_whatsapp_simulated: 'inbound_whatsapp_simulated',
+} as const;
+
+export interface Ai360PilotEventInput {
+  gymId: Ai360PilotEventInputGymId;
+  event: Ai360PilotEventInputEvent;
+  dedupeKey: string;
+}
+
+export interface Ai360PilotEventResponse {
+  recorded: boolean;
+  piiStored: boolean;
+  dryRun: boolean;
+}
+
+export type Ai360BookingSimulationInputGymId = typeof Ai360BookingSimulationInputGymId[keyof typeof Ai360BookingSimulationInputGymId];
+
+
+export const Ai360BookingSimulationInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type Ai360BookingSimulationInputService = typeof Ai360BookingSimulationInputService[keyof typeof Ai360BookingSimulationInputService];
+
+
+export const Ai360BookingSimulationInputService = {
+  consultation: 'consultation',
+  trial: 'trial',
+} as const;
+
+export type Ai360BookingSimulationInputFixtureId = typeof Ai360BookingSimulationInputFixtureId[keyof typeof Ai360BookingSimulationInputFixtureId];
+
+
+export const Ai360BookingSimulationInputFixtureId = {
+  'adult-fitness-lead-01': 'adult-fitness-lead-01',
+  'goal-starter-02': 'goal-starter-02',
+} as const;
+
+export interface Ai360BookingSimulationInput {
+  gymId: Ai360BookingSimulationInputGymId;
+  service: Ai360BookingSimulationInputService;
+  slotStart: string;
+  consent: true;
+  fixtureId: Ai360BookingSimulationInputFixtureId;
+}
+
+export interface Ai360BookingSimulationResponse {
+  confirmed: boolean;
+  dryRun: boolean;
+  fixtureId: string;
+  service: string;
+  amountInr: number;
+  payment: string;
+  contactStored: boolean;
+  leadCreated: boolean;
+  appointmentCreated: boolean;
+  slotExpiresAt: string;
+}
+
+export type Ai360InboundSimulationInputGymId = typeof Ai360InboundSimulationInputGymId[keyof typeof Ai360InboundSimulationInputGymId];
+
+
+export const Ai360InboundSimulationInputGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export interface Ai360InboundSimulationInput {
+  gymId: Ai360InboundSimulationInputGymId;
+  /**
+     * @minLength 1
+     * @maxLength 1200
+     */
+  message: string;
+  dedupeKey: string;
+}
+
+export interface Ai360InboundSimulationResponse {
+  reply: string;
+  simulated: boolean;
+  provider: string;
+  messageStored: boolean;
+  outboundMessageSent: boolean;
+  duplicate: boolean;
+  quietHours: boolean;
+  replyDeferred: boolean;
+}
+
 /**
  * Invalid input, attempted seed relabelling or 500-review limit reached
  */
@@ -7786,4 +8801,98 @@ export type ListHrmsAttendanceParams = {
 from?: string;
 to?: string;
 };
+
+export type GetAi360CrmStagingBoardParams = {
+gymId: GetAi360CrmStagingBoardGymId;
+};
+
+export type GetAi360CrmStagingBoardGymId = typeof GetAi360CrmStagingBoardGymId[keyof typeof GetAi360CrmStagingBoardGymId];
+
+
+export const GetAi360CrmStagingBoardGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type GetAi360CrmStagingWorkItemEventsParams = {
+gymId: GetAi360CrmStagingWorkItemEventsGymId;
+/**
+ * @pattern ^[0-9]+$
+ */
+taskId: string;
+};
+
+export type GetAi360CrmStagingWorkItemEventsGymId = typeof GetAi360CrmStagingWorkItemEventsGymId[keyof typeof GetAi360CrmStagingWorkItemEventsGymId];
+
+
+export const GetAi360CrmStagingWorkItemEventsGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type GetAi360StaffWorkshopJobsParams = {
+gymId?: GetAi360StaffWorkshopJobsGymId;
+runId?: string;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type GetAi360StaffWorkshopJobsGymId = typeof GetAi360StaffWorkshopJobsGymId[keyof typeof GetAi360StaffWorkshopJobsGymId];
+
+
+export const GetAi360StaffWorkshopJobsGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type GetAi360WorkflowCentreParams = {
+gymId: GetAi360WorkflowCentreGymId;
+from?: string;
+to?: string;
+/**
+ * @maxLength 80
+ */
+role?: string;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type GetAi360WorkflowCentreGymId = typeof GetAi360WorkflowCentreGymId[keyof typeof GetAi360WorkflowCentreGymId];
+
+
+export const GetAi360WorkflowCentreGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type GetAi360PilotCatalogParams = {
+gymId: GetAi360PilotCatalogGymId;
+};
+
+export type GetAi360PilotCatalogGymId = typeof GetAi360PilotCatalogGymId[keyof typeof GetAi360PilotCatalogGymId];
+
+
+export const GetAi360PilotCatalogGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
+
+export type GetAi360PilotAvailabilityParams = {
+gymId: GetAi360PilotAvailabilityGymId;
+date: string;
+};
+
+export type GetAi360PilotAvailabilityGymId = typeof GetAi360PilotAvailabilityGymId[keyof typeof GetAi360PilotAvailabilityGymId];
+
+
+export const GetAi360PilotAvailabilityGymId = {
+  NUMBER_15: 15,
+  NUMBER_20: 20,
+} as const;
 
