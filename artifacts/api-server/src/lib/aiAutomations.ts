@@ -8,6 +8,13 @@ import { insertLeadAssignmentEvent, LeadAssignmentError, updateLeadAndNotifyAssi
 import { getMessagingConfig, messagingReady, renderTemplate, sendAutomatedMessage } from "./messaging";
 import { toRenewalGym } from "../routes/branchPulse";
 import { ensureCheckinsTable } from "../routes/staffMemberCheckins";
+import { isOptedOutForAutomation } from "./aiActivationReadiness";
+import {
+  AI360_OPERATIONAL_BRANCHES,
+  AI360_OPERATIONAL_MAX_PER_RUN,
+  ai360OperationalActionBlock,
+  ai360OperationalDailyContactCap,
+} from "./ai360OperationalPilot";
 
 /**
  * Iconic AI Brain — automatic actions (phase 2).
@@ -241,9 +248,29 @@ async function planLeadDistribution(ctx: RunContext): Promise<Planned[]> {
       WHERE status = 'new' AND kind <> 'class'
         AND assigned_staff_id IS NULL AND COALESCE(assigned_to, '') = ''
         AND COALESCE(NULLIF(trim(partner_enquiry->>'assignee'), ''), '') = ''
+        AND COALESCE(partner_enquiry->>'historicalImport', 'false') <> 'true'
         AND created_at > $1
+        AND (
+          gym_id = ANY($2::int[])
+          OR (
+            gym_id IS NULL AND trim(gym_name) <> ''
+            AND (
+              SELECT count(*) FROM gyms matched
+               WHERE strpos(lower(trim(matched.name)), lower(trim(leads.gym_name))) > 0
+                  OR strpos(lower(trim(leads.gym_name)), lower(trim(matched.name))) > 0
+            ) = 1
+            AND EXISTS (
+              SELECT 1 FROM gyms g
+               WHERE g.id = ANY($2::int[])
+                 AND (
+                   strpos(lower(trim(g.name)), lower(trim(leads.gym_name))) > 0
+                   OR strpos(lower(trim(leads.gym_name)), lower(trim(g.name))) > 0
+                 )
+            )
+          )
+        )
       ORDER BY created_at ASC LIMIT 500`,
-    [new Date(ctx.now.getTime() - 30 * 86_400_000)],
+    [new Date(ctx.now.getTime() - 30 * 86_400_000), ctx.scope.gymIds],
   );
   const team = await loadSalesStaff(ctx.scope.gymIds, ctx.now);
   const planned: Planned[] = [];
@@ -508,10 +535,11 @@ async function claim(p: Planned, ctx: RunContext): Promise<number | "taken" | "c
     if (p.action === "message" && phone) {
       await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`ai-automation-cap:${phone}`]);
       const { rows } = await client.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM ai_automation_actions WHERE phone_last10 = $1 AND action = 'message' AND result IN ('pending', 'sent') AND created_at >= $2`,
+        `SELECT count(*)::int AS n FROM ai_automation_actions WHERE phone_last10 = $1 AND action = 'message' AND result IN ('pending', 'sent', 'failed') AND created_at >= $2`,
         [phone, istDayStart(ctx.now)],
       );
-      if ((rows[0]?.n ?? 0) >= ctx.settings.dailyCapPerMember) {
+      const dailyCap = ai360OperationalDailyContactCap(p.gymId, ctx.settings.dailyCapPerMember);
+      if ((rows[0]?.n ?? 0) >= dailyCap) {
         await client.query("ROLLBACK");
         return "capped";
       }
@@ -573,9 +601,15 @@ export async function runAutomation(
     const todo = plans.filter((p) => !existing.has(p.key));
     // Limit by distinct target so a member's message and call task stay together.
     const targets = new Set<string>();
+    const operationalTargets = new Set<string>();
     const limited = todo.filter((p) => {
       const t = `${p.targetType}:${p.targetId}`;
       if (targets.has(t)) return true;
+      const isOperationalPilotBranch = AI360_OPERATIONAL_BRANCHES.some((branch) => branch.gymId === p.gymId);
+      if (isOperationalPilotBranch && !operationalTargets.has(t)) {
+        if (operationalTargets.size >= AI360_OPERATIONAL_MAX_PER_RUN) return false;
+        operationalTargets.add(t);
+      }
       if (targets.size >= settings.maxActionsPerRun) return false;
       targets.add(t);
       return true;
@@ -584,6 +618,21 @@ export async function runAutomation(
     for (const p of limited) {
       const row = { action: p.action, branch: p.branch, target: p.targetLabel, description: p.description, status: "would run" };
       outcome.actions.push(row);
+      const pilotBlock = ai360OperationalActionBlock(p.gymId, p.action);
+      if (pilotBlock) {
+        row.status = pilotBlock;
+        if (p.action === "message") outcome.counts.deferred++;
+        else outcome.counts.skipped++;
+        continue;
+      }
+      if (p.action === "message" && p.phone) {
+        const consent = await isOptedOutForAutomation(p.phone, "whatsapp");
+        if (consent.optedOut) {
+          row.status = `skipped: ${consent.reason}`;
+          outcome.counts.skipped++;
+          continue;
+        }
+      }
       if (p.action === "message" && (quiet || !configured)) {
         row.status = quiet ? "deferred: quiet hours" : "deferred: messaging not configured";
         outcome.counts.deferred++;

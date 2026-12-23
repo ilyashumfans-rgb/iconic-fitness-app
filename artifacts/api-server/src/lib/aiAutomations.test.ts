@@ -47,7 +47,7 @@ async function makeGym(label: string) {
 
 async function makeSales(gymId: number, label: string) {
   const [row] = await db.insert(staffTable).values({
-    name: `AI Sales ${label} ${tag}`, email: `ai-sales-${label}-${tag}@example.invalid`, passwordHash: "disabled", gymId, staffCategory: "sales_experts",
+    name: `AI Sales ${label} ${tag}`, email: `ai-sales-${label}-${tag}@example.invalid`, passwordHash: "disabled", gymId, staffCategory: "sales_experts", isActive: true,
   }).returning({ id: staffTable.id });
   staffIds.push(row!.id);
   return row!.id;
